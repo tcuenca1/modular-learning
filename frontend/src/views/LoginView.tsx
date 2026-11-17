@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Eye, EyeOff } from 'lucide-react'
+import { ArrowLeft, Eye, EyeOff } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { api } from '@/api/client'
 import type { Usuario } from '@/api/types'
 import { ThemeToggle } from '@/components/ThemeToggle'
@@ -14,11 +15,18 @@ interface LoginViewProps {
   registro?: boolean
   /** El registro pide un código de invitación */
   registroConCodigo?: boolean
+  /** Abrir directamente el formulario de cuenta nueva */
+  crear?: boolean
 }
 
 const ETIQUETA = 'text-sm font-medium text-slate-800 dark:text-slate-200'
 
-export function LoginView({ alAcceder, registro = false, registroConCodigo = false }: LoginViewProps) {
+export function LoginView({
+  alAcceder,
+  registro = false,
+  registroConCodigo = false,
+  crear = false,
+}: LoginViewProps) {
   const id = useId()
   const idNombre = `${id}-nombre`
   const idCorreo = `${id}-correo`
@@ -27,7 +35,7 @@ export function LoginView({ alAcceder, registro = false, registroConCodigo = fal
   const idCodigo = `${id}-codigo`
   const idError = `${id}-error`
   const idAyuda = `${id}-ayuda`
-  const [modo, setModo] = useState<'entrar' | 'crear'>('entrar')
+  const [modo, setModo] = useState<'entrar' | 'crear'>(crear ? 'crear' : 'entrar')
   const [nombre, setNombre] = useState('')
   const [correo, setCorreo] = useState('')
   const [contrasena, setContrasena] = useState('')
@@ -88,7 +96,14 @@ export function LoginView({ alAcceder, registro = false, registroConCodigo = fal
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 px-4 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100">
-      <div className="flex justify-end pt-3">
+      <div className="flex items-center justify-between pt-3">
+        <Link
+          to="/"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-sm text-slate-600 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-slate-400 dark:hover:text-slate-100"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden />
+          Inicio
+        </Link>
         <ThemeToggle compacto />
       </div>
       <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center pb-16">

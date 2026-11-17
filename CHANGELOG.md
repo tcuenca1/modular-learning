@@ -10,6 +10,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   invitación (`ML_CODIGO_REGISTRO`) o abierto (`ML_REGISTRO_ABIERTO=1`), con límite de intentos
   por origen y tope de cuentas (`ML_MAX_CUENTAS`).
 
+- Portada pública de bienvenida en `/` cuando el servidor pide iniciar sesión; el acceso pasa a
+  `/entrar` y, tras entrar, se vuelve a la página que se quería abrir.
+
 ### Cambiado
 - La tutoría en curso se conserva al cambiar de pantalla o recargar la página (se guarda en el
   navegador, por pestaña y por cuenta) y se puede retomar o descartar.

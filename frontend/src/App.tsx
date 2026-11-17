@@ -15,9 +15,13 @@ import type { Usuario } from '@/api/types'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { Button } from '@/components/ui/button'
 import { SesionContext } from '@/hooks/useSesion'
+import { destinoTrasEntrar, rutaDeAcceso } from '@/lib/acceso'
 import { borrarTutoria } from '@/lib/tutoriaGuardada'
 import type { ContextoSesion } from '@/hooks/useSesion'
 
+const BienvenidaView = lazy(() =>
+  import('@/views/BienvenidaView').then((m) => ({ default: m.BienvenidaView }))
+)
 const LoginView = lazy(() => import('@/views/LoginView').then((m) => ({ default: m.LoginView })))
 
 // Cada vista se descarga al visitarla: el JS inicial solo lleva el marco y lo compartido
@@ -56,6 +60,12 @@ function RedirigirConQuery({ ruta, tab }: { ruta: string; tab?: string }) {
   if (tab) p.set('tab', tab)
   const query = p.toString()
   return <Navigate to={`${ruta}${query ? `?${query}` : ''}`} replace />
+}
+
+/** Ya con sesión en `/entrar`: lleva a la página que se quería abrir, o a la portada. */
+function TrasEntrar() {
+  const [params] = useSearchParams()
+  return <Navigate to={destinoTrasEntrar(params.get('volver'))} replace />
 }
 
 /** Marco de la aplicación: barra lateral y columna de contenido. */
@@ -107,6 +117,7 @@ function PantallaCompleta({ children }: { children?: ReactNode }) {
 /** Consulta la sesión al arrancar y decide entre login y aplicación. */
 function PuertaAcceso({ children }: { children: ReactNode }) {
   const [estado, setEstado] = useState<EstadoAcceso>({ fase: 'cargando' })
+  const { pathname, search } = useLocation()
 
   const consultar = useCallback(() => {
     api
@@ -190,11 +201,24 @@ function PuertaAcceso({ children }: { children: ReactNode }) {
   }
 
   if (estado.autenticacion && !estado.usuario) {
+    // Sin sesión: la portada en `/`, el acceso en `/entrar` y el resto redirige al acceso
+    if (pathname === '/') {
+      return (
+        <Suspense fallback={<PantallaCompleta />}>
+          <BienvenidaView registro={Boolean(estado.registro)} />
+        </Suspense>
+      )
+    }
+    if (pathname !== '/entrar') {
+      return <Navigate to={rutaDeAcceso(pathname, search)} replace />
+    }
+    const consulta = new URLSearchParams(search)
     return (
       <Suspense fallback={<PantallaCompleta />}>
         <LoginView
           registro={Boolean(estado.registro)}
           registroConCodigo={Boolean(estado.registroConCodigo)}
+          crear={Boolean(estado.registro) && consulta.has('crear')}
           alAcceder={(usuario) => setEstado({ ...estado, usuario })}
         />
       </Suspense>
@@ -218,6 +242,7 @@ export default function App() {
               </Suspense>
             }
           />
+          <Route path="/entrar" element={<TrasEntrar />} />
           <Route element={<Marco />}>
             <Route path="/" element={<HoyView />} />
             <Route path="/estudiar" element={<EstudiarView />} />
