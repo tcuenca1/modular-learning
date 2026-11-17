@@ -471,3 +471,44 @@ def test_ingestar_docx_sin_imagenes_solo_envia_el_texto():
     _servicio_docx(llm, lector).ingestar_archivo("guia.docx", "guia.docx", "Redes")
     assert not any("archivo" in ll for ll in llm.llamadas_texto)
     assert any("Solo texto" in ll.get("prompt", "") for ll in llm.llamadas_texto)
+
+
+def test_la_ingesta_no_pisa_una_edicion_hecha_mientras_responde_la_ia():
+    cronograma_repo = InMemoryCronogramaRepo(
+        {
+            "Redes": [
+                {"tema": "Switching", "estado": "pendiente"},
+                {"tema": "Routing", "estado": "pendiente"},
+            ]
+        }
+    )
+    cronograma_repo.guardar_cronograma("Redes", cronograma_repo.obtener_cronograma("Redes"))
+    respuesta = json.dumps(
+        {"clase_asignada": 2, "peso_afinidad": 90, "subtemas_a_incorporar": ["OSPF"]}
+    )
+
+    class LLMQueTarda(FakeLLM):
+        def generar_texto(self, prompt, contexto_previo=None):
+            if "CRONOGRAMA OFICIAL" in prompt:
+                # Mientras la IA decide, el estudiante marca la primera clase como completada
+                def completar(clases):
+                    clases[0]["estado"] = "completado"
+
+                cronograma_repo.actualizar_cronograma("Redes", completar)
+                return respuesta
+            return super().generar_texto(prompt, contexto_previo)
+
+    service = IngestaService(
+        llm=LLMQueTarda(texto_default="# Apuntes"),
+        registro_repo=InMemoryRegistroMaterialesRepo(),
+        boveda_port=InMemoryBovedaPort(),
+        lector_docs=InMemoryLectorDocumentosPort(),
+        ajustes_port=InMemoryAjustesPort(),
+        cronograma_repo=cronograma_repo,
+    )
+    service.ingestar_archivo("ospf.txt", "ospf.txt", "Redes")
+
+    clases = cronograma_repo.obtener_cronograma("Redes")
+    assert clases[0]["estado"] == "completado"  # la edición manual sigue ahí
+    assert clases[1]["materiales_asociados"] == ["ospf.txt"]
+    assert clases[1]["subtemas_adicionales"] == ["OSPF"]

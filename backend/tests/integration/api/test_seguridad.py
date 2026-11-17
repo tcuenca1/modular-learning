@@ -50,7 +50,8 @@ def test_toda_respuesta_lleva_las_cabeceras_de_seguridad(crear_cliente):
 def test_csp_permite_lo_que_usa_el_build(crear_cliente):
     csp = crear_cliente().get("/").headers["content-security-policy"]
     assert "script-src 'self'" in csp and "'unsafe-inline'" not in csp.split("style-src")[0]
-    assert "https://fonts.googleapis.com" in csp and "https://fonts.gstatic.com" in csp
+    # Las fuentes van dentro del build: la política no admite ningún dominio externo
+    assert "font-src 'self' data:;" in csp and "https://" not in csp
 
 
 def test_hsts_solo_en_la_nube(crear_cliente, monkeypatch):
@@ -235,3 +236,23 @@ def test_la_configuracion_avisa_si_falta_la_clave_de_la_ia(crear_cliente, monkey
     assert crear_cliente().get("/api/config").json()["ia_configurada"] is False
     monkeypatch.setenv("GEMINI_API_KEY", "una-clave-real")
     assert crear_cliente().get("/api/config").json()["ia_configurada"] is True
+
+
+def test_en_la_nube_las_rutas_del_servidor_se_reducen_a_su_ultimo_tramo(monkeypatch):
+    from modular_learning.apps.api.seguridad import sin_rutas_del_servidor
+
+    datos = {
+        "nombre": "Web",
+        "carpeta": "/app/data/material/Redes/",
+        "ruta_origen": r"C:\material\Redes\Proyecto",
+        "ruta_nota_obsidian": "/app/boveda/Redes/Proyecto.md",
+        "otro": "/no/se/toca",
+    }
+    monkeypatch.delenv("ML_EN_NUBE", raising=False)
+    assert sin_rutas_del_servidor(datos) == datos
+    monkeypatch.setenv("ML_EN_NUBE", "1")
+    limpio = sin_rutas_del_servidor(datos)
+    assert limpio["carpeta"] == "Redes"
+    assert limpio["ruta_origen"] == "Proyecto"
+    assert limpio["ruta_nota_obsidian"] == "Proyecto.md"
+    assert limpio["otro"] == "/no/se/toca" and datos["carpeta"].startswith("/app")

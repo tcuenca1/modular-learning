@@ -15,6 +15,7 @@ import type { LucideIcon } from 'lucide-react'
 import { api } from '@/api/client'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { useSesion } from '@/hooks/useSesion'
+import { atraparTab } from '@/lib/foco'
 import { cn } from '@/lib/utils'
 
 interface ItemNav {
@@ -157,13 +158,15 @@ export function Sidebar() {
   const { autenticacion, usuario, salir } = useSesion()
   const botonMenu = useRef<HTMLButtonElement>(null)
   const botonCerrar = useRef<HTMLButtonElement>(null)
+  const cajon = useRef<HTMLElement>(null)
 
   const cerrar = () => {
     setAbierto(false)
     botonMenu.current?.focus()
   }
 
-  // Con el cajón abierto: foco dentro y Escape lo cierra devolviendo el foco al botón
+  // Con el cajón abierto: foco dentro (Tab no sale a la página de detrás) y Escape lo cierra
+  // devolviendo el foco al botón
   useEffect(() => {
     if (!abierto) return
     botonCerrar.current?.focus()
@@ -171,6 +174,8 @@ export function Sidebar() {
       if (e.key === 'Escape') {
         setAbierto(false)
         botonMenu.current?.focus()
+      } else if (cajon.current) {
+        atraparTab(e, cajon.current)
       }
     }
     document.addEventListener('keydown', alPulsar)
@@ -217,6 +222,7 @@ export function Sidebar() {
         <div className="fixed inset-0 z-50 md:hidden">
           <div className="animar-velo absolute inset-0 bg-slate-950/40" onClick={cerrar} />
           <aside
+            ref={cajon}
             id="menu-movil"
             role="dialog"
             aria-modal="true"

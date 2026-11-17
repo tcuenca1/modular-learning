@@ -14,6 +14,7 @@ from modular_learning.apps.api.dependencies import (
 )
 from modular_learning.apps.api.errores import error_cliente, error_interno
 from modular_learning.apps.api.schemas import IngestarProyectoRequest
+from modular_learning.apps.api.seguridad import sin_rutas_del_servidor
 from modular_learning.core.application.configuracion import ConfiguracionService
 from modular_learning.core.application.materias import MateriasService
 from modular_learning.core.application.proyectos import ProyectosService
@@ -28,7 +29,7 @@ def listar_proyectos(
     materia: str | None = None,
 ) -> dict[str, list[dict[str, Any]]]:
     proyectos = servicio.listar_proyectos(materia)
-    return {"proyectos": [p.a_dict() for p in proyectos]}
+    return {"proyectos": [sin_rutas_del_servidor(p.a_dict()) for p in proyectos]}
 
 
 @router.get("/escanear")
@@ -79,7 +80,7 @@ def obtener_proyecto(
     proyecto = servicio.obtener_proyecto(id_proyecto)
     if not proyecto:
         raise HTTPException(status_code=404, detail="Proyecto no encontrado.")
-    return {"proyecto": proyecto.a_dict()}
+    return {"proyecto": sin_rutas_del_servidor(proyecto.a_dict())}
 
 
 @router.post("/ingestar")
@@ -101,7 +102,7 @@ def ingestar_proyecto(
             ruta_origen=body.ruta,
             tipo_forzado=body.tipo,  # type: ignore[arg-type]
         )
-        return {"ok": True, "proyecto": proyecto.a_dict()}
+        return {"ok": True, "proyecto": sin_rutas_del_servidor(proyecto.a_dict())}
     except ValueError as e:
         raise error_cliente(e) from e
     except Exception as e:
@@ -115,7 +116,7 @@ def actualizar_proyecto(
 ) -> dict[str, Any]:
     try:
         proyecto = servicio.actualizar_proyecto(id_proyecto)
-        return {"ok": True, "proyecto": proyecto.a_dict()}
+        return {"ok": True, "proyecto": sin_rutas_del_servidor(proyecto.a_dict())}
     except ValueError as e:
         raise error_cliente(e, 404) from e
     except Exception as e:

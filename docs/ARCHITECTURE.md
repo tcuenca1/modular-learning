@@ -36,7 +36,7 @@ graph TD
     end
 
     subgraph Core_Dominio ["Núcleo de Dominio y Puertos (core.domain & core.ports)"]
-        DomainEntities["Modelos y Algoritmos de Dominio<br/>(materias, cronograma, alineador_curricular,<br/>sincronizador, proyectos, repaso_espaciado, guia_offline)"]
+        DomainEntities["Modelos y Algoritmos de Dominio<br/>(materias, cronograma, alineador_curricular,<br/>proyectos, repaso_espaciado, guia_offline)"]
         Ports["Puertos Abstractos (Protocols / ABC)<br/>LLMPort, MateriaRepo, CronogramaRepo, RegistroMaterialesRepo,<br/>BovedaNotasPort, LectorDocumentosPort, ConversorPdfPort,<br/>GuiasRepo, ExportadorPdfPort, TarjetasRepo, HistorialRepo,<br/>ProyectosRepo, InspectorProyectosPort, PluginPracticoBase, AjustesPort"]
     end
 
@@ -70,7 +70,6 @@ Contiene las entidades, estructuras de valor y algoritmos puros de negocio (sin 
 - **`materias.py`**: Entidad `Materia(slug, nombre)` y funciones de normalización idempotente (`slug_materia`, `buscar_materia`).
 - **`cronograma.py`**: Generación y validación de identificadores únicos de clase (`nuevo_id_clase`, `asegurar_ids_clases`, `asignar_ids`, `buscar_clase_por_id`).
 - **`alineador_curricular.py`**: Algoritmo de vinculación entre un documento ingestado y la sesión correspondiente del cronograma (`asignar_material_a_clase`), o su registro como material transversal.
-- **`sincronizador.py`**: Detección de archivos pendientes y huérfanos entre la carpeta de materiales y el registro de materiales procesados (`calcular_diferencias`).
 - **`proyectos.py`**: Entidades `Proyecto` y `FaseProyecto` para el seguimiento de entregas prácticas por asignatura.
 - **`repaso_espaciado.py`**: Entidades `TarjetaRepaso` y `EntradaHistorial`, e implementación de la variante del algoritmo **SM-2** (`programar_repaso`, `calcular_resumen`).
 - **`guia_offline.py`**: Entidades `GuiaOffline` y `ClaseEnGuia` para cuadernos de estudio desconectados y su confirmación posterior.

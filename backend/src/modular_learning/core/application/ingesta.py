@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import logging
 import mimetypes
 import os
@@ -46,6 +47,13 @@ REGLA_PRIVACIDAD = (
     "correos electrónicos o datos personales que aparezcan en el documento. Reemplázalos por etiquetas "
     "genéricas como [ESTUDIANTE], [DOCENTE] o [ID_OMITIDO]."
 )
+
+
+def _sin_materiales(clases: list[dict[str, Any]]) -> None:
+    """Quita los materiales asociados de todas las clases (sin tocar temas ni estados)."""
+    for c in clases:
+        if c.get("materiales_asociados"):
+            c["materiales_asociados"] = []
 
 
 class IngestaService:
@@ -189,15 +197,23 @@ class IngestaService:
     def _alinear_con_cronograma(
         self, materia: str, contenido_md: str, nombre_archivo: str
     ) -> dict[str, Any]:
-        """Asigna el material a la clase más afín y persiste el cronograma actualizado."""
+        """
+        Asigna el material a la clase más afín y lo guarda en el cronograma. La IA decide
+        sobre una copia (tarda segundos); el cambio se aplica después sobre el cronograma
+        actual de forma atómica, para no pisar lo que se haya editado mientras tanto.
+        """
         if not self.cronograma_repo:
             return {}
-        clases = self.cronograma_repo.obtener_cronograma(materia) or []
+        copia = copy.deepcopy(self.cronograma_repo.obtener_cronograma(materia) or [])
         resultado = alineador_curricular.asignar_material_a_clase(
-            clases, contenido_md, nombre_archivo, llm=self.llm
+            copia, contenido_md, nombre_archivo, llm=self.llm
         )
         if resultado.get("asignado") is True:
-            self.cronograma_repo.guardar_cronograma(materia, clases)
+
+            def asignar(clases: list[dict[str, Any]]) -> None:
+                alineador_curricular.aplicar_asignacion(clases, resultado, nombre_archivo)
+
+            self.cronograma_repo.actualizar_cronograma(materia, asignar)
         elif resultado.get("asignado") is False:
             self.cronograma_repo.agregar_material_transversal(
                 materia, alineador_curricular.item_material_transversal(nombre_archivo, resultado)
@@ -303,16 +319,15 @@ class IngestaService:
         materia = eliminado.get("materia", "")
         if materia and self.cronograma_repo:
             self.cronograma_repo.quitar_material_transversal(materia, nombre_archivo)
-            clases = self.cronograma_repo.obtener_cronograma(materia)
-            if clases:
-                cambio = False
-                for c in clases:
-                    asoc = c.get("materiales_asociados", [])
-                    if nombre_archivo in asoc:
-                        c["materiales_asociados"] = [x for x in asoc if x != nombre_archivo]
-                        cambio = True
-                if cambio:
-                    self.cronograma_repo.guardar_cronograma(materia, clases)
+            if self.cronograma_repo.obtener_cronograma(materia):
+
+                def desvincular(clases: list[dict[str, Any]]) -> None:
+                    for c in clases:
+                        asoc = c.get("materiales_asociados", [])
+                        if nombre_archivo in asoc:
+                            c["materiales_asociados"] = [x for x in asoc if x != nombre_archivo]
+
+                self.cronograma_repo.actualizar_cronograma(materia, desvincular)
 
         return eliminado
 
@@ -388,14 +403,8 @@ class IngestaService:
         if self.cronograma_repo:
             cronogramas = self.cronograma_repo.listar_cronogramas()
             for materia, clases in cronogramas.items():
-                if clases:
-                    hubo_cambio = False
-                    for c in clases:
-                        if c.get("materiales_asociados"):
-                            c["materiales_asociados"] = []
-                            hubo_cambio = True
-                    if hubo_cambio:
-                        self.cronograma_repo.guardar_cronograma(materia, clases)
+                if any(c.get("materiales_asociados") for c in clases or []):
+                    self.cronograma_repo.actualizar_cronograma(materia, _sin_materiales)
                 self.cronograma_repo.limpiar_material_transversal(materia)
 
         return {

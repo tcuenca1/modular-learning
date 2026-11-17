@@ -151,3 +151,17 @@ def test_eliminar_materia_elimina_proyectos_asociados():
     assert proyectos_repo.listar("redes") == []
     # Los proyectos de otras materias se mantienen intactos
     assert len(proyectos_repo.listar("iot")) == 1
+
+
+def test_telemetria_ignora_cronogramas_fuera_del_catalogo():
+    cronograma_repo = InMemoryCronogramaRepo(
+        {
+            "redes": [{"tema": "A", "estado": "completado"}],
+            "asignatura-borrada": [{"tema": "X", "estado": "pendiente"}] * 5,
+        }
+    )
+    stats = TelemetriaService(
+        cronograma_repo, materia_repo=InMemoryMateriaRepo(["Redes"])
+    ).obtener_estadisticas()
+    assert stats["total_temas"] == 1 and stats["porcentaje_global"] == 100.0
+    assert list(stats["materias"]) == ["Redes"]

@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from modular_learning.apps.api.dependencies import get_plugins_service
 from modular_learning.apps.api.errores import error_cliente, error_interno
 from modular_learning.apps.api.schemas import ActualizarPlugin, ConfigurarPlugin
+from modular_learning.apps.api.seguridad import sin_rutas_del_servidor
 from modular_learning.core.application.plugins import PluginsService
 
 router = APIRouter(prefix="/api/plugins", tags=["plugins"])
@@ -27,7 +28,7 @@ def listar_plugins(
 ) -> dict[str, Any]:
     return {
         "opciones": OPCIONES_PLUGIN,
-        "plugins": servicio.listar_info_plugins(),
+        "plugins": [sin_rutas_del_servidor(p) for p in servicio.listar_info_plugins()],
     }
 
 

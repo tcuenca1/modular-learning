@@ -23,8 +23,19 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   IA describe cada imagen, hasta 6 por documento).
 
 ### Cambiado
+- Las fuentes se sirven desde la propia app: la web ya no pide nada a Google.
+- En el menú móvil el foco del teclado no sale del menú mientras está abierto.
+- La CLI valida los nombres de asignatura nuevos con las mismas reglas que la web.
+- En la nube, plugins y proyectos muestran solo el nombre de la carpeta, no la ruta del servidor.
 - La tutoría en curso se conserva al cambiar de pantalla o recargar la página (se guarda en el
   navegador, por pestaña y por cuenta) y se puede retomar o descartar.
+
+### Corregido
+- Procesar un material ya no pisa una edición del cronograma hecha mientras responde la IA.
+- Las estadísticas ya no cuentan cronogramas de asignaturas borradas o renombradas.
+
+### Eliminado
+- `sincronizador.py`, que no se usaba.
 
 ## [1.0.0] - 2026-11-16
 

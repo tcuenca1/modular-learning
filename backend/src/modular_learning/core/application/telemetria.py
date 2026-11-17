@@ -42,6 +42,12 @@ class TelemetriaService:
         catalogo = self.materia_repo.listar() if self.materia_repo else []
 
         for materia, clases in self.cronograma_repo.listar_cronogramas().items():
+            m_obj = resolver_materia(catalogo, materia) if catalogo else None
+            if catalogo and m_obj is None:
+                # Cronograma de una asignatura borrada o renombrada: no cuenta en el avance
+                continue
+            clave_materia = m_obj.nombre if m_obj else materia
+
             m_total = len(clases)
             m_completados = sum(
                 1 for c in clases if str(c.get("estado", "")).lower() == "completado"
@@ -49,13 +55,13 @@ class TelemetriaService:
             total_temas += m_total
             temas_completados += m_completados
 
-            m_obj = resolver_materia(catalogo, materia) if catalogo else None
-            clave_materia = m_obj.nombre if m_obj else materia
-
+            previo = materias_stats.get(clave_materia, {"total": 0, "completados": 0})
+            total = previo["total"] + m_total
+            completados = previo["completados"] + m_completados
             materias_stats[clave_materia] = {
-                "total": m_total,
-                "completados": m_completados,
-                "porcentaje": (m_completados / m_total * 100) if m_total > 0 else 0,
+                "total": total,
+                "completados": completados,
+                "porcentaje": (completados / total * 100) if total > 0 else 0,
             }
 
         porcentaje_global = (temas_completados / total_temas * 100) if total_temas > 0 else 0

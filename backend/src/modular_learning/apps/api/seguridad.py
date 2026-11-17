@@ -12,6 +12,7 @@ Variables de entorno (ver docs/DESPLIEGUE.md):
 from __future__ import annotations
 
 import os
+from typing import Any
 from urllib.parse import urlsplit
 
 from starlette.datastructures import MutableHeaders
@@ -27,8 +28,8 @@ HOSTS_POR_DEFECTO = ("localhost", "127.0.0.1")
 POLITICA_CSP = (
     "default-src 'self'; "
     "script-src 'self'; "
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-    "font-src 'self' data: https://fonts.gstatic.com; "
+    "style-src 'self' 'unsafe-inline'; "
+    "font-src 'self' data:; "
     "img-src 'self' data: blob:; "
     "connect-src 'self'; "
     "object-src 'none'; "
@@ -76,6 +77,25 @@ def max_subida_bytes() -> int:
     if megas <= 0:
         megas = MAX_SUBIDA_MB_POR_DEFECTO
     return int(megas * 1024 * 1024)
+
+
+# Campos de las respuestas que llevan rutas del disco del servidor
+CAMPOS_RUTA = ("carpeta", "ruta_origen", "ruta_nota_obsidian", "ruta")
+
+
+def sin_rutas_del_servidor(datos: dict[str, Any]) -> dict[str, Any]:
+    """
+    En la nube las rutas son del disco del servidor, no del equipo de quien usa la app:
+    se deja solo el último tramo (el nombre de la carpeta o del archivo). En local, igual.
+    """
+    if not en_nube():
+        return datos
+    copia = dict(datos)
+    for campo in CAMPOS_RUTA:
+        valor = copia.get(campo)
+        if isinstance(valor, str) and valor:
+            copia[campo] = valor.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]
+    return copia
 
 
 def codigo_registro() -> str:
@@ -287,4 +307,5 @@ __all__ = [
     "max_cuentas",
     "max_subida_bytes",
     "registro_abierto",
+    "sin_rutas_del_servidor",
 ]

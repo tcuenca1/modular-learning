@@ -6,6 +6,7 @@ import questionary
 
 from modular_learning import bootstrap
 from modular_learning.apps.cli.ui import formateador
+from modular_learning.apps.cli.ui.interaccion import pedir_nueva_asignatura
 from modular_learning.apps.cli.ui.spinner import spinner
 
 
@@ -89,14 +90,11 @@ def run(container: bootstrap.Container | None = None) -> None:
         print("\n✨ ¡Actualización global finalizada!")
     elif "[ + ]" in seleccion:
         try:
-            nueva_mat = input("\n✍️ Ingresa el nombre de la nueva asignatura: ").strip()
-            while not nueva_mat:
-                nueva_mat = input("✍️ Ingresa el nombre de la nueva asignatura: ").strip()
+            nueva_mat = pedir_nueva_asignatura(materias_service)
         except (KeyboardInterrupt, EOFError):
             print("\nOperación cancelada.")
             return
 
-        materias_service.agregar_materia(nueva_mat)
         _procesar_lote_materia(nueva_mat, ingesta_service)
     else:
         _procesar_lote_materia(seleccion, ingesta_service)

@@ -5,6 +5,25 @@ import questionary
 
 from modular_learning.apps.cli.ui.formateador import imprimir_markdown_bonito
 from modular_learning.core.application.materias import MateriasService
+from modular_learning.core.domain.materias import MateriaDuplicada
+
+
+def pedir_nueva_asignatura(materias_service: MateriasService, leer: Any = input) -> str:
+    """
+    Pide el nombre de una asignatura nueva hasta que sea válido (las mismas reglas que la
+    web) y la crea. Si ya existe, se usa la existente. Retorna el nombre guardado.
+    """
+    pregunta = "\n✍️ Ingresa el nombre de la nueva asignatura: "
+    while True:
+        texto = leer(pregunta).strip()
+        pregunta = "✍️ Ingresa el nombre de la nueva asignatura: "
+        try:
+            return materias_service.crear_materia(texto).nombre
+        except MateriaDuplicada:
+            existente = materias_service.obtener_materia(texto)
+            return existente.nombre if existente else texto
+        except ValueError as e:
+            print(f"⚠️ {e}")
 
 
 def seleccionar_con_flechas(opciones: list[str]) -> str:
@@ -46,12 +65,7 @@ def pedir_datos_inicio(materias_service: MateriasService) -> dict[str, Any]:
     seleccion = seleccionar_con_flechas(opciones_menu)
 
     if "[ + ]" in seleccion:
-        nueva_mat = input("\n✍️ Ingresa el nombre de la nueva asignatura: ").strip()
-        while not nueva_mat:
-            print("⚠️ El nombre no puede estar vacío.")
-            nueva_mat = input("✍️ Ingresa el nombre de la nueva asignatura: ").strip()
-        materias_service.agregar_materia(nueva_mat)
-        materia = nueva_mat
+        materia = pedir_nueva_asignatura(materias_service)
     else:
         materia = seleccion
 

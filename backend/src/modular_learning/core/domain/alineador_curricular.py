@@ -97,16 +97,39 @@ def asignar_material_a_clase(
     if resultado["asignado"]:
         indice = clase_num - 1
         clase_target = clases[indice] if 0 <= indice < len(clases) else clases[0]
-        materiales = clase_target.setdefault("materiales_asociados", [])
-        if nombre_archivo not in materiales:
-            materiales.append(nombre_archivo)
-        existentes = clase_target.setdefault("subtemas_adicionales", [])
-        for sub in subtemas:
-            sub_str = str(sub).strip()
-            if sub_str and sub_str not in existentes:
-                existentes.append(sub_str)
+        # El id identifica la clase aunque el cronograma cambie mientras responde la IA
+        resultado["clase_id"] = clase_target.get("id")
+        aplicar_asignacion(clases, resultado, nombre_archivo)
 
     return resultado
+
+
+def aplicar_asignacion(
+    clases: list[dict[str, Any]], resultado: dict[str, Any], nombre_archivo: str
+) -> bool:
+    """
+    Añade el material y sus subtemas a la clase que eligió la IA, buscándola por su id (o
+    por su número si no tiene). Retorna False si esa clase ya no está en el cronograma.
+    """
+    if not clases:
+        return False
+    clase_id = resultado.get("clase_id")
+    if clase_id:
+        destino = next((c for c in clases if c.get("id") == clase_id), None)
+    else:
+        indice = int(resultado.get("clase_asignada", 1)) - 1
+        destino = clases[indice] if 0 <= indice < len(clases) else clases[0]
+    if destino is None:
+        return False
+    materiales = destino.setdefault("materiales_asociados", [])
+    if nombre_archivo not in materiales:
+        materiales.append(nombre_archivo)
+    existentes = destino.setdefault("subtemas_adicionales", [])
+    for sub in resultado.get("subtemas_a_incorporar", []):
+        sub_str = str(sub).strip()
+        if sub_str and sub_str not in existentes:
+            existentes.append(sub_str)
+    return True
 
 
 def item_material_transversal(nombre_archivo: str, resultado: dict[str, Any]) -> dict[str, Any]:
@@ -119,4 +142,9 @@ def item_material_transversal(nombre_archivo: str, resultado: dict[str, Any]) ->
     }
 
 
-__all__ = ["UMBRAL_AFINIDAD", "asignar_material_a_clase", "item_material_transversal"]
+__all__ = [
+    "UMBRAL_AFINIDAD",
+    "aplicar_asignacion",
+    "asignar_material_a_clase",
+    "item_material_transversal",
+]
