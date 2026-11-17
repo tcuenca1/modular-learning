@@ -13,7 +13,7 @@ COPY frontend/ ./
 RUN npm run build
 
 # ==========================================
-# Etapa 2: Imagen de Producción (Python 3.12 + FastAPI)
+# Etapa 2: Imagen de Producción (Python + FastAPI)
 # ==========================================
 FROM python:3.15-slim AS runner
 WORKDIR /app
