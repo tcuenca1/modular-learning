@@ -10,6 +10,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   invitación (`ML_CODIGO_REGISTRO`) o abierto (`ML_REGISTRO_ABIERTO=1`), con límite de intentos
   por origen y tope de cuentas (`ML_MAX_CUENTAS`).
 
+### Cambiado
+- La tutoría en curso se conserva al cambiar de pantalla o recargar la página (se guarda en el
+  navegador, por pestaña y por cuenta) y se puede retomar o descartar.
+
 ## [1.0.0] - 2026-11-16
 
 Primera versión pública.

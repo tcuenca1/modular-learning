@@ -15,6 +15,7 @@ import type { Usuario } from '@/api/types'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { Button } from '@/components/ui/button'
 import { SesionContext } from '@/hooks/useSesion'
+import { borrarTutoria } from '@/lib/tutoriaGuardada'
 import type { ContextoSesion } from '@/hooks/useSesion'
 
 const LoginView = lazy(() => import('@/views/LoginView').then((m) => ({ default: m.LoginView })))
@@ -145,6 +146,7 @@ function PuertaAcceso({ children }: { children: ReactNode }) {
     } catch {
       // Aunque falle la red, se vuelve al login; el servidor decide si la cookie sigue viva
     }
+    borrarTutoria() // la tutoría en curso es de la cuenta que sale
     // Recarga completa en la portada: borra el estado en memoria y la URL (con su tema, asignatura
     // o clase) de la cuenta anterior, para que la siguiente persona no vea nada suyo.
     window.location.replace('/')

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
@@ -34,7 +34,9 @@ import {
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { useEventStream } from '@/hooks/useEventStream'
+import { useSesion } from '@/hooks/useSesion'
 import { clave } from '@/lib/asignaturas'
+import { borrarTutoria, guardarTutoria, leerTutoria, soloTerminadas } from '@/lib/tutoriaGuardada'
 
 /** Línea discreta con la pregunta fallada que motiva la sesión de refuerzo. */
 function Reforzando({ enfoque, onQuitar }: { enfoque: string; onQuitar?: () => void }) {
@@ -66,6 +68,12 @@ interface DudaChat {
 export function TutoriaView() {
   const [params] = useSearchParams()
   const materiaInicial = params.get('materia') || ''
+  const cuenta = useSesion().usuario?.id ?? ''
+  // Tutoría que quedó abierta al cambiar de pantalla o recargar. Un enlace a otro tema
+  // (desde Hoy o un cuestionario) no la pisa: se ofrece retomarla desde el formulario.
+  const guardada = useMemo(() => leerTutoria(cuenta), [cuenta])
+  const retomar = guardada && !params.get('tema') ? guardada : null
+  const [pendiente, setPendiente] = useState(retomar ? null : guardada)
 
   // Estado de configuración previa
   const [materias, setMaterias] = useState<string[]>([])
@@ -79,21 +87,51 @@ export function TutoriaView() {
   const [iniciando, setIniciando] = useState(false)
 
   // Estado de sesión activa
-  const [sesion, setSesion] = useState<SesionTutoriaResponse | null>(null)
-  const [pasoActual, setPasoActual] = useState(0)
-  const [explicaciones, setExplicaciones] = useState<Record<number, string>>({})
+  const [sesion, setSesion] = useState<SesionTutoriaResponse | null>(retomar?.sesion ?? null)
+  const [pasoActual, setPasoActual] = useState(retomar?.pasoActual ?? 0)
+  const [explicaciones, setExplicaciones] = useState<Record<number, string>>(
+    retomar?.explicaciones ?? {}
+  )
   // Error por paso: mientras exista no se relanza el stream solo (evita bucles) y se ofrece «Reintentar»
   const [erroresPaso, setErroresPaso] = useState<Record<number, string>>({})
-  const [pasosCompletados, setPasosCompletados] = useState<Set<number>>(new Set())
+  const [pasosCompletados, setPasosCompletados] = useState<Set<number>>(
+    new Set(retomar?.pasosCompletados ?? [])
+  )
 
   // Dudas inline por paso
-  const [dudasPorPaso, setDudasPorPaso] = useState<Record<number, DudaChat[]>>({})
+  const [dudasPorPaso, setDudasPorPaso] = useState<Record<number, DudaChat[]>>(
+    retomar?.dudasPorPaso ?? {}
+  )
   const [dudaInput, setDudaInput] = useState('')
   const [enviandoDuda, setEnviandoDuda] = useState(false)
 
   // Finalización
   const [finalizando, setFinalizando] = useState(false)
   const [resumenFinal, setResumenFinal] = useState<FinalizarTutoriaResponse | null>(null)
+
+  // Guarda la tutoría en curso para retomarla tras cambiar de pantalla o recargar
+  useEffect(() => {
+    if (!sesion || resumenFinal) return
+    guardarTutoria({
+      cuenta,
+      sesion,
+      pasoActual,
+      explicaciones: soloTerminadas(explicaciones, pasosCompletados),
+      pasosCompletados: [...pasosCompletados],
+      dudasPorPaso,
+    })
+  }, [cuenta, sesion, resumenFinal, pasoActual, explicaciones, pasosCompletados, dudasPorPaso])
+
+  const retomarPendiente = () => {
+    if (!pendiente) return
+    setSesion(pendiente.sesion)
+    setPasoActual(pendiente.pasoActual)
+    setExplicaciones(pendiente.explicaciones)
+    setErroresPaso({})
+    setPasosCompletados(new Set(pendiente.pasosCompletados))
+    setDudasPorPaso(pendiente.dudasPorPaso)
+    setPendiente(null)
+  }
 
   // Cargar catálogo de materias al montar
   useEffect(() => {
@@ -191,6 +229,7 @@ export function TutoriaView() {
         nivel_profundidad: nivel,
         enfoque: enfoque.trim() || undefined,
       })
+      setPendiente(null)
       setSesion(res)
       setPasoActual(0)
       setExplicaciones({})
@@ -245,6 +284,7 @@ export function TutoriaView() {
       setFinalizando(true)
       stopStream()
       const res = await api.finalizarTutoria(sesion.sesion_id)
+      borrarTutoria()
       setResumenFinal(res)
       toast.success('Sesión guardada', {
         description: res.guardado_obsidian
@@ -343,6 +383,8 @@ export function TutoriaView() {
               size="sm"
               onClick={() => {
                 if (confirm('¿Salir de la sesión? Lo que llevas de esta clase no se guardará.')) {
+                  stopStream()
+                  borrarTutoria()
                   setSesion(null)
                 }
               }}
@@ -616,6 +658,33 @@ export function TutoriaView() {
           </CardDescription>
         </CardHeader>
         <CardContent>
+          {pendiente && (
+            <div className="mb-6 flex flex-col gap-3 rounded-lg border border-indigo-200 bg-indigo-50/70 p-4 text-sm sm:flex-row sm:items-center sm:justify-between dark:border-indigo-900 dark:bg-indigo-950/40">
+              <p className="min-w-0 text-slate-700 dark:text-slate-300">
+                Tienes una tutoría sin terminar:{' '}
+                <strong className="break-words text-slate-900 dark:text-slate-100">
+                  {pendiente.sesion.tema}
+                </strong>{' '}
+                ({pendiente.sesion.materia}).
+              </p>
+              <div className="flex shrink-0 gap-2">
+                <Button type="button" size="sm" onClick={retomarPendiente}>
+                  Retomar
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    borrarTutoria()
+                    setPendiente(null)
+                  }}
+                >
+                  Descartar
+                </Button>
+              </div>
+            </div>
+          )}
           <form onSubmit={handleIniciar} className="space-y-6">
             {enfoque && <Reforzando enfoque={enfoque} onQuitar={() => setEnfoque('')} />}
 
