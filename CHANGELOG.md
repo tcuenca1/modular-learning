@@ -3,6 +3,13 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 [Versionado Semántico](https://semver.org/lang/es/).
 
+## [Sin publicar]
+
+### Añadido
+- Registro de cuenta desde la pantalla de acceso, desactivado por defecto: con código de
+  invitación (`ML_CODIGO_REGISTRO`) o abierto (`ML_REGISTRO_ABIERTO=1`), con límite de intentos
+  por origen y tope de cuentas (`ML_MAX_CUENTAS`).
+
 ## [1.0.0] - 2026-11-16
 
 Primera versión pública.

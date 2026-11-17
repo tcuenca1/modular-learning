@@ -5,6 +5,7 @@ import type {
   CrearUsuarioRequest,
   EstadoSesion,
   LoginRequest,
+  RegistroRequest,
   Usuario,
   UsuarioAdmin,
   ClaseCronograma,
@@ -85,6 +86,15 @@ export const api = {
 
   async login(data: LoginRequest): Promise<{ usuario: Usuario }> {
     const res = await fetch(`${BASE_URL}/api/auth/login`, {
+      method: 'POST',
+      headers: JSON_HEADERS,
+      body: JSON.stringify(data),
+    })
+    return handleResponse<{ usuario: Usuario }>(res, { sinAvisoDeSesion: true })
+  },
+
+  async registrarse(data: RegistroRequest): Promise<{ usuario: Usuario }> {
+    const res = await fetch(`${BASE_URL}/api/auth/registro`, {
       method: 'POST',
       headers: JSON_HEADERS,
       body: JSON.stringify(data),

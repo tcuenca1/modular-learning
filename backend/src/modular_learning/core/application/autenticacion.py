@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from modular_learning.core.domain.usuarios import (
     CredencialesInvalidas,
     LimitadorIntentos,
+    RegistroNoDisponible,
     Usuario,
     UsuarioDuplicado,
     UsuarioInvalido,
@@ -27,6 +28,9 @@ from modular_learning.core.ports.usuarios import HasheadorContrasenaPort, Usuari
 DURACION_SESION_SEGUNDOS = 14 * 24 * 3600
 # Tope de fallos por cuenta sin importar el origen (frena la fuerza bruta distribuida)
 FALLOS_MAXIMOS_POR_CUENTA = 20
+# Registro abierto: intentos de alta que se aceptan desde un mismo origen en una hora
+REGISTROS_POR_ORIGEN = 5
+VENTANA_REGISTRO_SEGUNDOS = 3600
 
 
 class AutenticacionService:
@@ -48,6 +52,9 @@ class AutenticacionService:
         self._secreto = secreto
         self.limitador = limitador or LimitadorIntentos()
         self.limitador_cuenta = LimitadorIntentos(maximo=FALLOS_MAXIMOS_POR_CUENTA)
+        self.limitador_registro = LimitadorIntentos(
+            maximo=REGISTROS_POR_ORIGEN, ventana=VENTANA_REGISTRO_SEGUNDOS
+        )
         self._ahora = ahora
         self.duracion = duracion
 
@@ -105,6 +112,27 @@ class AutenticacionService:
             raise UsuarioDuplicado(f"Ya existe una cuenta con el correo {correo_ok}.")
         self.repo.guardar(usuario)
         return usuario
+
+    def contar_intento_registro(self, origen: str = "") -> None:
+        """Anota un intento de alta desde `origen`; lanza DemasiadosIntentos si ya agotó los suyos."""
+        clave = f"registro|{origen}"
+        self.limitador_registro.comprobar(clave, self._ahora())
+        self.limitador_registro.registrar_fallo(clave, self._ahora())
+
+    def registrar(
+        self, correo: str, nombre: str, contrasena: str, maximo_cuentas: int = 0
+    ) -> tuple[Usuario, str]:
+        """
+        Alta que hace la propia persona (registro abierto): crea una cuenta sin permisos de
+        administrador y retorna (usuario, token de sesión). `maximo_cuentas` (0: sin tope)
+        acota el total de cuentas del servidor.
+        """
+        if maximo_cuentas and len(self.repo.listar()) >= maximo_cuentas:
+            raise RegistroNoDisponible(
+                "Este servidor ya no admite cuentas nuevas. Escribe a quien lo administra."
+            )
+        usuario = self.crear_usuario(correo, nombre, contrasena)
+        return usuario, firmar_sesion(self._secreto, usuario, self._ahora() + self.duracion)
 
     def listar_usuarios(self) -> list[Usuario]:
         return self.repo.listar()

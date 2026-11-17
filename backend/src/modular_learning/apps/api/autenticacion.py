@@ -1,7 +1,7 @@
 """Middleware de sesión por cookie: identifica la cuenta de cada petición y protege `/api/`.
 
 Con login activo (ML_REQUIERE_ACCESO) toda ruta `/api/*` exige una sesión válida, salvo la de
-salud, el inicio de sesión y la consulta de sesión. La web estática (HTML, JS, CSS) es pública:
+salud, el inicio de sesión, el registro y la consulta de sesión. La web estática (HTML, JS, CSS) es pública:
 no lleva datos y debe poder cargar para mostrar la pantalla de acceso.
 """
 
@@ -16,7 +16,7 @@ from modular_learning.core.application.autenticacion import AutenticacionService
 from modular_learning.infrastructure.persistence.almacen import en_cuenta
 
 NOMBRE_COOKIE = "ml_sesion"
-RUTAS_LIBRES = ("/api/salud", "/api/auth/login", "/api/auth/yo")
+RUTAS_LIBRES = ("/api/salud", "/api/auth/login", "/api/auth/yo", "/api/auth/registro")
 
 
 def token_de_cookie(cabecera: str) -> str:

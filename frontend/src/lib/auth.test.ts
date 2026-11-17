@@ -5,6 +5,7 @@ import {
   validarCoincidencia,
   validarCorreo,
   validarLogin,
+  validarRegistro,
   validarNuevoUsuario,
 } from './auth'
 
@@ -62,5 +63,21 @@ describe('validarNuevoUsuario', () => {
     expect(validarNuevoUsuario('malo', 'Ana', 'clavelarga123')).toMatch(/válido/)
     expect(validarNuevoUsuario('a@b.co', 'Ana', 'corta')).toMatch(/10 caracteres/)
     expect(validarNuevoUsuario('a@b.co', 'Ana', 'clavelarga123')).toBeNull()
+  })
+})
+
+describe('validarRegistro', () => {
+  const clave = 'clave-larga-123'
+  it('pide cada dato en orden', () => {
+    expect(validarRegistro(' ', 'a@b.co', clave, clave, null)).toBe('Escribe tu nombre.')
+    expect(validarRegistro('Ana', 'malo', clave, clave, null)).toMatch(/correo válido/)
+    expect(validarRegistro('Ana', 'a@b.co', '', '', null)).toBe('Escribe una contraseña.')
+    expect(validarRegistro('Ana', 'a@b.co', 'corta', 'corta', null)).toMatch(/al menos 10/)
+    expect(validarRegistro('Ana', 'a@b.co', clave, 'otra', null)).toBe('Las contraseñas no coinciden.')
+    expect(validarRegistro('Ana', 'a@b.co', clave, clave, null)).toBeNull()
+  })
+  it('exige el código solo cuando el servidor lo pide', () => {
+    expect(validarRegistro('Ana', 'a@b.co', clave, clave, ' ')).toBe('Escribe el código de invitación.')
+    expect(validarRegistro('Ana', 'a@b.co', clave, clave, 'curso')).toBeNull()
   })
 })

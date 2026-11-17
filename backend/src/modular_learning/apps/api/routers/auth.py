@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hmac
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -10,12 +11,19 @@ from pydantic import BaseModel, Field
 from modular_learning.apps.api.autenticacion import NOMBRE_COOKIE
 from modular_learning.apps.api.dependencies import get_container
 from modular_learning.apps.api.errores import error_cliente
-from modular_learning.apps.api.seguridad import en_nube, es_https
+from modular_learning.apps.api.seguridad import (
+    codigo_registro,
+    en_nube,
+    es_https,
+    max_cuentas,
+    registro_abierto,
+)
 from modular_learning.bootstrap import Container
 from modular_learning.core.application.autenticacion import AutenticacionService
 from modular_learning.core.domain.usuarios import (
     CredencialesInvalidas,
     DemasiadosIntentos,
+    RegistroNoDisponible,
     Usuario,
     UsuarioDuplicado,
     UsuarioInvalido,
@@ -40,6 +48,10 @@ class NuevoUsuario(BaseModel):
     correo: str = Field(max_length=200)
     nombre: str = Field(max_length=200)
     contrasena: str = Field(max_length=500)
+
+
+class Registro(NuevoUsuario):
+    codigo: str = Field(default="", max_length=200)
 
 
 class CambiosUsuario(BaseModel):
@@ -93,6 +105,8 @@ def yo(request: Request) -> dict[str, Any]:
     return {
         "autenticacion": cuentas_activas(),
         "usuario": usuario.publico() if usuario else None,
+        "registro": cuentas_activas() and registro_abierto(),
+        "registro_con_codigo": bool(codigo_registro()),
     }
 
 
@@ -122,6 +136,42 @@ def iniciar_sesion(
         raise HTTPException(
             status_code=429, detail=str(e), headers={"Retry-After": str(e.espera_segundos)}
         ) from e
+    _poner_cookie(request, respuesta, token, servicio.duracion)
+    return {"usuario": usuario.publico()}
+
+
+@router.post("/registro", status_code=201)
+def registrarse(
+    body: Registro,
+    request: Request,
+    respuesta: Response,
+    servicio: Annotated[AutenticacionService, Depends(_servicio)],
+) -> dict[str, Any]:
+    """Alta por la propia persona; solo con `ML_REGISTRO_ABIERTO` o `ML_CODIGO_REGISTRO`."""
+    if not registro_abierto():
+        raise HTTPException(
+            status_code=403,
+            detail="El registro no está abierto. Pide tu cuenta a quien administra el servidor.",
+        )
+    try:
+        # Cada intento cuenta: frena las altas en masa y adivinar el código de invitación
+        servicio.contar_intento_registro(_origen(request))
+        esperado = codigo_registro()
+        if esperado and not hmac.compare_digest(body.codigo.strip().encode(), esperado.encode()):
+            raise HTTPException(status_code=403, detail="El código de invitación no es correcto.")
+        usuario, token = servicio.registrar(
+            body.correo, body.nombre, body.contrasena, max_cuentas()
+        )
+    except DemasiadosIntentos as e:
+        raise HTTPException(
+            status_code=429, detail=str(e), headers={"Retry-After": str(e.espera_segundos)}
+        ) from e
+    except RegistroNoDisponible as e:
+        raise HTTPException(status_code=403, detail=str(e)) from e
+    except UsuarioDuplicado as e:
+        raise error_cliente(e, 409) from e
+    except UsuarioInvalido as e:
+        raise error_cliente(e, 422) from e
     _poner_cookie(request, respuesta, token, servicio.duracion)
     return {"usuario": usuario.publico()}
 

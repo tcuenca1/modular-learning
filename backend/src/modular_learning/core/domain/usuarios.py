@@ -26,6 +26,10 @@ class UsuarioDuplicado(ValueError):
     """Ya existe una cuenta con ese correo."""
 
 
+class RegistroNoDisponible(Exception):
+    """El servidor ya alcanzó el máximo de cuentas que admite el registro."""
+
+
 class UsuarioNoEncontrado(LookupError):
     """No existe la cuenta."""
 
@@ -196,6 +200,7 @@ __all__ = [
     "CredencialesInvalidas",
     "DemasiadosIntentos",
     "LimitadorIntentos",
+    "RegistroNoDisponible",
     "Usuario",
     "UsuarioDuplicado",
     "UsuarioInvalido",

@@ -62,7 +62,7 @@ def test_sin_sesion_la_api_responde_401_pero_la_web_y_la_salud_son_publicas(clie
 
 
 def test_yo_informa_si_hay_login_y_quien_es(cliente):
-    assert cliente.get("/api/auth/yo").json() == {"autenticacion": True, "usuario": None}
+    assert cliente.get("/api/auth/yo").json()["usuario"] is None
     entrar(cliente, ADMIN, CLAVE_ADMIN)
     usuario = cliente.get("/api/auth/yo").json()["usuario"]
     assert usuario["correo"] == ADMIN and usuario["es_admin"] is True
@@ -130,7 +130,7 @@ def test_sin_login_activo_todo_sigue_abierto_como_en_local(tmp_path, monkeypatch
     monkeypatch.delenv("ML_REQUIERE_ACCESO", raising=False)
     c = TestClient(create_app(bootstrap.build_container()))
     assert c.get("/api/materias").status_code == 200
-    assert c.get("/api/auth/yo").json() == {"autenticacion": False, "usuario": None}
+    assert c.get("/api/auth/yo").json()["autenticacion"] is False
     assert c.post("/api/auth/login", json={"correo": "a", "contrasena": "b"}).status_code == 404
 
 
@@ -402,3 +402,67 @@ def test_cookie_secure_tras_un_proxy_https_aunque_no_sea_la_nube(entorno):
         assert "secure" in r.headers["set-cookie"].lower()
     finally:
         c.__exit__(None, None, None)
+
+
+# ----------------------------------------------------------------------------- registro
+NUEVA = {"correo": "luis@correo.com", "nombre": "Luis", "contrasena": "clave-de-luis-12345"}
+
+
+def test_registro_cerrado_por_defecto(cliente):
+    estado = cliente.get("/api/auth/yo").json()
+    assert estado["registro"] is False and estado["registro_con_codigo"] is False
+    r = cliente.post("/api/auth/registro", json=NUEVA)
+    assert r.status_code == 403 and "no está abierto" in r.json()["detail"]
+
+
+def test_registro_abierto_crea_la_cuenta_e_inicia_sesion(entorno, monkeypatch):
+    monkeypatch.setenv("ML_REGISTRO_ABIERTO", "1")
+    c = _crear_cliente()
+    assert c.get("/api/auth/yo").json()["registro"] is True
+    r = c.post("/api/auth/registro", json=NUEVA)
+    assert r.status_code == 201
+    assert r.json()["usuario"]["correo"] == "luis@correo.com"
+    assert r.json()["usuario"]["es_admin"] is False
+    # Queda con la sesión iniciada y con datos propios (vacíos)
+    assert c.get("/api/auth/yo").json()["usuario"]["nombre"] == "Luis"
+    assert c.get("/api/materias").status_code == 200
+    assert c.get("/api/auth/usuarios").status_code == 403
+    # Mismo correo, datos inválidos
+    otro = _crear_cliente()
+    assert otro.post("/api/auth/registro", json=NUEVA).status_code == 409
+    assert otro.post("/api/auth/registro", json={**NUEVA, "correo": "malo"}).status_code == 422
+    assert (
+        otro.post(
+            "/api/auth/registro", json={**NUEVA, "correo": "b@x.com", "contrasena": "corta"}
+        ).status_code
+        == 422
+    )
+
+
+def test_registro_con_codigo_de_invitacion(entorno, monkeypatch):
+    monkeypatch.setenv("ML_CODIGO_REGISTRO", "curso-2026")
+    c = _crear_cliente()
+    estado = c.get("/api/auth/yo").json()
+    assert estado["registro"] is True and estado["registro_con_codigo"] is True
+    assert c.post("/api/auth/registro", json=NUEVA).status_code == 403
+    assert c.post("/api/auth/registro", json={**NUEVA, "codigo": "otro"}).status_code == 403
+    assert c.post("/api/auth/registro", json={**NUEVA, "codigo": "curso-2026"}).status_code == 201
+
+
+def test_registro_limita_los_intentos_por_origen(entorno, monkeypatch):
+    monkeypatch.setenv("ML_REGISTRO_ABIERTO", "1")
+    c = _crear_cliente()
+    for i in range(5):
+        r = c.post("/api/auth/registro", json={**NUEVA, "correo": f"u{i}@correo.com"})
+        assert r.status_code == 201
+    r = c.post("/api/auth/registro", json={**NUEVA, "correo": "u9@correo.com"})
+    assert r.status_code == 429 and "Retry-After" in r.headers
+
+
+def test_registro_respeta_el_maximo_de_cuentas(entorno, monkeypatch):
+    monkeypatch.setenv("ML_REGISTRO_ABIERTO", "1")
+    monkeypatch.setenv("ML_MAX_CUENTAS", "2")  # el administrador ya ocupa una
+    c = _crear_cliente()
+    assert c.post("/api/auth/registro", json=NUEVA).status_code == 201
+    r = c.post("/api/auth/registro", json={**NUEVA, "correo": "otra@correo.com"})
+    assert r.status_code == 403 and "no admite cuentas nuevas" in r.json()["detail"]

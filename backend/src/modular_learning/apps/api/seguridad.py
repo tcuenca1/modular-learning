@@ -50,6 +50,7 @@ MAX_SUBIDA_MB_POR_DEFECTO = 25
 # Tope de un cuerpo que no es una subida de archivo (JSON de la API)
 MAX_CUERPO_JSON_BYTES = 2 * 1024 * 1024
 HOSTS_LOCALES = ("127.0.0.1", "localhost", "::1")
+MAX_CUENTAS_POR_DEFECTO = 50
 
 
 def en_nube() -> bool:
@@ -75,6 +76,26 @@ def max_subida_bytes() -> int:
     if megas <= 0:
         megas = MAX_SUBIDA_MB_POR_DEFECTO
     return int(megas * 1024 * 1024)
+
+
+def codigo_registro() -> str:
+    """Código de invitación (`ML_CODIGO_REGISTRO`); vacío si no se exige."""
+    return os.environ.get("ML_CODIGO_REGISTRO", "").strip()
+
+
+def registro_abierto() -> bool:
+    """True si cada persona puede crear su cuenta (`ML_REGISTRO_ABIERTO=1` o hay código)."""
+    valor = os.environ.get("ML_REGISTRO_ABIERTO", "").strip().lower()
+    return valor in ("1", "true", "si", "sí") or bool(codigo_registro())
+
+
+def max_cuentas() -> int:
+    """Tope de cuentas para el registro (`ML_MAX_CUENTAS`; inválido: el de por defecto)."""
+    try:
+        valor = int(os.environ.get("ML_MAX_CUENTAS", ""))
+    except ValueError:
+        return MAX_CUENTAS_POR_DEFECTO
+    return valor if valor > 0 else MAX_CUENTAS_POR_DEFECTO
 
 
 def es_host_local(host: str) -> bool:
@@ -257,10 +278,13 @@ __all__ = [
     "HostsConfiables",
     "LimiteCuerpo",
     "MismoOrigen",
+    "codigo_registro",
     "comprobar_arranque",
     "en_nube",
     "es_host_local",
     "es_https",
     "hosts_permitidos",
+    "max_cuentas",
     "max_subida_bytes",
+    "registro_abierto",
 ]

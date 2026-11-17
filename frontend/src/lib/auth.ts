@@ -47,6 +47,23 @@ export function validarCambioContrasena(
   )
 }
 
+/** Primer error del formulario de registro propio, o null si se puede enviar. */
+export function validarRegistro(
+  nombre: string,
+  correo: string,
+  contrasena: string,
+  confirmacion: string,
+  codigo: string | null
+): string | null {
+  if (!nombre.trim()) return 'Escribe tu nombre.'
+  const error =
+    validarCorreo(correo) ??
+    (contrasena ? validarContrasenaNueva(contrasena) : 'Escribe una contraseña.') ??
+    validarCoincidencia(contrasena, confirmacion)
+  if (error) return error
+  return codigo !== null && !codigo.trim() ? 'Escribe el código de invitación.' : null
+}
+
 /** Primer error del formulario de alta de usuario, o null si se puede enviar. */
 export function validarNuevoUsuario(correo: string, nombre: string, contrasena: string): string | null {
   if (!nombre.trim()) return 'Escribe el nombre.'

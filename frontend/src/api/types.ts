@@ -490,6 +490,10 @@ export interface EstadoSesion {
   /** false: modo local sin login, se entra directo a la app */
   autenticacion: boolean
   usuario: Usuario | null
+  /** true: cada persona puede crear su cuenta desde la pantalla de acceso */
+  registro?: boolean
+  /** true: el registro pide un código de invitación */
+  registro_con_codigo?: boolean
 }
 
 export interface LoginRequest {
@@ -506,6 +510,10 @@ export interface CrearUsuarioRequest {
   correo: string
   nombre: string
   contrasena: string
+}
+
+export interface RegistroRequest extends CrearUsuarioRequest {
+  codigo?: string
 }
 
 export interface ActualizarUsuarioRequest {

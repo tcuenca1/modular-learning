@@ -86,7 +86,13 @@ function Marco() {
 type EstadoAcceso =
   | { fase: 'cargando' }
   | { fase: 'error'; mensaje: string }
-  | { fase: 'listo'; autenticacion: boolean; usuario: Usuario | null }
+  | {
+      fase: 'listo'
+      autenticacion: boolean
+      usuario: Usuario | null
+      registro?: boolean
+      registroConCodigo?: boolean
+    }
 
 /** Pantalla a página completa mientras se consulta la sesión: reserva el espacio, sin parpadeo. */
 function PantallaCompleta({ children }: { children?: ReactNode }) {
@@ -104,7 +110,15 @@ function PuertaAcceso({ children }: { children: ReactNode }) {
   const consultar = useCallback(() => {
     api
       .getSesion()
-      .then((s) => setEstado({ fase: 'listo', autenticacion: s.autenticacion, usuario: s.usuario }))
+      .then((s) =>
+        setEstado({
+          fase: 'listo',
+          autenticacion: s.autenticacion,
+          usuario: s.usuario,
+          registro: s.registro,
+          registroConCodigo: s.registro_con_codigo,
+        })
+      )
       .catch((err) =>
         setEstado({
           fase: 'error',
@@ -177,7 +191,9 @@ function PuertaAcceso({ children }: { children: ReactNode }) {
     return (
       <Suspense fallback={<PantallaCompleta />}>
         <LoginView
-          alAcceder={(usuario) => setEstado({ fase: 'listo', autenticacion: true, usuario })}
+          registro={Boolean(estado.registro)}
+          registroConCodigo={Boolean(estado.registroConCodigo)}
+          alAcceder={(usuario) => setEstado({ ...estado, usuario })}
         />
       </Suspense>
     )

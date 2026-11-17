@@ -110,7 +110,8 @@ La cuenta debe existir (la de administrador se crea al arrancar el servidor). `-
 
 Con `ML_REQUIERE_ACCESO=1` (lo fijan el `Dockerfile` y el `docker-compose.yml`) la web pide iniciar sesión.
 
-- **Cuentas:** correo o usuario y contraseña de 10 a 128 caracteres, guardada con hash `scrypt`. No hay registro abierto: el administrador crea las cuentas en **Ajustes › Cuenta** y puede desactivarlas o restablecer su contraseña.
+- **Cuentas:** correo o usuario y contraseña de 10 a 128 caracteres, guardada con hash `scrypt`. El administrador crea las cuentas en **Ajustes › Cuenta** y puede desactivarlas o restablecer su contraseña.
+- **Registro (desactivado por defecto):** para que cada persona cree su cuenta desde la pantalla de acceso, define `ML_CODIGO_REGISTRO` (solo quien tenga ese código de invitación) o `ML_REGISTRO_ABIERTO=1` (cualquiera que llegue al servidor). Las cuentas nuevas no son administradoras. Se aceptan 5 intentos por hora desde un mismo origen y `ML_MAX_CUENTAS` cuentas en total (50 por defecto). Ten en cuenta que toda cuenta usa tu clave de IA y no hay cuota por cuenta: en un servidor abierto a Internet, prefiere el código de invitación.
 - **Administrador:** se crea al arrancar con `ML_USUARIO` (por defecto `estudiante`) y `ML_CONTRASENA`. La contraseña que cambies en la web se conserva entre reinicios. Si la olvidas, pon un valor distinto en `ML_CONTRASENA` y reinicia: se restablece y se cierran las sesiones anteriores.
 - **Sesión:** cookie `HttpOnly`, `SameSite=Lax`, firmada y válida 14 días; `Secure` por HTTPS. Cambiar la contraseña cierra las demás sesiones. `ML_SECRETO_SESION` firma las sesiones; si falta, el servidor genera un secreto aleatorio y lo guarda.
 - **Bloqueo:** cinco fallos por origen y usuario, o 20 por cuenta, bloquean 15 minutos.
@@ -127,6 +128,7 @@ Con `ML_REQUIERE_ACCESO=1` (lo fijan el `Dockerfile` y el `docker-compose.yml`) 
 | `WEB_HOST`, `WEB_PORT` | Dirección y puerto de `ml-web` |
 | `DATABASE_URL` | Usa PostgreSQL en lugar de archivos |
 | `ML_REQUIERE_ACCESO`, `ML_USUARIO`, `ML_CONTRASENA`, `ML_SECRETO_SESION` | Acceso con cuentas |
+| `ML_REGISTRO_ABIERTO`, `ML_CODIGO_REGISTRO`, `ML_MAX_CUENTAS` | Registro de cuentas por la propia persona |
 | `ML_HOSTS_PERMITIDOS` | Hosts aceptados |
 | `ML_EN_NUBE` | Modo servidor remoto (HSTS, sin carpetas locales) |
 | `ML_MAX_SUBIDA_MB` | Tamaño máximo de un archivo subido (25) |
