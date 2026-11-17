@@ -36,6 +36,9 @@ const EstudiarView = lazy(() => import('@/views/EstudiarView').then((m) => ({ de
 const GuiaImprimirView = lazy(() =>
   import('@/views/GuiaImprimirView').then((m) => ({ default: m.GuiaImprimirView }))
 )
+const UsuariosView = lazy(() =>
+  import('@/views/CuentaView').then((m) => ({ default: m.UsuariosView }))
+)
 const HoyView = lazy(() => import('@/views/HoyView').then((m) => ({ default: m.HoyView })))
 const RevisionGuiaView = lazy(() =>
   import('@/views/RevisionGuiaView').then((m) => ({ default: m.RevisionGuiaView }))
@@ -167,6 +170,12 @@ function PuertaAcceso({ children }: { children: ReactNode }) {
     () => ({
       autenticacion: estado.fase === 'listo' && estado.autenticacion,
       usuario: estado.fase === 'listo' ? estado.usuario : null,
+      registro:
+        estado.fase !== 'listo' || !estado.registro
+          ? 'cerrado'
+          : estado.registroConCodigo
+            ? 'codigo'
+            : 'abierto',
       salir,
     }),
     [estado, salir]
@@ -249,6 +258,7 @@ export default function App() {
             <Route path="/calendario" element={<CalendarioView />} />
             <Route path="/asignaturas" element={<AsignaturasView />} />
             <Route path="/ajustes" element={<AjustesView />} />
+            <Route path="/usuarios" element={<UsuariosView />} />
             <Route path="/guia/:id/revision" element={<RevisionGuiaView />} />
   
             {/* Rutas anteriores con redirección y conservación de query */}

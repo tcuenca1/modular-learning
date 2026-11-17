@@ -8,6 +8,7 @@ import {
   ListChecks,
   LogOut,
   Settings,
+  Users,
   X,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -29,6 +30,9 @@ const ITEMS_NAV: ItemNav[] = [
   { nombre: 'Asignaturas', ruta: '/asignaturas', icono: BookMarked },
   { nombre: 'Ajustes', ruta: '/ajustes', icono: Settings },
 ]
+
+/** Solo para el administrador, con acceso por cuentas */
+const ITEM_USUARIOS: ItemNav = { nombre: 'Usuarios', ruta: '/usuarios', icono: Users }
 
 function Marca({ className }: { className?: string }) {
   return (
@@ -113,6 +117,8 @@ function CuentaSidebar() {
 
 function ContenidoSidebar({ onNavegar }: { onNavegar?: () => void }) {
   const [online, setOnline] = useState<boolean | null>(null)
+  const { autenticacion, usuario } = useSesion()
+  const items = autenticacion && usuario?.es_admin ? [...ITEMS_NAV, ITEM_USUARIOS] : ITEMS_NAV
 
   useEffect(() => {
     api
@@ -126,7 +132,7 @@ function ContenidoSidebar({ onNavegar }: { onNavegar?: () => void }) {
       <Marca className="px-3" />
 
       <nav className="mt-8 flex-1 space-y-1 px-3">
-        {ITEMS_NAV.map((item) => (
+        {items.map((item) => (
           <EnlaceNav key={item.ruta} item={item} onNavegar={onNavegar} />
         ))}
       </nav>

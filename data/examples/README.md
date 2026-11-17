@@ -5,7 +5,7 @@ Datos sintéticos, sin información real de nadie, para probar la aplicación si
 ## Contenido
 - `config/materias.txt`: asignaturas de ejemplo.
 - `config/registro_materiales.json`: registro de material ya procesado.
-- `schedules/ARQUITECTURA_DE_SOFTWARE_cronograma.json`: cronograma por clases de una asignatura.
+- `schedules/`: cronogramas por clases de dos asignaturas, con parte del semestre ya completado.
   Las demás asignaturas del catálogo aparecen vacías, listas para que subas un sílabo.
 - `plugins/`: memoria de ejemplo de los plugins (Packet Tracer, Node-RED y proyectos web).
 

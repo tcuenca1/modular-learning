@@ -1,0 +1,80 @@
+{
+  "clases": [
+    {
+      "fecha": "06/10/2026",
+      "tema": "Modelo OSI y Arquitectura TCP/IP",
+      "objetivo": "Explicar la función de cada capa y cómo viaja un mensaje de extremo a extremo.",
+      "contenido": "Capas del modelo OSI y de TCP/IP. Encapsulamiento y unidades de datos.",
+      "estado": "completado",
+      "materiales_asociados": [
+        "Clase_01_Modelos_de_Red.pdf"
+      ],
+      "subtemas_adicionales": [
+        "Encapsulamiento"
+      ],
+      "id": "fd9f5fba"
+    },
+    {
+      "fecha": "13/10/2026",
+      "tema": "Direccionamiento IPv4 y Subredes",
+      "objetivo": "Calcular subredes y asignar direcciones a una topología.",
+      "contenido": "Clases y máscaras, subredes de longitud fija y variable (VLSM).",
+      "estado": "completado",
+      "materiales_asociados": [
+        "Taller_02_Subredes.pdf"
+      ],
+      "subtemas_adicionales": [
+        "VLSM",
+        "Cálculo de rangos de hosts"
+      ],
+      "id": "945a1386"
+    },
+    {
+      "fecha": "20/10/2026",
+      "tema": "Conmutación y VLAN",
+      "objetivo": "Segmentar una red local con VLAN y enlaces troncales.",
+      "contenido": "Tablas de direcciones MAC, VLAN, enlaces troncales 802.1Q y enrutamiento entre VLAN.",
+      "estado": "completado",
+      "materiales_asociados": [
+        "Lab_03_VLAN.pkt"
+      ],
+      "subtemas_adicionales": [
+        "Enlaces troncales"
+      ],
+      "id": "e5fc3a91"
+    },
+    {
+      "fecha": "27/10/2026",
+      "tema": "Enrutamiento Estático y Dinámico",
+      "objetivo": "Configurar rutas estáticas y comparar los protocolos de enrutamiento dinámico.",
+      "contenido": "Tabla de enrutamiento, rutas estáticas, vector distancia y estado de enlace.",
+      "estado": "completado",
+      "materiales_asociados": [],
+      "subtemas_adicionales": [
+        "Distancia administrativa"
+      ],
+      "id": "ba02baab"
+    },
+    {
+      "fecha": "03/11/2026",
+      "tema": "OSPF de Área Única",
+      "objetivo": "Configurar y verificar OSPF en una topología de varios routers.",
+      "contenido": "Vecindades, elección de router designado, métrica de coste y verificación.",
+      "estado": "pendiente",
+      "materiales_asociados": [],
+      "subtemas_adicionales": [],
+      "id": "2ab540f9"
+    },
+    {
+      "fecha": "10/11/2026",
+      "tema": "Listas de Control de Acceso y NAT",
+      "objetivo": "Filtrar tráfico con listas de acceso y traducir direcciones con NAT.",
+      "contenido": "Listas estándar y extendidas, NAT estático, dinámico y con sobrecarga.",
+      "estado": "pendiente",
+      "materiales_asociados": [],
+      "subtemas_adicionales": [],
+      "id": "fddb58c7"
+    }
+  ],
+  "material_transversal": []
+}

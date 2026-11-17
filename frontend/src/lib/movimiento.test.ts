@@ -51,3 +51,25 @@ describe('movimiento respetuoso (prefers-reduced-motion)', () => {
     expect(Math.max(...ms)).toBeLessThanOrEqual(200)
   })
 })
+
+describe('movimiento de la portada pública', () => {
+  const portada = readFileSync(path.resolve(import.meta.dirname, '../views/portada.css'), 'utf-8').replace(
+    /\r\n/g,
+    '\n',
+  )
+  const { bloque, resto } = separarBloque(portada, '@media (prefers-reduced-motion: no-preference)')
+
+  it('todo el movimiento respeta prefers-reduced-motion', () => {
+    expect(bloque).toContain('@keyframes portada-sube')
+    expect(resto).not.toMatch(/@keyframes|animation\s*:|transition/)
+  })
+
+  it('solo se animan transform y opacity', () => {
+    const propiedades = [...bloque.matchAll(/^\s{4,}([a-z-]+)\s*:/gm)].map((m) => m[1])
+    const permitidas = new Set([
+      'opacity', 'transform', 'animation', 'transition-property', 'transition-duration', 'transition-timing-function',
+    ])
+    expect(propiedades.filter((p) => !permitidas.has(p))).toEqual([])
+    expect(bloque).not.toMatch(/transition-property:(?!\s*(opacity|transform)(,\s*(opacity|transform))?;)/)
+  })
+})

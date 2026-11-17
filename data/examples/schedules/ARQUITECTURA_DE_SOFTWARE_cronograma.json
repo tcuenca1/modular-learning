@@ -21,7 +21,7 @@
       "tema": "Modelado de Dominio y Servicios de Aplicación",
       "objetivo": "Construir servicios de aplicación orquestando entidades del dominio.",
       "contenido": "Patrones de diseño de dominio, validaciones invariantes y servicios de aplicación.",
-      "estado": "pendiente",
+      "estado": "completado",
       "materiales_asociados": [
         "Clase_02_Servicios_Aplicacion.pptx"
       ],
@@ -31,6 +31,111 @@
         "Inyección de dependencias en Python"
       ],
       "id": "e67e3403"
+    },
+    {
+      "fecha": "15/10/2026",
+      "tema": "Atributos de Calidad y Tácticas de Arquitectura",
+      "objetivo": "Relacionar los requisitos no funcionales con decisiones de diseño concretas.",
+      "contenido": "Escenarios de calidad: rendimiento, disponibilidad, seguridad y mantenibilidad. Tácticas asociadas.",
+      "estado": "completado",
+      "materiales_asociados": [
+        "Clase_03_Atributos_de_Calidad.pdf"
+      ],
+      "subtemas_adicionales": [
+        "Escenarios de atributos de calidad",
+        "Compromisos entre atributos"
+      ],
+      "id": "b49d1628"
+    },
+    {
+      "fecha": "22/10/2026",
+      "tema": "Estilos Arquitectónicos: Capas, Cliente-Servidor y Microservicios",
+      "objetivo": "Comparar estilos arquitectónicos y elegir uno según el contexto del sistema.",
+      "contenido": "Monolito por capas, cliente-servidor, microservicios y monolito modular. Ventajas y costes.",
+      "estado": "completado",
+      "materiales_asociados": [
+        "Lectura_04_Estilos.pdf"
+      ],
+      "subtemas_adicionales": [
+        "Monolito modular",
+        "Límites de un microservicio"
+      ],
+      "id": "e012ef55"
+    },
+    {
+      "fecha": "29/10/2026",
+      "tema": "Comunicación entre Servicios: REST y Mensajería",
+      "objetivo": "Diseñar la comunicación síncrona y asíncrona entre componentes.",
+      "contenido": "APIs REST, contratos, colas de mensajes y publicación-suscripción. Idempotencia y reintentos.",
+      "estado": "completado",
+      "materiales_asociados": [
+        "Clase_05_Comunicacion.pptx"
+      ],
+      "subtemas_adicionales": [
+        "Diseño de contratos de API",
+        "Idempotencia"
+      ],
+      "id": "e43c595f"
+    },
+    {
+      "fecha": "05/11/2026",
+      "tema": "Persistencia y Patrones de Acceso a Datos",
+      "objetivo": "Aplicar los patrones repositorio y unidad de trabajo sobre una base de datos.",
+      "contenido": "Repositorio, unidad de trabajo, mapeo objeto-relacional y migraciones de esquema.",
+      "estado": "completado",
+      "materiales_asociados": [
+        "Taller_06_Repositorios.pdf"
+      ],
+      "subtemas_adicionales": [
+        "Patrón repositorio",
+        "Transacciones"
+      ],
+      "id": "402594e4"
+    },
+    {
+      "fecha": "12/11/2026",
+      "tema": "Arquitectura Dirigida por Eventos",
+      "objetivo": "Modelar un flujo de negocio con eventos de dominio.",
+      "contenido": "Eventos de dominio, consistencia eventual, sagas y bandeja de salida transaccional.",
+      "estado": "pendiente",
+      "materiales_asociados": [],
+      "subtemas_adicionales": [
+        "Sagas",
+        "Consistencia eventual"
+      ],
+      "id": "b514caa6"
+    },
+    {
+      "fecha": "19/11/2026",
+      "tema": "Seguridad en la Arquitectura",
+      "objetivo": "Incorporar autenticación, autorización y defensa en profundidad al diseño.",
+      "contenido": "Modelado de amenazas, autenticación y autorización, gestión de secretos.",
+      "estado": "pendiente",
+      "materiales_asociados": [],
+      "subtemas_adicionales": [
+        "Modelado de amenazas"
+      ],
+      "id": "c9fd4ae8"
+    },
+    {
+      "fecha": "26/11/2026",
+      "tema": "Observabilidad y Despliegue Continuo",
+      "objetivo": "Definir cómo se supervisa y se entrega un sistema en producción.",
+      "contenido": "Registros, métricas y trazas. Integración y despliegue continuos. Contenedores.",
+      "estado": "pendiente",
+      "materiales_asociados": [],
+      "subtemas_adicionales": [],
+      "id": "3507a625"
+    },
+    {
+      "fecha": "03/12/2026",
+      "tema": "Documentación de Arquitectura y Registros de Decisión",
+      "objetivo": "Documentar una arquitectura con vistas y registros de decisiones.",
+      "contenido": "Modelo C4, vistas de arquitectura y registros de decisiones de arquitectura (ADR).",
+      "estado": "pendiente",
+      "materiales_asociados": [],
+      "subtemas_adicionales": [],
+      "id": "63023d37"
     }
   ],
   "material_transversal": []

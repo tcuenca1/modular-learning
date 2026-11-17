@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useState } from 'react'
 import type { FormEvent } from 'react'
+import { Link, Navigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { api } from '@/api/client'
 import type { UsuarioAdmin } from '@/api/types'
@@ -309,8 +310,8 @@ function Usuarios() {
     <>
       <Card>
         <CardHeader>
-          <CardTitle>Usuarios</CardTitle>
-          <CardDescription>Cuentas con acceso a esta instalación.</CardDescription>
+          <CardTitle>Cuentas{usuarios ? ` (${usuarios.length})` : ''}</CardTitle>
+          <CardDescription>Personas con acceso a esta instalación.</CardDescription>
         </CardHeader>
         <CardContent>
           {errorCarga && <AvisoError texto={errorCarga} />}
@@ -375,7 +376,58 @@ export function CuentaView() {
         )}
       </header>
       <CambiarContrasena />
-      {usuario?.es_admin && <Usuarios />}
+      {usuario?.es_admin && (
+        <p className="text-sm text-slate-600 dark:text-slate-400">
+          Las cuentas de otras personas se gestionan en{' '}
+          <Link
+            to="/usuarios"
+            className="font-medium text-indigo-700 underline underline-offset-2 dark:text-indigo-300"
+          >
+            Usuarios
+          </Link>
+          .
+        </p>
+      )}
+    </div>
+  )
+}
+
+const TEXTO_REGISTRO = {
+  cerrado: {
+    titulo: 'Registro cerrado',
+    texto:
+      'Solo tú creas las cuentas. Para que cada persona cree la suya, define ML_CODIGO_REGISTRO (con código de invitación) o ML_REGISTRO_ABIERTO=1 en el servidor y reinícialo.',
+  },
+  codigo: {
+    titulo: 'Registro con código de invitación',
+    texto:
+      'Quien tenga el código de ML_CODIGO_REGISTRO puede crear su cuenta desde la pantalla de acceso.',
+  },
+  abierto: {
+    titulo: 'Registro abierto',
+    texto:
+      'Cualquiera que llegue a este servidor puede crear su cuenta. Todas las cuentas usan tu clave de IA.',
+  },
+} as const
+
+/** Gestión de cuentas del administrador (ruta `/usuarios`). */
+export function UsuariosView() {
+  const { autenticacion, usuario, registro } = useSesion()
+  if (!autenticacion || !usuario?.es_admin) return <Navigate to="/" replace />
+  const estado = TEXTO_REGISTRO[registro]
+  return (
+    <div className="space-y-6">
+      <header>
+        <h1 className="text-3xl font-semibold text-slate-900 dark:text-white">Usuarios</h1>
+        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          Crea cuentas, desactívalas o restablece su contraseña.
+        </p>
+      </header>
+      <div className="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+        <p className="text-sm font-medium text-slate-900 dark:text-slate-100">{estado.titulo}</p>
+        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{estado.texto}</p>
+      </div>
+      <Usuarios />
     </div>
   )
 }
