@@ -514,6 +514,33 @@ export interface CrearUsuarioRequest {
   contrasena: string
 }
 
+export interface SesionAbierta {
+  id: string
+  /** fecha ISO de inicio */
+  creada: string
+  /** «Chrome en Windows» */
+  agente: string
+  /** la sesión de este navegador */
+  actual: boolean
+}
+
+export interface EventoActividad {
+  hora: string
+  tipo: string
+  cuenta_id: string
+  correo: string
+  origen: string
+  detalle: string
+}
+
+export interface DiaActividad {
+  /** AAAA-MM-DD */
+  fecha: string
+  visitas: number
+  eventos: EventoActividad[]
+  resumen: { cuenta_id: string; correo: string; nombre: string; acciones: Record<string, number> }[]
+}
+
 export interface RegistroRequest extends CrearUsuarioRequest {
   codigo?: string
 }

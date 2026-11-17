@@ -21,6 +21,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 - La lectura del sílabo detecta los parciales y crea sus cortes; también acepta sílabos `.docx`.
 - Los `.docx` se procesan con sus tablas y sus imágenes (como PDF si hay LibreOffice; si no, la
   IA describe cada imagen, hasta 6 por documento).
+- Sesiones revocables: «Salir» anula la sesión en el servidor y en Ajustes › Cuenta se ven las
+  sesiones abiertas para cerrarlas.
+- Panel de actividad del administrador (accesos, acciones por cuenta y visitas; 30 días).
+- `ML_PROXIES_CONFIABLES` para obtener la IP real del visitante detrás de proxies.
+- Límite global de intentos de inicio de sesión (antes de calcular el hash) y por origen.
 
 ### Cambiado
 - Las fuentes se sirven desde la propia app: la web ya no pide nada a Google.
@@ -33,6 +38,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   navegador, por pestaña y por cuenta) y se puede retomar o descartar.
 
 ### Corregido
+- Actualizar KaTeX a 0.19.1 en todo el árbol corrige GHSA-238p-pmpm-9mq7.
 - Procesar un material ya no pisa una edición del cronograma hecha mientras responde la IA.
 - Las estadísticas ya no cuentan cronogramas de asignaturas borradas o renombradas.
 

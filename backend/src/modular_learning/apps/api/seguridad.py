@@ -98,6 +98,29 @@ def sin_rutas_del_servidor(datos: dict[str, Any]) -> dict[str, Any]:
     return copia
 
 
+def proxies_confiables() -> int:
+    """
+    Proxies propios delante del servidor (`ML_PROXIES_CONFIABLES`). Cada uno añade una IP
+    al final de X-Forwarded-For: la del visitante es la que queda justo antes de ellos.
+    Por defecto 1 en la nube (el de la plataforma) y 0 en local (sin proxy).
+    """
+    try:
+        return max(0, int(os.environ.get("ML_PROXIES_CONFIABLES", "")))
+    except ValueError:
+        return 1 if en_nube() else 0
+
+
+def ip_cliente(cabecera_reenvio: str, ip_directa: str) -> str:
+    """La IP del visitante según cuántos proxies de confianza hay delante."""
+    saltos = proxies_confiables()
+    lista = [p.strip() for p in cabecera_reenvio.split(",") if p.strip()]
+    if saltos == 0 or not lista:
+        return ip_directa
+    # La conexión directa la hace el último proxy; las anteriores las añadieron los demás
+    indice = len(lista) - (saltos - 1) - 1
+    return lista[indice] if indice >= 0 else lista[0]
+
+
 def codigo_registro() -> str:
     """Código de invitación (`ML_CODIGO_REGISTRO`); vacío si no se exige."""
     return os.environ.get("ML_CODIGO_REGISTRO", "").strip()
@@ -304,8 +327,10 @@ __all__ = [
     "es_host_local",
     "es_https",
     "hosts_permitidos",
+    "ip_cliente",
     "max_cuentas",
     "max_subida_bytes",
+    "proxies_confiables",
     "registro_abierto",
     "sin_rutas_del_servidor",
 ]

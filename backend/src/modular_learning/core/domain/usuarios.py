@@ -10,11 +10,13 @@ import json
 import re
 import secrets
 import threading
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from typing import Any
 
 LONGITUD_MINIMA_CONTRASENA = 10
 LONGITUD_MAXIMA_CONTRASENA = 128
+# Sesiones abiertas a la vez por cuenta: al pasar del tope se cierra la más antigua
+MAXIMO_SESIONES = 10
 _FORMATO_CORREO = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
@@ -88,6 +90,8 @@ class Usuario:
     creado: str = ""
     # Huella de la ML_CONTRASENA con que se sincronizó (solo el administrador del entorno)
     huella_entorno: str = ""
+    # Sesiones abiertas: [{id, creada, expira, agente}]. Cerrar una la anula en el servidor
+    sesiones: list[dict[str, Any]] = field(default_factory=list)
 
     @staticmethod
     def nuevo_id() -> str:
@@ -114,6 +118,21 @@ class Usuario:
             "creado": self.creado,
         }
 
+    def sesion_abierta(self, sesion_id: str, ahora: float) -> bool:
+        return any(
+            s.get("id") == sesion_id and float(s.get("expira", 0)) > ahora for s in self.sesiones
+        )
+
+    def abrir_sesion(self, ahora: float, expira: float, creada: str, agente: str = "") -> str:
+        """Registra una sesión nueva y retorna su id; descarta las caducadas y las de más."""
+        sesion_id = secrets.token_urlsafe(12)
+        vigentes = [s for s in self.sesiones if float(s.get("expira", 0)) > ahora]
+        vigentes.append(
+            {"id": sesion_id, "creada": creada, "expira": int(expira), "agente": agente[:200]}
+        )
+        self.sesiones = vigentes[-MAXIMO_SESIONES:]
+        return sesion_id
+
     def huella_sesion(self) -> str:
         """Cambia al cambiar la contraseña: invalida las sesiones anteriores."""
         return hashlib.sha256(self.hash_contrasena.encode()).hexdigest()[:12]
@@ -128,11 +147,14 @@ def _desb64(texto: str) -> bytes:
     return base64.urlsafe_b64decode(texto + "=" * (-len(texto) % 4))
 
 
-def firmar_sesion(secreto: str, usuario: Usuario, expira: float) -> str:
-    """Token `<carga>.<firma>` con el id, la huella de la contraseña y la fecha de caducidad."""
+def firmar_sesion(secreto: str, usuario: Usuario, expira: float, sesion_id: str = "") -> str:
+    """
+    Token `<carga>.<firma>` con el id de la cuenta, la huella de la contraseña, la fecha de
+    caducidad y el id de la sesión (que se puede anular en el servidor).
+    """
     carga = _b64(
         json.dumps(
-            {"u": usuario.id, "v": usuario.huella_sesion(), "e": int(expira)},
+            {"u": usuario.id, "v": usuario.huella_sesion(), "e": int(expira), "s": sesion_id},
             separators=(",", ":"),
         ).encode()
     )
@@ -140,8 +162,8 @@ def firmar_sesion(secreto: str, usuario: Usuario, expira: float) -> str:
     return f"{carga}.{_b64(firma)}"
 
 
-def leer_sesion(secreto: str, token: str, ahora: float) -> tuple[str, str] | None:
-    """(id_usuario, huella) si el token es auténtico y no caducó; None en cualquier otro caso."""
+def leer_sesion(secreto: str, token: str, ahora: float) -> tuple[str, str, str] | None:
+    """(id_usuario, huella, id_sesión) si el token es auténtico y no caducó; None si no."""
     try:
         carga, _, firma = (token or "").partition(".")
         esperada = hmac.new(secreto.encode(), carga.encode(), hashlib.sha256).digest()
@@ -150,7 +172,7 @@ def leer_sesion(secreto: str, token: str, ahora: float) -> tuple[str, str] | Non
         datos = json.loads(_desb64(carga))
         if float(datos["e"]) < ahora:
             return None
-        return str(datos["u"]), str(datos["v"])
+        return str(datos["u"]), str(datos["v"]), str(datos.get("s") or "")
     except (ValueError, KeyError, TypeError, binascii.Error):
         return None
 
@@ -197,6 +219,7 @@ class LimitadorIntentos:
 
 __all__ = [
     "LONGITUD_MINIMA_CONTRASENA",
+    "MAXIMO_SESIONES",
     "CredencialesInvalidas",
     "DemasiadosIntentos",
     "LimitadorIntentos",

@@ -278,3 +278,82 @@ def test_el_limitador_acota_su_memoria_y_es_seguro_entre_hilos():
     # Con el tiempo las caducadas se podan y vuelve a haber sitio
     limitador.registrar_fallo("nueva", 5_000.0)
     assert "nueva" in limitador._fallos and len(limitador._fallos) == 1
+
+
+# ----------------------------------------------------------------------------- sesiones
+def test_cerrar_sesion_anula_el_token_aunque_se_haya_copiado(servicio):
+    servicio.crear_usuario("ana@correo.com", "Ana", CLAVE)
+    _, token = servicio.iniciar_sesion("ana@correo.com", CLAVE)
+    copia = str(token)
+    servicio.cerrar_sesion(token)
+    assert servicio.usuario_de_token(copia) is None
+
+
+def test_cada_inicio_abre_una_sesion_que_se_puede_cerrar_por_separado(servicio):
+    ana = servicio.crear_usuario("ana@correo.com", "Ana", CLAVE)
+    _, movil = servicio.iniciar_sesion("ana@correo.com", CLAVE, agente="Chrome en Android")
+    _, portatil = servicio.iniciar_sesion("ana@correo.com", CLAVE, agente="Firefox en Windows")
+    sesiones = servicio.listar_sesiones(ana.id)
+    assert [s["agente"] for s in sesiones] == ["Firefox en Windows", "Chrome en Android"]
+
+    assert servicio.revocar_sesion(ana.id, servicio.sesion_de_token(movil))
+    assert servicio.usuario_de_token(movil) is None
+    assert servicio.usuario_de_token(portatil) is not None
+    assert not servicio.revocar_sesion(ana.id, "no-existe")
+
+
+def test_cerrar_las_demas_conserva_la_actual(servicio):
+    ana = servicio.crear_usuario("ana@correo.com", "Ana", CLAVE)
+    tokens = [servicio.iniciar_sesion("ana@correo.com", CLAVE)[1] for _ in range(3)]
+    actual = servicio.sesion_de_token(tokens[-1])
+    assert servicio.cerrar_otras_sesiones(ana.id, actual) == 2
+    assert [servicio.usuario_de_token(t) is not None for t in tokens] == [False, False, True]
+
+
+def test_restablecer_o_desactivar_cierra_todas_las_sesiones(servicio):
+    ana = servicio.crear_usuario("ana@correo.com", "Ana", CLAVE)
+    _, token = servicio.iniciar_sesion("ana@correo.com", CLAVE)
+    servicio.actualizar_usuario(ana.id, contrasena="restablecida-123")
+    assert servicio.usuario_de_token(token) is None
+    assert servicio.listar_sesiones(ana.id) == []
+
+
+def test_las_sesiones_tienen_tope_y_caducan(servicio, reloj):
+    ana = servicio.crear_usuario("ana@correo.com", "Ana", CLAVE)
+    primeros = [servicio.iniciar_sesion("ana@correo.com", CLAVE)[1] for _ in range(11)]
+    assert len(servicio.listar_sesiones(ana.id)) == 10
+    assert servicio.usuario_de_token(primeros[0]) is None  # la más antigua se cerró
+    reloj.t += 3601
+    assert servicio.listar_sesiones(ana.id) == []
+
+
+def test_un_token_sin_sesion_registrada_no_vale(servicio):
+    from modular_learning.core.domain.usuarios import firmar_sesion
+
+    ana = servicio.crear_usuario("ana@correo.com", "Ana", CLAVE)
+    antiguo = firmar_sesion(SECRETO, ana, servicio._ahora() + 100)  # formato anterior, sin sesión
+    assert servicio.usuario_de_token(antiguo) is None
+
+
+# ----------------------------------------------------------------------------- frenos
+def test_freno_global_antes_de_calcular_el_hash(servicio, reloj):
+    servicio.crear_usuario("ana@correo.com", "Ana", CLAVE)
+    servicio.hasheador.verificaciones.clear()
+    for i in range(60):
+        with pytest.raises(CredencialesInvalidas):
+            servicio.iniciar_sesion(f"u{i}@correo.com", CLAVE, origen=f"10.0.0.{i}")
+    with pytest.raises(DemasiadosIntentos):
+        servicio.iniciar_sesion("ana@correo.com", CLAVE, origen="9.9.9.9")
+    assert len(servicio.hasheador.verificaciones) == 60  # el intento 61 no llegó al hash
+    reloj.t += 61
+    servicio.iniciar_sesion("ana@correo.com", CLAVE, origen="9.9.9.9")
+
+
+def test_freno_por_origen_aunque_cambie_el_usuario(servicio):
+    servicio.crear_usuario("ana@correo.com", "Ana", CLAVE)
+    for i in range(20):
+        with pytest.raises(CredencialesInvalidas):
+            servicio.iniciar_sesion(f"u{i}@correo.com", "mala-clave-123", origen="6.6.6.6")
+    with pytest.raises(DemasiadosIntentos):
+        servicio.iniciar_sesion("ana@correo.com", CLAVE, origen="6.6.6.6")
+    servicio.iniciar_sesion("ana@correo.com", CLAVE, origen="7.7.7.7")

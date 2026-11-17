@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { useSesion } from '@/hooks/useSesion'
+import { ActividadReciente, SesionesAbiertas } from '@/views/ActividadCuentas'
 import {
   LONGITUD_MINIMA_CONTRASENA,
   validarCambioContrasena,
@@ -376,6 +377,7 @@ export function CuentaView() {
         )}
       </header>
       <CambiarContrasena />
+      <SesionesAbiertas />
       {usuario?.es_admin && (
         <p className="text-sm text-slate-600 dark:text-slate-400">
           Las cuentas de otras personas se gestionan en{' '}
@@ -420,7 +422,7 @@ export function UsuariosView() {
       <header>
         <h1 className="text-3xl font-semibold text-slate-900 dark:text-white">Usuarios</h1>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-          Crea cuentas, desactívalas o restablece su contraseña.
+          Crea cuentas, desactívalas, restablece su contraseña y revisa la actividad.
         </p>
       </header>
       <div className="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
@@ -428,6 +430,7 @@ export function UsuariosView() {
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{estado.texto}</p>
       </div>
       <Usuarios />
+      <ActividadReciente />
     </div>
   )
 }

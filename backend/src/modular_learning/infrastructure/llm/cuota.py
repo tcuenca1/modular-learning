@@ -45,10 +45,12 @@ class ContadorUsoIA:
         almacen: Callable[[], AlmacenDocumentos] = almacen_por_defecto,
         limite: Callable[[], int] = cuota_diaria,
         hoy: Callable[[], str] = _hoy,
+        al_consumir: Callable[[str], None] | None = None,
     ):
         self._almacen = almacen
         self._limite = limite
         self._hoy = hoy
+        self._al_consumir = al_consumir
 
     @staticmethod
     def aplica() -> bool:
@@ -84,6 +86,9 @@ class ContadorUsoIA:
                     "Mañana vuelves a tenerlas; mientras tanto puedes repasar lo que ya generaste."
                 )
             almacen.escribir(CLAVE_USO, json.dumps({"fecha": self._hoy(), "usadas": usadas + 1}))
+        cuenta = cuenta_actual()
+        if self._al_consumir and cuenta:
+            self._al_consumir(cuenta)
 
 
 class LLMConCuota(LLMAdapterBase):

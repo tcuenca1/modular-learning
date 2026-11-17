@@ -34,10 +34,11 @@ from modular_learning.core.ports.repositorios import (
 )
 from modular_learning.infrastructure.documents.conversor_libreoffice import ConversorLibreOffice
 from modular_learning.infrastructure.documents.lector_documentos import LectorDocumentosLocal
-from modular_learning.infrastructure.llm.cuota import LLMConCuota
+from modular_learning.infrastructure.llm.cuota import ContadorUsoIA, LLMConCuota
 from modular_learning.infrastructure.llm.gemini_adapter import LLM_GeminiAdapter
 from modular_learning.infrastructure.obsidian.boveda_obsidian import BovedaObsidianAdapter
 from modular_learning.infrastructure.pdf.exportador_pdf import ExportadorPdfPyMuPDF
+from modular_learning.infrastructure.persistence.actividad import RegistroActividad
 from modular_learning.infrastructure.persistence.almacen import (
     DocumentoJson,
     almacen_global,
@@ -97,6 +98,8 @@ class Container:
     proyectos_service: ProyectosService
     # Solo existe con login activo (ML_REQUIERE_ACCESO) y contraseña de administrador configurada
     autenticacion_service: AutenticacionService | None = None
+    # Accesos, acciones por cuenta y visitas (solo se anota con login activo)
+    registro_actividad: RegistroActividad | None = None
 
 
 _global_container: Container | None = None
@@ -136,7 +139,13 @@ def build_container(settings: Any | None = None) -> Container:
     resolved_settings = settings or global_settings
 
     # 1. Instanciación de adaptadores de infraestructura
-    llm = LLMConCuota(LLM_GeminiAdapter())
+    registro_actividad = RegistroActividad()
+    llm = LLMConCuota(
+        LLM_GeminiAdapter(),
+        ContadorUsoIA(
+            al_consumir=lambda cuenta: registro_actividad.accion(cuenta, "Consultas de IA")
+        ),
+    )
     cronograma_repo = JsonCronogramaRepo()
     materia_repo = JsonMateriaRepo()
     registro_repo = JsonRegistroMaterialesRepo()
@@ -271,6 +280,7 @@ def build_container(settings: Any | None = None) -> Container:
         guias_service=guias_service,
         proyectos_service=proyectos_service,
         autenticacion_service=construir_autenticacion(),
+        registro_actividad=registro_actividad,
     )
 
     global _global_container

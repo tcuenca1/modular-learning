@@ -6,6 +6,8 @@ import type {
   EstadoSesion,
   LoginRequest,
   RegistroRequest,
+  DiaActividad,
+  SesionAbierta,
   Usuario,
   UsuarioAdmin,
   ClaseCronograma,
@@ -115,6 +117,28 @@ export const api = {
     })
     // Aquí un 401 es "contraseña actual incorrecta", no sesión caducada
     return handleResponse<{ ok: boolean }>(res, { sinAvisoDeSesion: true })
+  },
+
+  async getSesiones(): Promise<{ sesiones: SesionAbierta[] }> {
+    const res = await fetch(`${BASE_URL}/api/auth/sesiones`)
+    return handleResponse<{ sesiones: SesionAbierta[] }>(res)
+  },
+
+  async cerrarSesion(id: string): Promise<{ ok: boolean }> {
+    const res = await fetch(`${BASE_URL}/api/auth/sesiones/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    })
+    return handleResponse<{ ok: boolean }>(res)
+  },
+
+  async cerrarOtrasSesiones(): Promise<{ cerradas: number }> {
+    const res = await fetch(`${BASE_URL}/api/auth/sesiones/cerrar-otras`, { method: 'POST' })
+    return handleResponse<{ cerradas: number }>(res)
+  },
+
+  async getActividad(dias = 7): Promise<{ dias: DiaActividad[] }> {
+    const res = await fetch(`${BASE_URL}/api/auth/actividad?dias=${dias}`)
+    return handleResponse<{ dias: DiaActividad[] }>(res)
   },
 
   async getUsuarios(): Promise<{ usuarios: UsuarioAdmin[] }> {

@@ -22,7 +22,9 @@ La instalación local está en el [README](../README.md). Aquí se explican las 
 
 Protecciones que ya vienen activas: cabeceras de seguridad (CSP, `X-Frame-Options`, `nosniff`), rechazo de peticiones a la API desde otros sitios web, tope de tamaño de subida (`ML_MAX_SUBIDA_MB`, 25 MB por defecto) y documentación de la API (`/docs`) oculta cuando hay login o `ML_EN_NUBE=1`.
 
-Límites conocidos: el bloqueo por intentos fallidos vive en memoria (se reinicia con el servidor) y detrás de un proxy todos los clientes pueden compartir la misma dirección de origen. Está pensado para pocos usuarios de confianza, no para un servicio abierto al público.
+**IP real detrás de un proxy.** El bloqueo por intentos y el registro de actividad usan la IP del visitante. Cada proxy delante del servidor añade una dirección a `X-Forwarded-For`; `ML_PROXIES_CONFIABLES` dice cuántos son tuyos (por defecto 1 con `ML_EN_NUBE=1`, 0 en local). Para comprobarlo, entra desde dos redes distintas (por ejemplo wifi y datos del móvil) y mira **Usuarios › Actividad**: si los dos accesos muestran la misma dirección, sube el valor en 1. La web avisa si ve todos los accesos desde una sola dirección.
+
+Límites conocidos: el bloqueo por intentos fallidos vive en memoria (se reinicia con el servidor). Está pensado para pocos usuarios de confianza, no para un servicio abierto al público.
 
 ## Docker Compose
 
@@ -116,8 +118,9 @@ Con `ML_REQUIERE_ACCESO=1` (lo fijan el `Dockerfile` y el `docker-compose.yml`) 
 - **Cuota de IA:** cada cuenta puede hacer 100 consultas de IA al día (`ML_CUOTA_IA_DIARIA`; `0` la desactiva). Una consulta es una explicación, una duda, un cuestionario o un archivo procesado. Al agotarla la API responde 429 hasta el día siguiente (UTC). El uso del día se ve en **Ajustes**. En modo local sin login no hay cuota.
 - **Administrador:** se crea al arrancar con `ML_USUARIO` (por defecto `estudiante`) y `ML_CONTRASENA`. La contraseña que cambies en la web se conserva entre reinicios. Si la olvidas, pon un valor distinto en `ML_CONTRASENA` y reinicia: se restablece y se cierran las sesiones anteriores.
 - **Portada:** sin sesión, `/` muestra una página de bienvenida y el acceso está en `/entrar`; cualquier otra ruta lleva al acceso y vuelve a ella tras entrar. En modo local sin login no hay portada.
-- **Sesión:** cookie `HttpOnly`, `SameSite=Lax`, firmada y válida 14 días; `Secure` por HTTPS. Cambiar la contraseña cierra las demás sesiones. `ML_SECRETO_SESION` firma las sesiones; si falta, el servidor genera un secreto aleatorio y lo guarda.
-- **Bloqueo:** cinco fallos por origen y usuario, o 20 por cuenta, bloquean 15 minutos.
+- **Sesión:** cookie `HttpOnly`, `SameSite=Lax`, firmada y válida 14 días; `Secure` por HTTPS. Cada sesión queda registrada en el servidor: **Salir** la anula aunque alguien haya copiado la cookie, y en **Ajustes › Cuenta** se ven las sesiones abiertas para cerrarlas una a una o todas las demás. Cambiar o restablecer la contraseña, o desactivar la cuenta, cierra las demás sesiones. Al actualizar desde la 1.0.0 hay que volver a iniciar sesión una vez. `ML_SECRETO_SESION` firma las sesiones; si falta, el servidor genera un secreto aleatorio y lo guarda.
+- **Bloqueo:** cinco fallos por origen y usuario, 20 por cuenta o 20 por origen bloquean 15 minutos. Además, el servidor acepta como mucho 60 intentos de inicio de sesión por minuto en total, y los rechaza antes de calcular el hash de la contraseña: una avalancha de intentos no agota la CPU.
+- **Actividad (administrador):** **Usuarios** muestra los últimos 7 días: inicios de sesión, intentos fallidos y salidas (con hora, navegador y dirección IP), qué hizo cada cuenta en resumen (tutorías, guías, cuestionarios, consultas de IA…) y cuántas visitas sin sesión recibió la web. De las visitas solo se cuenta el número. Se guarda 30 días. Si lo publicas para otras personas, avísalo en tu política de privacidad.
 - **Datos por cuenta:** cada cuenta ve solo sus asignaturas, cronogramas, repasos, guías y notas.
 - **Sin `ML_REQUIERE_ACCESO`:** no hay login y todo se guarda en `data/`. Es el modo local.
 
@@ -133,6 +136,7 @@ Con `ML_REQUIERE_ACCESO=1` (lo fijan el `Dockerfile` y el `docker-compose.yml`) 
 | `ML_REQUIERE_ACCESO`, `ML_USUARIO`, `ML_CONTRASENA`, `ML_SECRETO_SESION` | Acceso con cuentas |
 | `ML_REGISTRO_ABIERTO`, `ML_CODIGO_REGISTRO`, `ML_MAX_CUENTAS` | Registro de cuentas por la propia persona |
 | `ML_CUOTA_IA_DIARIA` | Consultas de IA por cuenta y día (100; `0` sin límite) |
+| `ML_PROXIES_CONFIABLES` | Proxies propios delante del servidor, para ver la IP real (1 en la nube) |
 | `ML_HOSTS_PERMITIDOS` | Hosts aceptados |
 | `ML_EN_NUBE` | Modo servidor remoto (HSTS, sin carpetas locales) |
 | `ML_MAX_SUBIDA_MB` | Tamaño máximo de un archivo subido (25) |

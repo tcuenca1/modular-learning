@@ -18,6 +18,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.gzip import GZipMiddleware
 
 from modular_learning import bootstrap
+from modular_learning.apps.api.actividad import RegistroUso
 from modular_learning.apps.api.autenticacion import Autenticacion
 from modular_learning.apps.api.routers import (
     auth,
@@ -133,7 +134,12 @@ def create_app(
 
     # Con login activo (ML_REQUIERE_ACCESO) `/api/` exige sesión por cuenta (ver autenticacion.py)
     if cuentas_activas():
-        app.add_middleware(Autenticacion, servicio=_servicio_de_autenticacion(app, container))
+        servicio = _servicio_de_autenticacion(app, container)
+        registro = getattr(app.state.container, "registro_actividad", None)
+        # Va dentro de Autenticacion: necesita saber la cuenta de cada petición
+        if registro is not None:
+            app.add_middleware(RegistroUso, registro=registro, servicio=servicio)
+        app.add_middleware(Autenticacion, servicio=servicio)
 
     # De dentro hacia fuera: tope de tamaño, mismo origen, compresión, cabeceras de seguridad
     # y, la primera barrera, el Host
