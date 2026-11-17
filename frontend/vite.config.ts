@@ -4,23 +4,27 @@ import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 
 /**
- * KaTeX declara cada fuente en woff2, woff y ttf. Los navegadores actuales usan siempre woff2,
- * así que se quitan las otras dos para no copiar ~40 archivos inútiles al build.
+ * KaTeX y las fuentes de @fontsource declaran cada fuente en woff2, woff (y ttf). Los navegadores
+ * actuales usan siempre woff2, así que se quitan las demás para no copiar decenas de archivos
+ * inútiles al build.
  */
-function katexSoloWoff2(): Plugin {
+function fuentesSoloWoff2(): Plugin {
   return {
-    name: 'katex-solo-woff2',
+    name: 'fuentes-solo-woff2',
     enforce: 'pre',
     transform(codigo, id) {
-      if (!id.includes('katex') || !id.split('?')[0].endsWith('.css')) return null
-      return codigo.replace(/,\s*url\([^)]*\.(?:woff|ttf)\)\s*format\("[^"]*"\)/g, '')
+      const ruta = id.split('?')[0]
+      if (!(ruta.includes('katex') || ruta.includes('@fontsource')) || !ruta.endsWith('.css')) {
+        return null
+      }
+      return codigo.replace(/,\s*url\([^)]*\.(?:woff|ttf)\)\s*format\(["'][^"']*["']\)/g, '')
     },
   }
 }
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [katexSoloWoff2(), react(), tailwindcss()],
+  plugins: [fuentesSoloWoff2(), react(), tailwindcss()],
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),
