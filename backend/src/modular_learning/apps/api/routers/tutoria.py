@@ -81,16 +81,23 @@ def explicar_paso(
     servicio: Annotated[TutoriaService, Depends(get_tutoria_service)],
     store: Annotated[SessionStore, Depends(get_session_store)],
 ) -> StreamingResponse:
-    """Streaming SSE de la explicación del tutor para un paso."""
+    """
+    Explicación de un paso por SSE. Se genera en el servidor aunque el navegador se
+    desconecte: al volver se recibe lo ya escrito (sin otra consulta a la IA) y el resto.
+    """
     sesion = _obtener_sesion_activa(sesion_id, store)
     if not 0 <= indice < len(sesion.pasos):
         raise HTTPException(status_code=404, detail="Paso inexistente en la sesión.")
 
-    stream_iter = servicio.explicar_paso_stream(sesion, indice)
+    generacion = store.generaciones.obtener_o_iniciar(
+        store.clave_sesion(sesion_id),
+        indice,
+        lambda: servicio.explicar_paso_stream(sesion, indice),
+    )
 
     def eventos() -> Iterator[str]:
         try:
-            for chunk in stream_iter:
+            for chunk in generacion.seguir():
                 yield f"data: {json.dumps({'chunk': chunk}, ensure_ascii=False)}\n\n"
             yield "event: fin\ndata: {}\n\n"
         except Exception as e:

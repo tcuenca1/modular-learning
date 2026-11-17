@@ -27,7 +27,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 - En el menú móvil el foco del teclado no sale del menú mientras está abierto.
 - La CLI valida los nombres de asignatura nuevos con las mismas reglas que la web.
 - En la nube, plugins y proyectos muestran solo el nombre de la carpeta, no la ruta del servidor.
-- La tutoría en curso se conserva al cambiar de pantalla o recargar la página (se guarda en el
+- La tutoría en curso se conserva al cambiar de pantalla o recargar la página. El paso que se
+  estaba explicando termina de generarse en el servidor y al volver se recibe sin otra consulta
+  a la IA. La tutoría se guarda en el
   navegador, por pestaña y por cuenta) y se puede retomar o descartar.
 
 ### Corregido
