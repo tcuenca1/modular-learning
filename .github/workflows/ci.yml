@@ -85,6 +85,29 @@ jobs:
       - name: Compilar frontend React (Vite & Tailwind v4)
         run: npm run build
 
+  imagen:
+    # La imagen de producción usa sus propias versiones de Node y Python: se construye y se
+    # arranca para que un cambio de imagen base (p. ej. de Dependabot) quede comprobado.
+    name: Imagen Docker (construye y arranca)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v7
+
+      - name: Construir la imagen
+        run: docker build -t modular-learning:ci .
+
+      - name: Arrancar y comprobar la salud
+        run: |
+          docker run -d --name ml -p 8000:8000 \
+            -e ML_USUARIO=ci -e ML_CONTRASENA=clave-de-prueba-ci-1 modular-learning:ci
+          for intento in $(seq 1 30); do
+            if curl -fs http://127.0.0.1:8000/api/salud; then exit 0; fi
+            sleep 2
+          done
+          docker logs ml
+          exit 1
+
   auditoria:
     # Aparte y sin bloquear: una vulnerabilidad nueva en una dependencia no debe poner en rojo
     # un cambio que no la tocó. El resultado se revisa en la pestaña Actions.
