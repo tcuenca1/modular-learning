@@ -126,6 +126,37 @@ export function ConfigView() {
         </CardContent>
       </Card>
 
+      {/* Uso de la IA hoy (solo con cuentas y cuota activa) */}
+      {config?.cuota_ia && (
+        <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-baseline justify-between gap-3 text-sm">
+            <p className="font-semibold text-slate-900 dark:text-slate-100">Uso de la IA hoy</p>
+            <p className="font-mono text-xs text-slate-600 dark:text-slate-400">
+              {config.cuota_ia.usadas} de {config.cuota_ia.limite} consultas
+            </p>
+          </div>
+          <div
+            role="progressbar"
+            aria-label="Consultas de IA usadas hoy"
+            aria-valuemin={0}
+            aria-valuemax={config.cuota_ia.limite}
+            aria-valuenow={Math.min(config.cuota_ia.usadas, config.cuota_ia.limite)}
+            className="mt-3 h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800"
+          >
+            <div
+              className="h-full rounded-full bg-indigo-600 dark:bg-indigo-400"
+              style={{
+                width: `${Math.min(100, (config.cuota_ia.usadas / config.cuota_ia.limite) * 100)}%`,
+              }}
+            />
+          </div>
+          <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">
+            Cada explicación, duda, cuestionario o archivo procesado cuenta como una consulta.
+            El contador vuelve a cero cada día.
+          </p>
+        </div>
+      )}
+
       {/* Aviso: falta la clave de la IA */}
       {config?.ia_configurada === false && (
         <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-900 dark:bg-amber-950/30">

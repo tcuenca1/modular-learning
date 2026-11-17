@@ -18,6 +18,10 @@ class LLMNoDisponible(RuntimeError):
         super().__init__(mensaje)
 
 
+class CuotaIAAgotada(LLMNoDisponible):
+    """La cuenta ya gastó sus consultas de IA del día. El mensaje dice cuándo vuelven."""
+
+
 class LLMAdapterBase(ABC):
     """
     Puerto base (Abstract Base Class) para la abstracción de Modelos de Lenguaje (LLM).
@@ -47,4 +51,4 @@ class LLMAdapterBase(ABC):
 
 LLMPort = LLMAdapterBase
 
-__all__ = ["LLMAdapterBase", "LLMNoDisponible", "LLMPort"]
+__all__ = ["CuotaIAAgotada", "LLMAdapterBase", "LLMNoDisponible", "LLMPort"]

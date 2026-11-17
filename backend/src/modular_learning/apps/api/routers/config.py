@@ -11,6 +11,7 @@ from modular_learning.apps.api.dependencies import get_configuracion_service
 from modular_learning.apps.api.errores import error_cliente, error_interno
 from modular_learning.apps.api.schemas import GuardarConfig
 from modular_learning.core.application.configuracion import ConfiguracionService
+from modular_learning.infrastructure.llm.cuota import ContadorUsoIA
 from modular_learning.infrastructure.llm.gemini_adapter import clave_configurada
 from modular_learning.infrastructure.persistence.almacen import cuentas_activas
 
@@ -25,6 +26,8 @@ def obtener_configuracion(
     datos["en_nube"] = os.getenv("ML_EN_NUBE") == "1"
     # Sin clave la web funciona, pero tutoría, quiz, ingesta y sílabos no (la web lo avisa)
     datos["ia_configurada"] = bool(clave_configurada())
+    # Con cuentas: consultas de IA usadas hoy y tope diario (None si no hay cuota)
+    datos["cuota_ia"] = ContadorUsoIA().estado()
     if datos["en_nube"]:
         # En la nube las rutas son del servidor, no del equipo del usuario: no se exponen
         datos["carpeta_material"] = ""

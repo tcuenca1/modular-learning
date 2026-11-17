@@ -22,7 +22,7 @@ La instalación local está en el [README](../README.md). Aquí se explican las 
 
 Protecciones que ya vienen activas: cabeceras de seguridad (CSP, `X-Frame-Options`, `nosniff`), rechazo de peticiones a la API desde otros sitios web, tope de tamaño de subida (`ML_MAX_SUBIDA_MB`, 25 MB por defecto) y documentación de la API (`/docs`) oculta cuando hay login o `ML_EN_NUBE=1`.
 
-Límites conocidos: el bloqueo por intentos fallidos vive en memoria (se reinicia con el servidor) y detrás de un proxy todos los clientes pueden compartir la misma dirección de origen; no hay cuota de uso de IA por cuenta. Está pensado para pocos usuarios de confianza, no para un servicio abierto al público.
+Límites conocidos: el bloqueo por intentos fallidos vive en memoria (se reinicia con el servidor) y detrás de un proxy todos los clientes pueden compartir la misma dirección de origen. Está pensado para pocos usuarios de confianza, no para un servicio abierto al público.
 
 ## Docker Compose
 
@@ -111,7 +111,8 @@ La cuenta debe existir (la de administrador se crea al arrancar el servidor). `-
 Con `ML_REQUIERE_ACCESO=1` (lo fijan el `Dockerfile` y el `docker-compose.yml`) la web pide iniciar sesión.
 
 - **Cuentas:** correo o usuario y contraseña de 10 a 128 caracteres, guardada con hash `scrypt`. El administrador crea las cuentas en **Ajustes › Cuenta** y puede desactivarlas o restablecer su contraseña.
-- **Registro (desactivado por defecto):** para que cada persona cree su cuenta desde la pantalla de acceso, define `ML_CODIGO_REGISTRO` (solo quien tenga ese código de invitación) o `ML_REGISTRO_ABIERTO=1` (cualquiera que llegue al servidor). Las cuentas nuevas no son administradoras. Se aceptan 5 intentos por hora desde un mismo origen y `ML_MAX_CUENTAS` cuentas en total (50 por defecto). Ten en cuenta que toda cuenta usa tu clave de IA y no hay cuota por cuenta: en un servidor abierto a Internet, prefiere el código de invitación.
+- **Registro (desactivado por defecto):** para que cada persona cree su cuenta desde la pantalla de acceso, define `ML_CODIGO_REGISTRO` (solo quien tenga ese código de invitación) o `ML_REGISTRO_ABIERTO=1` (cualquiera que llegue al servidor). Las cuentas nuevas no son administradoras. Se aceptan 5 intentos por hora desde un mismo origen y `ML_MAX_CUENTAS` cuentas en total (50 por defecto). Toda cuenta usa tu clave de IA: en un servidor abierto a Internet, prefiere el código de invitación.
+- **Cuota de IA:** cada cuenta puede hacer 100 consultas de IA al día (`ML_CUOTA_IA_DIARIA`; `0` la desactiva). Una consulta es una explicación, una duda, un cuestionario o un archivo procesado. Al agotarla la API responde 429 hasta el día siguiente (UTC). El uso del día se ve en **Ajustes**. En modo local sin login no hay cuota.
 - **Administrador:** se crea al arrancar con `ML_USUARIO` (por defecto `estudiante`) y `ML_CONTRASENA`. La contraseña que cambies en la web se conserva entre reinicios. Si la olvidas, pon un valor distinto en `ML_CONTRASENA` y reinicia: se restablece y se cierran las sesiones anteriores.
 - **Portada:** sin sesión, `/` muestra una página de bienvenida y el acceso está en `/entrar`; cualquier otra ruta lleva al acceso y vuelve a ella tras entrar. En modo local sin login no hay portada.
 - **Sesión:** cookie `HttpOnly`, `SameSite=Lax`, firmada y válida 14 días; `Secure` por HTTPS. Cambiar la contraseña cierra las demás sesiones. `ML_SECRETO_SESION` firma las sesiones; si falta, el servidor genera un secreto aleatorio y lo guarda.
@@ -130,6 +131,7 @@ Con `ML_REQUIERE_ACCESO=1` (lo fijan el `Dockerfile` y el `docker-compose.yml`) 
 | `DATABASE_URL` | Usa PostgreSQL en lugar de archivos |
 | `ML_REQUIERE_ACCESO`, `ML_USUARIO`, `ML_CONTRASENA`, `ML_SECRETO_SESION` | Acceso con cuentas |
 | `ML_REGISTRO_ABIERTO`, `ML_CODIGO_REGISTRO`, `ML_MAX_CUENTAS` | Registro de cuentas por la propia persona |
+| `ML_CUOTA_IA_DIARIA` | Consultas de IA por cuenta y día (100; `0` sin límite) |
 | `ML_HOSTS_PERMITIDOS` | Hosts aceptados |
 | `ML_EN_NUBE` | Modo servidor remoto (HSTS, sin carpetas locales) |
 | `ML_MAX_SUBIDA_MB` | Tamaño máximo de un archivo subido (25) |

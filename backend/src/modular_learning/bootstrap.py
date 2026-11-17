@@ -34,6 +34,7 @@ from modular_learning.core.ports.repositorios import (
 )
 from modular_learning.infrastructure.documents.conversor_libreoffice import ConversorLibreOffice
 from modular_learning.infrastructure.documents.lector_documentos import LectorDocumentosLocal
+from modular_learning.infrastructure.llm.cuota import LLMConCuota
 from modular_learning.infrastructure.llm.gemini_adapter import LLM_GeminiAdapter
 from modular_learning.infrastructure.obsidian.boveda_obsidian import BovedaObsidianAdapter
 from modular_learning.infrastructure.pdf.exportador_pdf import ExportadorPdfPyMuPDF
@@ -135,7 +136,7 @@ def build_container(settings: Any | None = None) -> Container:
     resolved_settings = settings or global_settings
 
     # 1. Instanciación de adaptadores de infraestructura
-    llm = LLM_GeminiAdapter()
+    llm = LLMConCuota(LLM_GeminiAdapter())
     cronograma_repo = JsonCronogramaRepo()
     materia_repo = JsonMateriaRepo()
     registro_repo = JsonRegistroMaterialesRepo()

@@ -16,6 +16,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 - Entrada «Usuarios» en el menú del administrador, con el estado del registro.
 - La portada muestra capturas de la aplicación y tiene animaciones (respetan «reducir movimiento»).
 - Los datos de ejemplo traen dos asignaturas con un semestre a medias.
+- Cuota diaria de IA por cuenta (`ML_CUOTA_IA_DIARIA`, 100 por defecto), visible en Ajustes.
+- Metadatos para buscadores y redes, y `robots.txt`.
 
 ### Cambiado
 - La tutoría en curso se conserva al cambiar de pantalla o recargar la página (se guarda en el

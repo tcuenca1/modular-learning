@@ -7,7 +7,7 @@ import re
 
 from fastapi import HTTPException
 
-from modular_learning.core.ports.llm import LLMNoDisponible
+from modular_learning.core.ports.llm import CuotaIAAgotada, LLMNoDisponible
 
 logger = logging.getLogger("modular_learning.api")
 
@@ -33,6 +33,8 @@ def error_interno(e: Exception) -> HTTPException:
     Error 500 genérico; la excepción completa se registra en el log. Si la IA no está disponible
     es un problema pasajero y se responde 503 con un mensaje que el estudiante puede entender.
     """
+    if isinstance(e, CuotaIAAgotada):
+        return HTTPException(status_code=429, detail=str(e))
     if isinstance(e, LLMNoDisponible):
         logger.warning("IA no disponible: %s", e)
         return HTTPException(status_code=503, detail=str(e))
