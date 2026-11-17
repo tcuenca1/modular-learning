@@ -151,9 +151,7 @@ class PluginsService:
         seleccion_lower = seleccion.lower()
         configs = self.obtener_configuraciones()
 
-        ruta_base_uni = (
-            self.ajustes_port.carpeta_material() if self.ajustes_port else "C:/Universidad"
-        )
+        ruta_base_uni = self.ajustes_port.carpeta_material() if self.ajustes_port else "material"
         ruta_boveda = self.ajustes_port.ruta_boveda() if self.ajustes_port else "obsidian_vault"
 
         seleccionados = sorted(

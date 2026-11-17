@@ -13,7 +13,7 @@ from modular_learning.infrastructure.persistence.almacen import (
     cuentas_activas,
 )
 
-DEFAULT_CARPETA_MATERIAL = "C:/Universidad"
+DEFAULT_CARPETA_MATERIAL = "material"
 DEFAULT_OBSIDIAN = "obsidian_vault"
 
 
@@ -40,7 +40,8 @@ class JsonAjustesRepo(AjustesPort):
     def carpeta_material(self) -> str:
         return self._por_cuenta(
             self._leer().get("carpeta_material")
-            or os.getenv("RUTA_BASE_UNIVERSIDAD")
+            or os.getenv("RUTA_MATERIAL")
+            or os.getenv("RUTA_BASE_UNIVERSIDAD")  # nombre antiguo, se sigue aceptando
             or DEFAULT_CARPETA_MATERIAL
         )
 

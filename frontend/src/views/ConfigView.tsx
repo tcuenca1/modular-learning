@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import {
   Cloud,
+  AlertCircle,
   Folder,
   HardDrive,
   Palette,
@@ -125,6 +126,26 @@ export function ConfigView() {
         </CardContent>
       </Card>
 
+      {/* Aviso: falta la clave de la IA */}
+      {config?.ia_configurada === false && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-900 dark:bg-amber-950/30">
+          <div className="flex items-start gap-3">
+            <AlertCircle className="h-5 w-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+            <div className="text-xs space-y-1">
+              <p className="font-semibold text-amber-950 dark:text-amber-200">
+                La IA no está configurada
+              </p>
+              <p className="text-slate-600 dark:text-slate-300">
+                Falta la clave de Gemini (<code>GEMINI_API_KEY</code>). Puedes ver tus asignaturas,
+                cronogramas y progreso, pero la tutoría, los cuestionarios, la ingesta de material y
+                la lectura de sílabos no funcionarán hasta que la definas en el archivo <code>.env</code>{' '}
+                y reinicies la aplicación.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Aviso de entorno en la nube */}
       {config?.en_nube && (
         <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-4 dark:border-indigo-900 dark:bg-indigo-950/30">
@@ -150,7 +171,7 @@ export function ConfigView() {
         <CardHeader>
           <CardTitle>Carpetas</CardTitle>
           <CardDescription>
-            Usa rutas completas, por ejemplo C:/Users/tu_usuario/Universidad.
+            Usa rutas completas, por ejemplo C:/Users/tu_usuario/Estudios (Windows) o /home/tu_usuario/estudios (Linux y macOS).
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -164,7 +185,7 @@ export function ConfigView() {
                 id="config-carpeta-material"
                 value={carpetaMaterial}
                 onChange={(e) => setCarpetaMaterial(e.target.value)}
-                placeholder="Ej. C:/Users/tu_usuario/Universidad"
+                placeholder="Ej. C:/Users/tu_usuario/Estudios"
                 className="font-mono text-xs"
                 required
               />
@@ -218,6 +239,19 @@ export function ConfigView() {
           </form>
         </CardContent>
       </Card>
+
+      {/* Software libre (AGPL): quien use esta web puede obtener su código fuente */}
+      <p className="text-center text-[11px] text-slate-500">
+        Modular Learning es software libre bajo licencia AGPL-3.0.{' '}
+        <a
+          href="https://github.com/tcuenca1/modular-learning"
+          target="_blank"
+          rel="noreferrer noopener"
+          className="underline hover:text-slate-700 dark:hover:text-slate-300"
+        >
+          Código fuente
+        </a>
+      </p>
     </div>
   )
 }

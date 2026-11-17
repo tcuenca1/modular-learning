@@ -596,7 +596,7 @@ export function MaterialView({
               <div>
                 <CardTitle>Tus carpetas de asignatura</CardTitle>
               <CardDescription>
-                Detecta materiales de estudio, actividades y proyectos de parcial en <code>6. SEXTO/</code>.
+                Detecta materiales de estudio, actividades y proyectos de parcial en tu carpeta de material.
               </CardDescription>
             </div>
             <div className="flex flex-wrap items-center gap-2">

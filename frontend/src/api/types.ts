@@ -7,6 +7,7 @@ export interface Configuracion {
   carpeta_material_existe?: boolean
   ruta_obsidian_existe?: boolean
   en_nube?: boolean
+  ia_configurada?: boolean
 }
 
 export interface GuardarConfig {
