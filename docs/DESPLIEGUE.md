@@ -102,6 +102,7 @@ La cuenta debe existir (la de administrador se crea al arrancar el servidor). `-
 ### Qué cambia en la nube
 
 - **Carpetas locales:** el escaneo y la ingesta desde carpetas no existen; el material se sube archivo a archivo desde la web.
+- **Documentos `.docx`:** sin LibreOffice se envía el texto con sus tablas y la IA describe cada imagen por separado (hasta 6 por documento; cada una cuenta como una consulta).
 - **Presentaciones `.pptx`:** la imagen no incluye LibreOffice, así que se extrae solo el texto, las tablas y las notas del orador.
 - **Notas en Markdown:** se escriben en el disco temporal del contenedor y se pierden al reiniciar en el plan gratuito. Las clases y las tarjetas de repaso sí quedan en la base.
 - **Tutoría en curso:** vive en la memoria del servidor; si el servicio se duerme o reinicia, esa sesión se pierde.

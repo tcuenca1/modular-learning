@@ -448,9 +448,9 @@ export function SilabosView({
 
   const validateAndSetFile = (f: File) => {
     const ext = f.name.slice(f.name.lastIndexOf('.')).toLowerCase()
-    if (!['.pdf', '.md', '.txt'].includes(ext)) {
+    if (!['.pdf', '.docx', '.md', '.txt'].includes(ext)) {
       toast.error('Formato no soportado', {
-        description: 'Por favor selecciona un archivo PDF, Markdown o TXT.',
+        description: 'Por favor selecciona un archivo PDF, Word (.docx), Markdown o TXT.',
       })
       return
     }
@@ -1106,7 +1106,7 @@ export function SilabosView({
             <CardHeader>
               <CardTitle>Subir e importar sílabo</CardTitle>
               <CardDescription>
-                PDF, Markdown o texto plano. La IA estructurará las sesiones de clase automáticamente.
+                PDF, Word (.docx), Markdown o texto plano. La IA estructurará las sesiones de clase automáticamente.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -1122,7 +1122,7 @@ export function SilabosView({
               >
                 <input
                   type="file"
-                  accept=".pdf,.md,.txt"
+                  accept=".pdf,.docx,.md,.txt"
                   onChange={handleFileInput}
                   className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                   id="file-upload"
@@ -1274,6 +1274,22 @@ export function SilabosView({
                               }}
                               className="h-8 text-sm"
                             />
+                            {typeof clase.fin_parcial === 'string' && clase.fin_parcial.trim() && (
+                              <p className="mt-1 flex items-center gap-2 text-xs text-amber-800 dark:text-amber-300">
+                                <span>Aquí termina: {clase.fin_parcial.trim()}</span>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setClasesExtraidas((prev) =>
+                                      prev.map((c, i) => (i === idx ? { ...c, fin_parcial: '' } : c))
+                                    )
+                                  }
+                                  className="cursor-pointer underline underline-offset-2 hover:text-amber-950 dark:hover:text-amber-100"
+                                >
+                                  quitar
+                                </button>
+                              </p>
+                            )}
                           </TableCell>
                           <TableCell>
                             <Badge

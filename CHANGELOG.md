@@ -18,6 +18,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 - Los datos de ejemplo traen dos asignaturas con un semestre a medias.
 - Cuota diaria de IA por cuenta (`ML_CUOTA_IA_DIARIA`, 100 por defecto), visible en Ajustes.
 - Metadatos para buscadores y redes, y `robots.txt`.
+- La lectura del sílabo detecta los parciales y crea sus cortes; también acepta sílabos `.docx`.
+- Los `.docx` se procesan con sus tablas y sus imágenes (como PDF si hay LibreOffice; si no, la
+  IA describe cada imagen, hasta 6 por documento).
 
 ### Cambiado
 - La tutoría en curso se conserva al cambiar de pantalla o recargar la página (se guarda en el

@@ -3,9 +3,43 @@
 from __future__ import annotations
 
 import os
+from typing import Any
 
 from modular_learning import settings
 from modular_learning.core.ports.documentos import LectorDocumentosPort
+
+# Imágenes que el modelo sabe leer; las menores suelen ser iconos o viñetas
+MIMES_IMAGEN = ("image/png", "image/jpeg", "image/gif", "image/webp")
+BYTES_MINIMOS_IMAGEN = 3_000
+
+
+def _texto_docx(ruta_archivo: str) -> str:
+    """Párrafos y tablas del .docx en el orden del documento; las tablas, fila a fila."""
+    import docx
+    from docx.table import Table
+
+    def filas(tabla: Table) -> list[str]:
+        salida: list[str] = []
+        for fila in tabla.rows:
+            celdas: list[str] = []
+            for celda in fila.cells:
+                texto = " ".join(celda.text.split())
+                # Las celdas combinadas se repiten en python-docx: se deja una sola vez
+                if not celdas or texto != celdas[-1]:
+                    celdas.append(texto)
+            if any(celdas):
+                salida.append("| " + " | ".join(celdas) + " |")
+        return salida
+
+    bloques: list[str] = []
+    for elemento in docx.Document(ruta_archivo).iter_inner_content():
+        if isinstance(elemento, Table):
+            tabla = filas(elemento)
+            if tabla:
+                bloques.append("\n".join(["[Tabla]", *tabla]))
+        elif elemento.text.strip():
+            bloques.append(elemento.text)
+    return "\n".join(bloques)
 
 
 class LectorDocumentosLocal(LectorDocumentosPort):
@@ -49,10 +83,10 @@ class LectorDocumentosLocal(LectorDocumentosPort):
             except Exception as e:
                 raise RuntimeError(f"No se pudo extraer texto del PDF con pypdf: {e}") from e
         if ext == ".docx":
-            import docx
-
-            documento = docx.Document(ruta_archivo)
-            return "\n".join(p.text for p in documento.paragraphs)
+            try:
+                return _texto_docx(ruta_archivo)
+            except Exception as e:
+                raise RuntimeError(f"No se pudo leer el documento de Word: {e}") from e
         if ext == ".pptx":
             from pptx import Presentation
 
@@ -88,6 +122,33 @@ class LectorDocumentosLocal(LectorDocumentosPort):
         except UnicodeDecodeError:
             with open(ruta_archivo, encoding="latin-1") as f:
                 return f.read()
+
+    def extraer_imagenes(self, ruta_archivo: str) -> list[dict[str, Any]]:
+        """Imágenes incrustadas en un .docx (PNG, JPEG, GIF o WebP), sin iconos diminutos."""
+        if os.path.splitext(ruta_archivo)[1].lower() != ".docx":
+            return []
+        import docx
+
+        try:
+            relaciones = docx.Document(ruta_archivo).part.rels.values()
+        except Exception:
+            return []
+        imagenes: list[dict[str, Any]] = []
+        vistas: set[str] = set()
+        for relacion in relaciones:
+            if relacion.is_external or not relacion.reltype.endswith("/image"):
+                continue
+            parte = relacion.target_part
+            nombre = str(parte.partname)
+            if nombre in vistas or parte.content_type not in MIMES_IMAGEN:
+                continue
+            vistas.add(nombre)
+            if len(parte.blob) >= BYTES_MINIMOS_IMAGEN:
+                imagenes.append(
+                    {"nombre": nombre, "mime_type": parte.content_type, "data": parte.blob}
+                )
+        imagenes.sort(key=lambda i: i["nombre"])
+        return [{"mime_type": i["mime_type"], "data": i["data"]} for i in imagenes]
 
     def listar_archivos(self, carpeta: str, recursivo: bool = True) -> list[str] | None:
         """Lista archivos de la carpeta (ordenados por nombre dentro de cada directorio)."""

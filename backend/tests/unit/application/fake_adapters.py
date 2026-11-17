@@ -327,6 +327,8 @@ class InMemoryLectorDocumentosPort(LectorDocumentosPort):
             **(plantillas or {}),
         }
         self.materiales: dict[str, str] = {}
+        # Imágenes incrustadas por ruta de documento
+        self.imagenes: dict[str, list[dict[str, Any]]] = {}
         # Carpetas que existen aunque no tengan archivos en `materiales`
         self.carpetas: set[str] = set()
 
@@ -338,6 +340,9 @@ class InMemoryLectorDocumentosPort(LectorDocumentosPort):
 
     def extraer_texto(self, ruta_archivo: str) -> str:
         return self.materiales.get(ruta_archivo, "Contenido simulado de material.")
+
+    def extraer_imagenes(self, ruta_archivo: str) -> list[dict[str, Any]]:
+        return list(self.imagenes.get(ruta_archivo, []))
 
     def listar_archivos(self, carpeta: str, recursivo: bool = True) -> list[str] | None:
         c_norm = carpeta.replace("\\", "/").rstrip("/") + "/"

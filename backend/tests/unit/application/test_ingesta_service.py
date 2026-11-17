@@ -404,3 +404,70 @@ def test_vaciar_materiales_limpia_referencias_en_cronograma_sin_tocar_clases_ni_
 
     # El material transversal también se limpió
     assert cronograma_repo.transversal.get("redes", []) == []
+
+
+# ----------------------------------------------------------------------------- .docx
+def _servicio_docx(llm, lector, conversor=None):
+    return IngestaService(
+        llm=llm,
+        registro_repo=InMemoryRegistroMaterialesRepo(),
+        boveda_port=InMemoryBovedaPort(),
+        lector_docs=lector,
+        ajustes_port=InMemoryAjustesPort(),
+        conversor_pdf=conversor,
+    )
+
+
+def test_ingestar_docx_con_conversor_envia_el_pdf_con_tablas_e_imagenes():
+    conversor = FakeConversorPdfPort(ruta_retorno="/tmp/guia.pdf")
+    llm = FakeLLM()
+    _servicio_docx(llm, InMemoryLectorDocumentosPort(), conversor).ingestar_archivo(
+        "guia.docx", "guia.docx", "Redes"
+    )
+    assert conversor.archivos_convertidos == ["guia.docx"]
+    assert llm.llamadas_texto[0]["archivo"] == {
+        "mime_type": "application/pdf",
+        "path": "/tmp/guia.pdf",
+    }
+    assert conversor.temporales_borrados == ["/tmp/guia.pdf"]
+
+
+def test_ingestar_docx_sin_conversor_describe_las_imagenes_y_las_suma_al_texto():
+    lector = InMemoryLectorDocumentosPort()
+    lector.materiales["guia.docx"] = "Texto\n[Tabla]\n| VLAN | Puerto |"
+    lector.imagenes["guia.docx"] = [
+        {"mime_type": "image/png", "data": b"uno"},
+        {"mime_type": "image/jpeg", "data": b"dos"},
+    ]
+    llm = FakeLLM(texto_default="Una topología en estrella.")
+    res = _servicio_docx(llm, lector, FakeConversorPdfPort(ruta_retorno=None)).ingestar_archivo(
+        "guia.docx", "guia.docx", "Redes"
+    )
+    assert res is not None
+    figuras = [ll for ll in llm.llamadas_texto if "archivo" in ll]
+    assert [f["archivo"]["mime_type"] for f in figuras] == ["image/png", "image/jpeg"]
+    final = next(
+        ll["prompt"]
+        for ll in llm.llamadas_texto
+        if "CONTENIDO DEL DOCUMENTO" in ll.get("prompt", "")
+    )
+    assert "| VLAN | Puerto |" in final
+    assert "[Figura 1: Una topología en estrella.]" in final
+    assert "[Figura 2: Una topología en estrella.]" in final
+
+
+def test_ingestar_docx_limita_las_imagenes_que_describe():
+    lector = InMemoryLectorDocumentosPort()
+    lector.imagenes["guia.docx"] = [{"mime_type": "image/png", "data": b"x"}] * 9
+    llm = FakeLLM()
+    _servicio_docx(llm, lector).ingestar_archivo("guia.docx", "guia.docx", "Redes")
+    assert sum(1 for ll in llm.llamadas_texto if "archivo" in ll) == 6
+
+
+def test_ingestar_docx_sin_imagenes_solo_envia_el_texto():
+    lector = InMemoryLectorDocumentosPort()
+    lector.materiales["guia.docx"] = "Solo texto"
+    llm = FakeLLM()
+    _servicio_docx(llm, lector).ingestar_archivo("guia.docx", "guia.docx", "Redes")
+    assert not any("archivo" in ll for ll in llm.llamadas_texto)
+    assert any("Solo texto" in ll.get("prompt", "") for ll in llm.llamadas_texto)

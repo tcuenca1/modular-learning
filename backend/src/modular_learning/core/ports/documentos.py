@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from typing import Any
 
 
 class LectorDocumentosPort(ABC):
@@ -19,6 +20,13 @@ class LectorDocumentosPort(ABC):
     @abstractmethod
     def extraer_texto(self, ruta_archivo: str) -> str:
         """Extrae el texto plano de un documento (PDF, DOCX, Markdown o TXT)."""
+
+    def extraer_imagenes(self, ruta_archivo: str) -> list[dict[str, Any]]:
+        """
+        Imágenes incrustadas en el documento, en orden: [{"mime_type", "data"}] con los
+        bytes de cada una. Por defecto ninguna (formatos sin imágenes o no soportados).
+        """
+        return []
 
     @abstractmethod
     def listar_archivos(self, carpeta: str, recursivo: bool = True) -> list[str] | None:

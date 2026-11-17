@@ -11,7 +11,10 @@ from modular_learning.core.ports.documentos import LectorDocumentosPort
 from modular_learning.core.ports.llm import LLMPort
 from modular_learning.core.ports.repositorios import CronogramaRepo, MateriaRepo
 
-EXTENSIONES_SILABO = (".pdf", ".md", ".txt")
+EXTENSIONES_SILABO = (".pdf", ".docx", ".md", ".txt")
+# Clave con que la IA marca la última clase que entra en un parcial (no se guarda en la clase)
+CLAVE_FIN_PARCIAL = "fin_parcial"
+MAXIMO_PARCIALES = 8
 
 # Generación de un cronograma de introducción a partir del nombre de la materia
 MINIMO_CLASES_GENERADAS = 6
@@ -106,6 +109,24 @@ class SilaboService:
                     return {**{k: v for k, v in datos.items() if v is not valor}, "clases": valor}
         raise ValueError("La IA no devolvió un cronograma de clases válido.")
 
+    @staticmethod
+    def separar_parciales(clases: list[Any]) -> list[tuple[int, str]]:
+        """
+        Quita de cada clase la marca `fin_parcial` y retorna [(posición de la clase, nombre
+        del parcial)] en orden. Ignora marcas vacías, repetidas o que no sean texto.
+        """
+        cortes: list[tuple[int, str]] = []
+        vistos: set[str] = set()
+        for i, clase in enumerate(clases):
+            if not isinstance(clase, dict):
+                continue
+            marca = clase.pop(CLAVE_FIN_PARCIAL, "")
+            nombre = " ".join(marca.split())[:40] if isinstance(marca, str) else ""
+            if nombre and nombre.lower() not in vistos and len(cortes) < MAXIMO_PARCIALES:
+                vistos.add(nombre.lower())
+                cortes.append((i, nombre))
+        return cortes
+
     def extraer_cronograma(self, ruta_archivo: str, nombre_materia: str) -> dict:
         """Analiza el sílabo con el LLM y devuelve el cronograma estructurado."""
         contenido_bruto = self.extraer_texto_local(ruta_archivo)
@@ -193,7 +214,14 @@ class SilaboService:
         nombre = m_obj.nombre if m_obj else nombre_materia
         cronograma_norm = self.normalizar_cronograma(datos)
         clases = cronograma_norm.get("clases", [])
-        ruta = self.cronograma_repo.guardar_cronograma(nombre, clases)
+        cortes = self.separar_parciales(clases)
+        ruta = self.cronograma_repo.guardar_cronograma(nombre, clases)  # asigna los ids
+        if cortes:
+            # Los cortes que detectó la IA en el sílabo; el estudiante puede corregirlos después
+            self.cronograma_repo.guardar_parciales(
+                nombre,
+                [{"nombre": n, "hasta": clases[i]["id"]} for i, n in cortes if clases[i].get("id")],
+            )
         self.materia_repo.agregar_materia(nombre)
         return ruta
 
@@ -215,7 +243,7 @@ class SilaboService:
         }
 
     def escanear_directorio_silabos(self, ruta_carpeta: str) -> list[str]:
-        """Retorna todos los archivos compatibles (.pdf, .md, .txt) dentro de una carpeta."""
+        """Retorna todos los archivos compatibles (.pdf, .docx, .md, .txt) de una carpeta."""
         archivos = self.lector_docs.listar_archivos(ruta_carpeta, recursivo=False) or []
         return [ruta for ruta in archivos if ruta.lower().endswith(EXTENSIONES_SILABO)]
 

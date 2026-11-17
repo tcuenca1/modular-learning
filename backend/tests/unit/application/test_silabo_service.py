@@ -132,3 +132,53 @@ def test_guardar_cronograma_no_sobrescribe_nombre_catalogo():
     cronogramas = cronograma_repo.listar_cronogramas()
     assert "ingenieria-de-software-ii" in cronogramas
     assert len(cronogramas["ingenieria-de-software-ii"]) == 1
+
+
+# ----------------------------------------------------------------------------- parciales
+def test_guardar_cronograma_crea_los_parciales_que_marco_la_ia(silabo_env):
+    service, cronograma = silabo_env["service"], silabo_env["cronograma"]
+    clases = [
+        {"tema": "Modelo OSI", "fin_parcial": ""},
+        {"tema": "Subredes", "fin_parcial": "  Parcial   1 "},
+        {"tema": "VLAN"},
+        {"tema": "OSPF", "fin_parcial": "Examen final"},
+    ]
+    service.guardar_cronograma("Redes", {"clases": clases})
+
+    guardadas = cronograma.obtener_cronograma("Redes")
+    assert all("fin_parcial" not in c for c in guardadas)  # la marca no se guarda en la clase
+    assert cronograma.obtener_parciales("Redes") == [
+        {"nombre": "Parcial 1", "hasta": guardadas[1]["id"]},
+        {"nombre": "Examen final", "hasta": guardadas[3]["id"]},
+    ]
+
+
+def test_guardar_cronograma_sin_marcas_no_toca_los_parciales(silabo_env):
+    service, cronograma = silabo_env["service"], silabo_env["cronograma"]
+    service.guardar_cronograma("Redes", [{"tema": "A"}, {"tema": "B"}])
+    id_a = cronograma.obtener_cronograma("Redes")[0]["id"]
+    cronograma.guardar_parciales("Redes", [{"nombre": "Mío", "hasta": id_a}])
+
+    service.guardar_cronograma("Redes", cronograma.obtener_cronograma("Redes"))
+    assert cronograma.obtener_parciales("Redes") == [{"nombre": "Mío", "hasta": id_a}]
+
+
+def test_separar_parciales_ignora_marcas_invalidas_y_repetidas():
+    clases = [
+        {"tema": "A", "fin_parcial": "Parcial 1"},
+        {"tema": "B", "fin_parcial": "parcial 1"},
+        {"tema": "C", "fin_parcial": 7},
+        {"tema": "D", "fin_parcial": None},
+        "no es una clase",
+        {"tema": "E", "fin_parcial": "x" * 90},
+    ]
+    cortes = SilaboService.separar_parciales(clases)
+    assert cortes == [(0, "Parcial 1"), (5, "x" * 40)]
+    assert all("fin_parcial" not in c for c in clases if isinstance(c, dict))
+
+
+def test_un_silabo_en_word_tambien_se_acepta(silabo_env):
+    lector = silabo_env["lector"]
+    lector.materiales.update({"/s/silabo.docx": "x", "/s/silabo.pdf": "x", "/s/notas.xlsx": "x"})
+    encontrados = silabo_env["service"].escanear_directorio_silabos("/s")
+    assert sorted(encontrados) == ["/s/silabo.docx", "/s/silabo.pdf"]
