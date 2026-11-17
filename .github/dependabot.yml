@@ -1,4 +1,4 @@
-# Actualizaciones semanales de dependencias (pip y npm)
+# Actualizaciones semanales de dependencias (pip, npm, acciones de CI e imágenes Docker)
 version: 2
 updates:
   - package-ecosystem: "pip"
@@ -7,5 +7,13 @@ updates:
       interval: "weekly"
   - package-ecosystem: "npm"
     directory: "/frontend"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "docker"
+    directory: "/"
     schedule:
       interval: "weekly"

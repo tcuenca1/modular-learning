@@ -4,12 +4,13 @@ on:
   push:
     branches:
       - main
-      - master
-      - 'refactor/**'
   pull_request:
     branches:
       - main
-      - master
+
+# El flujo solo lee el repositorio
+permissions:
+  contents: read
 
 jobs:
   python:
@@ -55,11 +56,6 @@ jobs:
       - name: Ejecutar suite de pruebas (Pytest)
         run: pytest -q backend
 
-      - name: Auditar dependencias de Python (pip-audit)
-        run: |
-          pip install pip-audit
-          pip-audit ./backend
-
   frontend:
     name: Frontend (Linter y Compilación Vite)
     runs-on: ubuntu-latest
@@ -89,5 +85,31 @@ jobs:
       - name: Compilar frontend React (Vite & Tailwind v4)
         run: npm run build
 
+  auditoria:
+    # Aparte y sin bloquear: una vulnerabilidad nueva en una dependencia no debe poner en rojo
+    # un cambio que no la tocó. El resultado se revisa en la pestaña Actions.
+    name: Auditoría de dependencias (informativa)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Auditar dependencias de Python (pip-audit)
+        run: |
+          pip install pip-audit
+          pip-audit ./backend
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
       - name: Auditar dependencias de npm (solo gravedad alta o crítica)
+        working-directory: frontend
         run: npm audit --audit-level=high
