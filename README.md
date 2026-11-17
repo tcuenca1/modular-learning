@@ -1,140 +1,197 @@
-# 🧠 Modular Learning v2.0
+# 🧠 Modular Learning
 
-> **Segundo Cerebro Académico y Tutor Personalizado con IA**
+> **Tu semestre dividido en clases, con tutoría y repaso de cada una.**
+>
+> *Self-hosted study organizer: it turns your syllabus into a class-by-class plan and adds AI tutoring, quizzes, offline study guides and spaced repetition for each class. Interface and docs are in Spanish.*
 
-`modular-learning` es una plataforma de estudio universitario que organiza asignaturas y cronogramas a partir de sílabos oficiales, ingesta material académico (`.pdf`, `.docx`, `.pptx`, `.txt`, `.md`) hacia una bóveda de [Obsidian](https://obsidian.md/), ofrece sesiones interactivas de tutoría paso a paso, genera cuadernos de estudio en PDF A5 para trabajar sin conexión y programa repasos espaciados (SM-2) mediante Google Gemini (`google-genai`).
+Modular Learning lee el sílabo de tu asignatura y lo convierte en un cronograma por clases. Cada clase tiene fecha, objetivo y estado, y de ella cuelga todo lo demás: el material que subes, la tutoría con IA, los cuestionarios, la guía para estudiar sin conexión y el repaso espaciado. La IA explica con el contexto de lo que ya viste en clase, no en el vacío.
 
-El sistema sigue una **Arquitectura Hexagonal estricta** (Puertos y Adaptadores) que desacopla el núcleo de negocio (`core/`) de las interfaces (`ml` CLI y `ml-web` SPA en React 19 + FastAPI) y de los adaptadores de infraestructura.
-
----
-
-## 📚 Documentación del Proyecto
-
-- 📘 **[Manual Funcional del Sistema (Markdown)](docs/manual/MANUAL_FUNCIONAL.md)** · **[Versión PDF](docs/manual/MANUAL_FUNCIONAL.pdf)** — Especificación completa de casos de uso (`CU-01` a `CU-20`), flujos del semestre, matriz de trazabilidad de endpoints/CLI y registro de discrepancias.
-- 🏛️ **[Arquitectura del Sistema (`docs/ARCHITECTURE.md`)](docs/ARCHITECTURE.md)** — Capas de la arquitectura hexagonal, puertos, adaptadores, persistencia (`AlmacenDocumentos`) y contratos `import-linter`.
-- ☁️ **[Guía de Despliegue (`docs/DESPLIEGUE.md`)](docs/DESPLIEGUE.md)** — Puesta en marcha en la nube (Render + Neon Postgres), modo híbrido y contenedor local con Docker Compose.
+Tiene dos interfaces sobre el mismo núcleo: una **web** (`ml-web`) y una **línea de comandos** (`ml`).
 
 ---
 
-## 🚀 Características Principales
+## 🚀 Qué hace
 
-- **🗺️ Asignaturas, Sílabos y Cronogramas:** Catálogo normalizado por `slug`, extracción asistida por IA de sesiones desde sílabos `.pdf` o `.docx`, edición de clases (`id` único) y definición de cortes de parcial.
-- **📄 Ingesta y Alineación Curricular:** Lectura multimodal de `.pdf` con Gemini, extracción de texto de `.docx` (`python-docx`), `.txt` y `.md`, y soporte de presentaciones `.pptx` mediante conversión headless a PDF con LibreOffice (o plan B de extracción de texto con `python-pptx`), generando apuntes en Markdown enlazados en Obsidian y alineados automáticamente con la clase correspondiente del cronograma.
-- **👨‍🏫 Tutoría Interactiva por Pasos:** Sesiones guiadas con explicaciones en *streaming* (SSE), resolución de dudas con contexto curricular y práctico, y consolidación del resumen final en Obsidian.
-- **📖 Guías de Estudio Offline (PDF A5):** Generación de cuadernos de estudio imprimibles para una o varias clases (o por corte de parcial) y registro posterior de clases entendidas o con dudas.
-- **🎯 Evaluación Activa y Repaso Espaciado (SM-2):** Cuestionarios de opción múltiple y preguntas abiertas calificadas con IA sobre temas completados, con programación automática de tarjetas de repaso.
-- **🔌 Proyectos y Plugins de Contexto Técnico:** Seguimiento de proyectos prácticos por asignatura e inspección de laboratorios de **Cisco Packet Tracer**, flujos de **Node-RED** y proyectos de **Desarrollo Web**.
-
----
-
-## 📁 Estructura del Repositorio
-
-```text
-modular-learning/
-├── backend/                # Python (pyproject.toml, src/modular_learning/ y tests/)
-├── frontend/               # SPA en React 19 + TypeScript + Tailwind CSS v4 + Vite
-├── data/                   # Datos locales (config/, schedules/, repaso/, guias/, plugins/)
-├── deploy/                 # Scripts de arranque en contenedor y subida a PostgreSQL
-├── scripts/                # Utilidades de migración de datos y generación del manual PDF
-└── docs/                   # Manual funcional, arquitectura y guía de despliegue
-```
+- **Plan por clases:** extrae las sesiones de un sílabo `.pdf` o `.docx`, o genera una asignatura desde su nombre. Puedes editar clases y definir los cortes de parcial.
+- **Material alineado:** procesa `.pdf`, `.docx`, `.pptx`, `.txt` y `.md`, genera apuntes en Markdown y los asocia a la clase que corresponde.
+- **Tutoría por pasos:** explicaciones guiadas de cada clase, con preguntas y resumen final.
+- **Guías offline:** cuadernos de estudio en PDF (A5) para una o varias clases.
+- **Cuestionarios y repaso espaciado (SM-2):** preguntas sobre lo ya visto y tarjetas programadas.
+- **Notas en Markdown:** se guardan en una carpeta que puedes abrir con [Obsidian](https://obsidian.md/). Obsidian es opcional: son archivos Markdown normales.
+- **Plugins de contexto práctico (ejemplos):** leen laboratorios de Cisco Packet Tracer, flujos de Node-RED y proyectos web para dar contexto a la tutoría. Se pueden escribir otros implementando `PluginPracticoBase`.
 
 ---
 
 ## ⚙️ Requisitos
 
 - **Python** 3.10 o superior.
-- **Node.js** 22+ y **npm** (para compilar y desarrollar el frontend).
-- **Clave de API de Google Gemini** (`GEMINI_API_KEY`).
-- **LibreOffice** (`soffice`, *opcional*): recomendado para ingestar presentaciones `.pptx` convirtiéndolas a PDF y aprovechando la lectura visual de Gemini (imágenes y diagramas). Si no está instalado, el sistema utiliza automáticamente el plan B con `python-pptx` (extracción de texto, tablas y notas del orador).
+- **Node.js** 22 o superior y **npm** (para compilar la web).
+- **Clave de API de Google Gemini.** Se obtiene en [Google AI Studio](https://aistudio.google.com/), que ofrece un nivel gratuito con límites de uso. Sin clave la aplicación arranca y puedes ver asignaturas, cronogramas y progreso, pero la tutoría, los cuestionarios, la ingesta de material y la lectura de sílabos no funcionan (la web lo avisa en Ajustes).
+- **LibreOffice** (opcional): mejora la lectura de presentaciones `.pptx`. Sin él se extrae solo el texto.
+
+Gemini es por ahora el único modelo soportado.
 
 ---
 
 ## 📦 Instalación
 
-### 1. Clonar el repositorio y crear el entorno virtual
+### 1. Clonar y crear el entorno virtual
+
 ```bash
 git clone https://github.com/tcuenca1/modular-learning.git
 cd modular-learning
-
 python -m venv venv
-.\venv\Scripts\activate   # Windows
-source venv/bin/activate  # Linux / macOS
 ```
 
-### 2. Configurar variables de entorno
-Copia la plantilla `.env.example` y define tu clave de Gemini:
+Activa el entorno (hay que hacerlo en cada terminal nueva; `ml` y `ml-web` solo existen con él activo):
+
+```powershell
+# Windows (PowerShell)
+.\venv\Scripts\Activate.ps1
+```
+
 ```bash
+# Linux / macOS
+source venv/bin/activate
+```
+
+### 2. Configurar
+
+Copia la plantilla y pon tu clave de Gemini en `GEMINI_API_KEY`:
+
+```powershell
+# Windows (PowerShell)
+Copy-Item .env.example .env
+```
+
+```bash
+# Linux / macOS
 cp .env.example .env
 ```
-En `.env`:
-```ini
-GEMINI_API_KEY=tu_clave_de_api_aqui
-ML_DATA_DIR=data
-```
 
-### 3. Instalar el backend y el frontend
-Desde la raíz del repositorio (con el entorno virtual activo):
+### 3. Instalar y compilar
 
 ```bash
-# Instalación completa del backend (CLI + API Web + herramientas de test/lint)
 pip install -e "./backend[all]"
+```
 
-# Instalación de dependencias del frontend y compilación del cliente web
+```bash
 cd frontend && npm ci && npm run build && cd ..
 ```
 
-*(También puedes instalar grupos individuales de `backend/pyproject.toml` con `pip install -e "./backend[cli]"`, `pip install -e "./backend[web]"` o `pip install -e "./backend[dev]"`).*
+La instalación de Python puede tardar varios minutos sin mostrar avance.
 
----
+### 4. (Opcional) Cargar los datos de ejemplo
 
-## 💻 Uso Local
+Para ver la aplicación con contenido antes de subir tu sílabo, copia `data/examples` a una carpeta propia y apunta `ML_DATA_DIR` a ella en `.env`. Los pasos están en [data/examples/README.md](data/examples/README.md).
 
-### Aplicación Web (`ml-web`)
-Con el frontend compilado en `backend/src/modular_learning/apps/api/static/` (generado por `cd frontend && npm run build`), inicia el servidor FastAPI en `http://127.0.0.1:8000`:
+### 5. Arrancar
 
 ```bash
 ml-web
 ```
 
-Para desarrollo del frontend con recarga en caliente (*hot-reload* en `http://localhost:5173` con proxy a `:8000`):
+Abre <http://127.0.0.1:8000>. En **Ajustes** eliges la carpeta de tu material y la de tus notas; en **Asignaturas** creas una asignatura y subes su sílabo.
+
+---
+
+## 💻 Uso
+
+### Web (`ml-web`)
+
+Por defecto solo escucha en tu equipo (`127.0.0.1:8000`). Para desarrollar el frontend con recarga en caliente: `cd frontend && npm run dev` (puerto 5173, con proxy a la API).
+
+### Línea de comandos (`ml`)
+
 ```bash
-cd frontend && npm run dev
+ml --help         # lista todos los subcomandos
+ml init           # tutoría guiada en la terminal
+ml es             # extrae las clases de un sílabo y genera su cronograma
+ml im             # ingesta interactiva de documentos
+ml quiz           # cuestionario sobre temas completados
+ml stats          # progreso por asignatura y plugins activos
+ml up             # actualiza la memoria de un plugin práctico
 ```
 
-### Interfaz de Línea de Comandos (`ml`)
+En Windows usa PowerShell, cmd o Windows Terminal: los menús interactivos no funcionan en Git Bash.
+
+### Con Docker
+
 ```bash
-ml --help         # Lista todos los subcomandos disponibles
-ml init           # Inicia una sesión interactiva de tutoría guiada en terminal
-ml es             # Extrae las clases de un sílabo (.pdf/.docx) y genera su cronograma
-ml im             # Ingesta interactiva de documentos académicos hacia Obsidian
-ml quiz           # Ejecuta un cuestionario de evaluación sobre temas completados
-ml stats          # Muestra el progreso de clases por asignatura y plugins activos
-ml up             # Actualiza la memoria técnica de un plugin práctico (cisco, nodered, web)
+docker compose up --build
+```
+
+Requiere definir antes `POSTGRES_PASSWORD`, `ML_USUARIO` y `ML_CONTRASENA` en `.env`. Los detalles, el despliegue en la nube (Render + Neon) y lo que debes saber antes de exponerlo a Internet están en [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md).
+
+---
+
+## 🔒 Seguridad
+
+`ml-web` está pensado para uso local. Si lo vas a abrir a otros equipos o a Internet, activa el acceso con cuentas (`ML_REQUIERE_ACCESO=1`) y ponlo detrás de HTTPS: el servidor se niega a escuchar fuera de tu equipo sin login. Lee [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md) y, para reportar una vulnerabilidad, [SECURITY.md](SECURITY.md).
+
+---
+
+## 📚 Documentación
+
+- [Manual funcional](docs/manual/MANUAL_FUNCIONAL.md) ([PDF](docs/manual/MANUAL_FUNCIONAL.pdf)): casos de uso y flujos.
+- [Arquitectura](docs/ARCHITECTURE.md): capas hexagonales, puertos y adaptadores.
+- [Despliegue](docs/DESPLIEGUE.md): Docker, Render + Neon y cuentas.
+- [Registro de cambios](CHANGELOG.md).
+
+---
+
+## 🏛️ Arquitectura
+
+Arquitectura hexagonal (puertos y adaptadores): el núcleo (`core/`) no hace I/O y solo conoce interfaces; la IA, el almacenamiento y las interfaces de entrada son adaptadores intercambiables. Tres contratos de `import-linter` lo comprueban en cada cambio.
+
+```text
+modular-learning/
+├── backend/     Python: núcleo, adaptadores, CLI `ml` y API `ml-web` (y sus tests)
+├── frontend/    React 19 + TypeScript + Tailwind CSS v4 + Vite
+├── data/        Datos locales; `data/examples` trae datos de ejemplo
+├── deploy/      Arranque del contenedor y subida de datos a PostgreSQL
+├── scripts/     Migración de datos y generación del manual en PDF
+└── docs/        Manual, arquitectura y despliegue
 ```
 
 ---
 
-## 🧪 Verificación y Pruebas
+## 🧪 Pruebas
 
-Desde la raíz del repositorio (con el entorno virtual activado):
+Con el entorno virtual activo, desde la raíz:
 
 ```bash
-# Pruebas unitarias y de integración del backend
 python -m pytest -q backend
-
-# Linter de Python
-python -m ruff check backend
-
-# Verificación de contratos de arquitectura hexagonal
-python -c "import sys; from importlinter.cli import lint_imports_command; sys.argv=['lint-imports','--config','backend/pyproject.toml']; lint_imports_command()"
-
-# Linter, compilación y pruebas del frontend
-cd frontend && npm run lint && npm run build && npm test && cd ..
 ```
+
+```bash
+python -m ruff check backend
+```
+
+```bash
+lint-imports --config backend/pyproject.toml
+```
+
+```bash
+cd frontend && npm run lint && npm test && npm run build && cd ..
+```
+
+---
+
+## 🤝 Contribuir
+
+Las contribuciones son bienvenidas. Lee [CONTRIBUTING.md](CONTRIBUTING.md) y el [código de conducta](CODE_OF_CONDUCT.md). Para errores e ideas, abre un issue.
+
+---
+
+## ☕ Apoyar el proyecto
+
+El uso es gratuito. Si te resulta útil y quieres apoyarlo, puedes hacerlo con [GitHub Sponsors](https://github.com/sponsors/tcuenca1). Es solo un agradecimiento: no da acceso a nada adicional.
 
 ---
 
 ## 📄 Licencia
 
-Distribuido bajo la licencia GNU AGPL-3.0-or-later. Consulta `LICENSE` para más información. Si ofreces este programa como servicio web con modificaciones, debes publicar el código de esas modificaciones bajo la misma licencia.
+Distribuido bajo la licencia [GNU AGPL-3.0-or-later](LICENSE). Puedes usarlo, modificarlo y redistribuirlo; si ofreces una versión modificada como servicio web, debes publicar el código de tus cambios bajo la misma licencia.
+
+Una de sus dependencias, PyMuPDF, también es AGPL-3.0.

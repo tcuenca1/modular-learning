@@ -9,12 +9,18 @@ Primera versión pública.
 
 ### Incluye
 - Núcleo hexagonal con dos interfaces: CLI `ml` (Typer) y web `ml-web` (FastAPI + React).
-- Ingesta de sílabos y alineación del material de clase con el cronograma.
-- Tutoría por clase, quiz, repaso y guía offline en PDF.
-- Generación de una materia a partir de solo su nombre.
-- Publicación de notas en una bóveda de Obsidian.
-- Login por cuentas, almacenamiento en disco o PostgreSQL y despliegue en Render + Neon.
-- Reintentos ante 503/429 de Gemini.
+- Lectura de sílabos y alineación del material de clase con el cronograma.
+- Generación de una asignatura a partir de solo su nombre.
+- Tutoría por clase, cuestionarios, repaso espaciado y guía offline en PDF.
+- Notas en Markdown en una carpeta compatible con Obsidian.
+- Acceso con cuentas, almacenamiento en archivos o PostgreSQL y despliegue en Render + Neon.
+- Reintentos ante la saturación de Gemini y aviso claro cuando falta la clave de la IA.
+
+### Seguridad
+- El servidor no arranca en una dirección de red sin acceso con cuentas.
+- Rechazo de peticiones a la API desde otros sitios web y tope de tamaño de subida.
+- Cookie de sesión `Secure` por HTTPS y documentación de la API oculta cuando hay login.
+- `docker-compose.yml` con login obligatorio y puertos publicados solo en el equipo local.
 
 ### Licencia
 - Distribuido bajo AGPL-3.0-or-later.

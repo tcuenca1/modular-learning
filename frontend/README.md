@@ -1,32 +1,16 @@
-# React + TypeScript + Vite
+# Modular Learning · frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Cliente web de Modular Learning: React 19, TypeScript, Tailwind CSS v4 y Vite.
 
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm ci           # instala las dependencias
+npm run dev      # desarrollo en http://localhost:5173 (proxy a la API en :8000)
+npm run build    # compila hacia ../backend/src/modular_learning/apps/api/static/
+npm run lint     # oxlint
+npm test         # vitest
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+El servidor `ml-web` sirve el resultado de `npm run build`; esa carpeta no se versiona, así que
+hay que compilar después de clonar o de cambiar `src/`.
+
+La instalación completa está en el [README principal](../README.md).
