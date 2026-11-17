@@ -15,7 +15,7 @@ RUN npm run build
 # ==========================================
 # Etapa 2: Imagen de Producción (Python 3.12 + FastAPI)
 # ==========================================
-FROM python:3.12-slim AS runner
+FROM python:3.15-slim AS runner
 WORKDIR /app
 
 # Instalar dependencias de sistema mínimas para comprobación de salud
