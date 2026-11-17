@@ -176,6 +176,8 @@ lint-imports --config backend/pyproject.toml
 cd frontend && npm run lint && npm test && npm run build && cd ..
 ```
 
+Para medir la calidad de las respuestas de la IA (consume cuota de Gemini), ver [evaluacion_ia/README.md](evaluacion_ia/README.md).
+
 ---
 
 ## 🤝 Contribuir

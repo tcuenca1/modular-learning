@@ -1,0 +1,29 @@
+{
+  "silabo": {
+    "archivo": "casos/silabo_redes.md",
+    "materia": "Redes y Comunicaciones",
+    "clases_minimas": 10,
+    "clases_maximas": 12,
+    "temas_obligatorios": ["OSI", "VLSM", "VLAN", "OSPF", "NAT", "IPv6"],
+    "temas_prohibidos": ["Examen parcial", "Examen final"],
+    "primera_fecha": "03/03/2027",
+    "parciales": [
+      { "nombre_contiene": "parcial", "ultima_clase_contiene": "VLAN" },
+      { "nombre_contiene": "final", "ultima_clase_contiene": "Seguridad" }
+    ]
+  },
+  "cronograma": {
+    "materia": "Bases de Datos",
+    "clases": 8,
+    "nivel": "medio",
+    "alguna_palabra": ["SQL", "relacional", "normaliz", "consulta", "transacci"]
+  },
+  "tutoria": {
+    "materia": "Redes y Comunicaciones",
+    "tema": "Subredes y VLSM",
+    "pasos_minimos": 3,
+    "pasos_maximos": 8,
+    "caracteres_minimos": 400,
+    "alguna_palabra": ["máscara", "mascara", "/24", "255.255.255", "prefijo", "host"]
+  }
+}

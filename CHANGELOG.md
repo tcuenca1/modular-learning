@@ -24,6 +24,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 - Sesiones revocables: «Salir» anula la sesión en el servidor y en Ajustes › Cuenta se ven las
   sesiones abiertas para cerrarlas.
 - Panel de actividad del administrador (accesos, acciones por cuenta y visitas; 30 días).
+- Evaluación de la calidad de la IA con casos fijos: `scripts/evaluar_ia.py` (ver
+  `evaluacion_ia/README.md`).
 - Tests de las vistas del frontend (Testing Library y jsdom): acceso, registro, portada,
   sesiones abiertas y tutoría retomada.
 - `ML_PROXIES_CONFIABLES` para obtener la IP real del visitante detrás de proxies.
