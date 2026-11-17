@@ -36,6 +36,9 @@ from modular_learning.apps.api.routers import (
 from modular_learning.apps.api.seguridad import (
     CabecerasSeguridad,
     HostsConfiables,
+    LimiteCuerpo,
+    MismoOrigen,
+    comprobar_arranque,
     en_nube,
     hosts_permitidos,
 )
@@ -54,6 +57,7 @@ load_dotenv()
 logger = logging.getLogger("modular_learning.api")
 
 RUTA_ESTATICOS = Path(__file__).parent / "static"
+VERSION = "1.0.0"
 
 
 def _precalentar_almacen() -> None:
@@ -114,10 +118,11 @@ def create_app(
 
     Si no se provee contenedor, se resuelve de forma perezosa con `bootstrap.get_container()`.
     """
-    # En la nube la documentación interactiva de la API no se publica
-    sin_docs = {"docs_url": None, "redoc_url": None, "openapi_url": None} if en_nube() else {}
+    # En la nube o con cuentas la documentación interactiva de la API no se publica
+    oculta = en_nube() or cuentas_activas()
+    sin_docs = {"docs_url": None, "redoc_url": None, "openapi_url": None} if oculta else {}
     app = FastAPI(
-        title="Modular Learning Web", version="2.0.0", lifespan=_ciclo_de_vida, **sin_docs
+        title="Modular Learning Web", version=VERSION, lifespan=_ciclo_de_vida, **sin_docs
     )
 
     _precalentar_almacen()
@@ -130,7 +135,10 @@ def create_app(
     if cuentas_activas():
         app.add_middleware(Autenticacion, servicio=_servicio_de_autenticacion(app, container))
 
-    # De dentro hacia fuera: compresión, cabeceras de seguridad y, la primera barrera, el Host
+    # De dentro hacia fuera: tope de tamaño, mismo origen, compresión, cabeceras de seguridad
+    # y, la primera barrera, el Host
+    app.add_middleware(LimiteCuerpo)
+    app.add_middleware(MismoOrigen)
     app.add_middleware(GZipMiddleware, minimum_size=1024)
     app.add_middleware(MedirTiempos)
     app.add_middleware(CabecerasSeguridad, hsts=en_nube())
@@ -225,6 +233,7 @@ def run() -> None:
 
     host = os.getenv("WEB_HOST", "0.0.0.0" if os.getenv("PORT") else "127.0.0.1")
     port = int(os.getenv("PORT", os.getenv("WEB_PORT", "8000")))
+    comprobar_arranque(host, cuentas_activas())
     uvicorn.run("modular_learning.apps.api.main:app", host=host, port=port, reload=False)
 
 

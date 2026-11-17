@@ -33,6 +33,20 @@ _PATRON_TRANSITORIO = re.compile(
 ESPERAS_REINTENTO = (1.5, 3.0, 6.0)
 
 
+# Valores de plantilla que no son una clave real (p. ej. el de .env.example)
+_MARCADORES_SIN_CLAVE = ("tu_api_key_aqui", "tu_clave_de_api_aqui", "tu_clave_aqui")
+MENSAJE_SIN_CLAVE = (
+    "La IA no está configurada: falta la clave de Gemini. Define GEMINI_API_KEY en el "
+    "archivo .env (o en las variables del servidor) y reinicia la aplicación."
+)
+
+
+def clave_configurada() -> str:
+    """La clave de Gemini del entorno, o cadena vacía si falta o es el texto de la plantilla."""
+    clave = (os.getenv("GEMINI_API_KEY") or "").strip()
+    return "" if clave.lower() in _MARCADORES_SIN_CLAVE else clave
+
+
 class LLM_GeminiAdapter(LLMAdapterBase):
     """Adaptador concreto para Google Gemini desacoplado de dependencias de UI (sin spinners de consola)."""
 
@@ -49,9 +63,9 @@ class LLM_GeminiAdapter(LLMAdapterBase):
         if self._cliente is not None:
             return self._cliente
 
-        api_key = os.getenv("GEMINI_API_KEY")
+        api_key = clave_configurada()
         if not api_key:
-            raise ValueError("Falta la variable de entorno GEMINI_API_KEY en el archivo .env.")
+            raise LLMNoDisponible(MENSAJE_SIN_CLAVE)
         self._cliente = genai.Client(api_key=api_key)
         return self._cliente
 
@@ -297,4 +311,4 @@ class LLM_GeminiAdapter(LLMAdapterBase):
 
 LLMGeminiAdapter = LLM_GeminiAdapter
 
-__all__ = ["LLMGeminiAdapter", "LLM_GeminiAdapter"]
+__all__ = ["MENSAJE_SIN_CLAVE", "LLMGeminiAdapter", "LLM_GeminiAdapter", "clave_configurada"]

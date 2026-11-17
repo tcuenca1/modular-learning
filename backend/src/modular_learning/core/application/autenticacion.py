@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import time
 from collections.abc import Callable
 from datetime import datetime, timezone
@@ -134,8 +135,17 @@ class AutenticacionService:
         self.repo.guardar(usuario)
         return firmar_sesion(self._secreto, usuario, self._ahora() + self.duracion)
 
+    def _huella_entorno(self, contrasena: str) -> str:
+        """
+        Marca para detectar que ML_CONTRASENA cambió. Va firmada con el secreto de sesión:
+        quien obtenga una copia de los datos no puede usarla para probar contraseñas.
+        """
+        firma = hmac.new(self._secreto.encode(), contrasena.encode(), hashlib.sha256)
+        return "v2:" + firma.hexdigest()[:32]
+
     @staticmethod
-    def _huella_entorno(contrasena: str) -> str:
+    def _huella_antigua(contrasena: str) -> str:
+        """Formato anterior (sin secreto); solo se usa para migrar las cuentas existentes."""
         return hashlib.sha256(contrasena.encode()).hexdigest()[:16]
 
     def asegurar_admin(self, identificador: str, nombre: str, contrasena: str) -> Usuario:
@@ -161,6 +171,9 @@ class AutenticacionService:
             self.repo.guardar(usuario)
             return usuario
         cambios = False
+        if existente.huella_entorno == self._huella_antigua(contrasena):
+            existente.huella_entorno = huella  # misma contraseña: solo se migra la marca
+            cambios = True
         if existente.huella_entorno != huella:
             existente.hash_contrasena = self.hasheador.hashear(contrasena)
             existente.huella_entorno = huella

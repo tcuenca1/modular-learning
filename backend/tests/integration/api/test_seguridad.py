@@ -6,10 +6,18 @@ import re
 
 import pytest
 from fastapi.testclient import TestClient
+from starlette.responses import JSONResponse
 
 from modular_learning import bootstrap
 from modular_learning.apps.api.main import RUTA_ESTATICOS, create_app
-from modular_learning.apps.api.seguridad import CABECERAS_SEGURIDAD, hosts_permitidos
+from modular_learning.apps.api.seguridad import (
+    CABECERAS_SEGURIDAD,
+    MAX_CUERPO_JSON_BYTES,
+    LimiteCuerpo,
+    comprobar_arranque,
+    hosts_permitidos,
+    max_subida_bytes,
+)
 
 requiere_build = pytest.mark.skipif(
     not (RUTA_ESTATICOS / "assets").exists(), reason="el frontend no está compilado"
@@ -128,3 +136,102 @@ def test_las_respuestas_de_la_api_no_se_guardan_en_cache(crear_cliente):
     assert cliente.get("/api/materias").headers["cache-control"] == "no-store"
     assert cliente.get("/api/salud").headers["cache-control"] == "no-store"
     assert "no-store" not in cliente.get("/").headers["cache-control"]  # la web estática sí cachea
+
+
+def test_la_documentacion_tampoco_se_publica_con_login(crear_cliente, monkeypatch):
+    monkeypatch.setenv("ML_REQUIERE_ACCESO", "1")
+    monkeypatch.setenv("ML_CONTRASENA", "clave-del-administrador-1")
+    con_login = crear_cliente()
+    assert all(con_login.get(r).status_code == 404 for r in ("/docs", "/redoc", "/openapi.json"))
+
+
+@pytest.mark.parametrize(
+    ("cabeceras", "estado"),
+    [
+        ({}, 200),  # CLI, scripts y pruebas: sin cabeceras de navegador
+        ({"Sec-Fetch-Site": "same-origin"}, 200),
+        ({"Sec-Fetch-Site": "none"}, 200),  # el usuario escribió la dirección
+        ({"Sec-Fetch-Site": "cross-site"}, 403),
+        ({"Sec-Fetch-Site": "same-site"}, 403),  # otro puerto u otro subdominio
+        ({"Origin": "http://testserver"}, 200),
+        ({"Origin": "https://otra.web"}, 403),
+    ],
+)
+def test_la_api_rechaza_peticiones_de_otro_sitio(crear_cliente, cabeceras, estado):
+    cliente = crear_cliente()
+    assert cliente.get("/api/materias", headers=cabeceras).status_code == estado
+
+
+def test_otro_sitio_no_puede_guardar_ni_lanzar_ingestas(crear_cliente):
+    cliente = crear_cliente()
+    ajena = {"Origin": "https://otra.web"}
+    r = cliente.post(
+        "/api/config", json={"carpeta_material": "x", "ruta_obsidian": "y"}, headers=ajena
+    )
+    assert r.status_code == 403
+    assert "otro sitio" in r.json()["detail"]
+    # El healthcheck y la web estática no se ven afectados
+    assert cliente.get("/api/salud", headers=ajena).status_code == 200
+    assert cliente.get("/", headers={"Sec-Fetch-Site": "cross-site"}).status_code == 200
+
+
+def test_un_cuerpo_json_enorme_da_413(crear_cliente):
+    cliente = crear_cliente()
+    enorme = {"carpeta_material": "x" * (MAX_CUERPO_JSON_BYTES + 10), "ruta_obsidian": "y"}
+    r = cliente.post("/api/config", json=enorme)
+    assert r.status_code == 413
+    assert "tamaño máximo" in r.json()["detail"]
+
+
+def test_una_subida_mayor_que_el_tope_da_413(crear_cliente, monkeypatch):
+    monkeypatch.setenv("ML_MAX_SUBIDA_MB", "1")
+    cliente = crear_cliente()
+    archivo = {"archivo": ("silabo.pdf", b"0" * (2 * 1024 * 1024), "application/pdf")}
+    r = cliente.post("/api/silabo/extraer", files=archivo, data={"materia": "Redes"})
+    assert r.status_code == 413
+    assert "1 MB" in r.json()["detail"]
+
+
+def test_el_tope_tambien_corta_un_cuerpo_sin_content_length():
+    async def app(scope, receive, send):  # lee todo el cuerpo, como haría un endpoint
+        while (await receive()).get("more_body"):
+            pass
+        await JSONResponse({"ok": True})(scope, receive, send)
+
+    def trozos():
+        for _ in range(4):
+            yield b"0" * 1024
+
+    cliente = TestClient(LimiteCuerpo(app, max_subida=2048))
+    cabeceras = {"Content-Type": "multipart/form-data; boundary=x"}
+    assert cliente.post("/x", content=trozos(), headers=cabeceras).status_code == 413
+    assert cliente.post("/x", content=b"0" * 100, headers=cabeceras).status_code == 200
+
+
+def test_max_subida_ignora_valores_invalidos(monkeypatch):
+    monkeypatch.setenv("ML_MAX_SUBIDA_MB", "muchos")
+    assert max_subida_bytes() == 25 * 1024 * 1024
+    monkeypatch.setenv("ML_MAX_SUBIDA_MB", "-3")
+    assert max_subida_bytes() == 25 * 1024 * 1024
+    monkeypatch.setenv("ML_MAX_SUBIDA_MB", "5")
+    assert max_subida_bytes() == 5 * 1024 * 1024
+
+
+def test_no_arranca_expuesto_a_la_red_sin_login(monkeypatch):
+    monkeypatch.delenv("ML_ACEPTO_SIN_LOGIN", raising=False)
+    comprobar_arranque("127.0.0.1", con_login=False)
+    comprobar_arranque("localhost", con_login=False)
+    comprobar_arranque("0.0.0.0", con_login=True)
+    with pytest.raises(SystemExit, match="sin login"):
+        comprobar_arranque("0.0.0.0", con_login=False)
+    monkeypatch.setenv("ML_ACEPTO_SIN_LOGIN", "1")
+    comprobar_arranque("0.0.0.0", con_login=False)
+
+
+def test_la_configuracion_avisa_si_falta_la_clave_de_la_ia(crear_cliente, monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    assert crear_cliente().get("/api/config").json()["ia_configurada"] is False
+    monkeypatch.setenv("GEMINI_API_KEY", "tu_api_key_aqui")  # el texto de la plantilla no cuenta
+    assert crear_cliente().get("/api/config").json()["ia_configurada"] is False
+    monkeypatch.setenv("GEMINI_API_KEY", "una-clave-real")
+    assert crear_cliente().get("/api/config").json()["ia_configurada"] is True

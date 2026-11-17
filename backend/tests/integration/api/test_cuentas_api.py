@@ -389,3 +389,16 @@ def test_si_ml_contrasena_es_corta_el_login_explica_que_falta_la_cuenta(entorno,
     assert r.status_code == 503
     assert "ML_CONTRASENA" in r.json()["detail"] and "10 caracteres" in r.json()["detail"]
     assert c.get("/api/salud").status_code == 200  # el servicio sigue vivo
+
+
+def test_cookie_secure_tras_un_proxy_https_aunque_no_sea_la_nube(entorno):
+    c = _crear_cliente()
+    try:
+        r = c.post(
+            "/api/auth/login",
+            json={"correo": ADMIN, "contrasena": CLAVE_ADMIN},
+            headers={"X-Forwarded-Proto": "https"},
+        )
+        assert "secure" in r.headers["set-cookie"].lower()
+    finally:
+        c.__exit__(None, None, None)

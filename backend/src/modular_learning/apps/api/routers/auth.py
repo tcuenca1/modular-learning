@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from modular_learning.apps.api.autenticacion import NOMBRE_COOKIE
 from modular_learning.apps.api.dependencies import get_container
 from modular_learning.apps.api.errores import error_cliente
-from modular_learning.apps.api.seguridad import en_nube
+from modular_learning.apps.api.seguridad import en_nube, es_https
 from modular_learning.bootstrap import Container
 from modular_learning.core.application.autenticacion import AutenticacionService
 from modular_learning.core.domain.usuarios import (
@@ -74,13 +74,14 @@ def _origen(request: Request) -> str:
     return request.client.host if request.client else ""
 
 
-def _poner_cookie(respuesta: Response, token: str, segundos: int) -> None:
+def _poner_cookie(request: Request, respuesta: Response, token: str, segundos: int) -> None:
     respuesta.set_cookie(
         NOMBRE_COOKIE,
         token,
         max_age=segundos,
         httponly=True,
-        secure=en_nube(),
+        # Solo por HTTPS en la nube o si la petición llegó cifrada (directa o tras un proxy)
+        secure=en_nube() or es_https(request.scope),
         samesite="lax",
         path="/",
     )
@@ -108,9 +109,9 @@ def iniciar_sesion(
         raise HTTPException(
             status_code=503,
             detail=(
-                "El servidor aún no tiene la cuenta de administrador. Revisa en Render que "
-                "ML_USUARIO y ML_CONTRASENA estén definidas y que la contraseña tenga al menos "
-                "10 caracteres; el servicio se reinicia solo al guardar."
+                "El servidor aún no tiene la cuenta de administrador. Revisa que ML_USUARIO y "
+                "ML_CONTRASENA estén definidas en el servidor y que la contraseña tenga al "
+                "menos 10 caracteres; después reinicia el servicio."
             ),
         )
     try:
@@ -121,7 +122,7 @@ def iniciar_sesion(
         raise HTTPException(
             status_code=429, detail=str(e), headers={"Retry-After": str(e.espera_segundos)}
         ) from e
-    _poner_cookie(respuesta, token, servicio.duracion)
+    _poner_cookie(request, respuesta, token, servicio.duracion)
     return {"usuario": usuario.publico()}
 
 
@@ -134,6 +135,7 @@ def cerrar_sesion(respuesta: Response) -> dict[str, bool]:
 @router.post("/contrasena")
 def cambiar_contrasena(
     body: CambioContrasena,
+    request: Request,
     respuesta: Response,
     usuario: Annotated[Usuario, Depends(_usuario)],
     servicio: Annotated[AutenticacionService, Depends(_servicio)],
@@ -144,7 +146,9 @@ def cambiar_contrasena(
         raise HTTPException(status_code=401, detail=str(e)) from e
     except UsuarioInvalido as e:
         raise error_cliente(e, 422) from e
-    _poner_cookie(respuesta, token, servicio.duracion)  # la sesión anterior queda invalidada
+    _poner_cookie(
+        request, respuesta, token, servicio.duracion
+    )  # la sesión anterior queda invalidada
     return {"ok": True}
 
 

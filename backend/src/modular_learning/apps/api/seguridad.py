@@ -3,15 +3,20 @@
 Variables de entorno (ver docs/DESPLIEGUE.md):
 - `ML_HOSTS_PERMITIDOS`: hosts aceptados, separados por comas (`*` desactiva la comprobación).
   Por defecto `localhost,127.0.0.1`; en Render se añade `RENDER_EXTERNAL_HOSTNAME`.
-- `ML_EN_NUBE=1`: añade HSTS y desactiva `/docs`, `/redoc` y `/openapi.json`.
+- `ML_EN_NUBE=1`: añade HSTS; `/docs`, `/redoc` y `/openapi.json` se desactivan en la nube
+  y siempre que haya login.
+- `ML_MAX_SUBIDA_MB`: tamaño máximo de un archivo subido (por defecto 25 MB).
+- `ML_ACEPTO_SIN_LOGIN=1`: permite escuchar fuera de este equipo sin login (no recomendado).
 """
 
 from __future__ import annotations
 
 import os
+from urllib.parse import urlsplit
 
 from starlette.datastructures import MutableHeaders
 from starlette.middleware.trustedhost import TrustedHostMiddleware
+from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 RUTAS_LIBRES = ("/api/salud",)
@@ -41,6 +46,11 @@ CABECERAS_SEGURIDAD = {
 }
 CACHE_ASSETS = "public, max-age=31536000, immutable"
 
+MAX_SUBIDA_MB_POR_DEFECTO = 25
+# Tope de un cuerpo que no es una subida de archivo (JSON de la API)
+MAX_CUERPO_JSON_BYTES = 2 * 1024 * 1024
+HOSTS_LOCALES = ("127.0.0.1", "localhost", "::1")
+
 
 def en_nube() -> bool:
     return os.getenv("ML_EN_NUBE") == "1"
@@ -54,6 +64,145 @@ def hosts_permitidos() -> list[str]:
     if render and render not in hosts:
         hosts.append(render)
     return hosts
+
+
+def max_subida_bytes() -> int:
+    """Tamaño máximo de una subida según `ML_MAX_SUBIDA_MB` (valores inválidos: el de por defecto)."""
+    try:
+        megas = float(os.getenv("ML_MAX_SUBIDA_MB", "") or MAX_SUBIDA_MB_POR_DEFECTO)
+    except ValueError:
+        megas = MAX_SUBIDA_MB_POR_DEFECTO
+    if megas <= 0:
+        megas = MAX_SUBIDA_MB_POR_DEFECTO
+    return int(megas * 1024 * 1024)
+
+
+def es_host_local(host: str) -> bool:
+    return host.strip().lower() in HOSTS_LOCALES
+
+
+def comprobar_arranque(host: str, con_login: bool) -> None:
+    """
+    Impide escuchar fuera de este equipo sin login: cualquiera en la red podría leer las carpetas
+    configuradas y gastar la cuota de la IA. Se puede forzar con `ML_ACEPTO_SIN_LOGIN=1`.
+    """
+    if con_login or es_host_local(host) or os.getenv("ML_ACEPTO_SIN_LOGIN") == "1":
+        return
+    raise SystemExit(
+        f"No se inicia el servidor: escucharía en {host} (accesible desde la red) sin login.\n"
+        "Activa las cuentas con ML_REQUIERE_ACCESO=1, ML_USUARIO y ML_CONTRASENA, o usa "
+        "WEB_HOST=127.0.0.1.\nSi de verdad quieres exponerlo sin login, define "
+        "ML_ACEPTO_SIN_LOGIN=1."
+    )
+
+
+def _cabeceras(scope: Scope) -> dict[str, str]:
+    return {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope["headers"]}
+
+
+def es_https(scope: Scope) -> bool:
+    """True si la petición llegó por HTTPS, directamente o a través de un proxy inverso."""
+    if scope.get("scheme") == "https":
+        return True
+    reenviado = _cabeceras(scope).get("x-forwarded-proto", "")
+    return reenviado.split(",")[0].strip().lower() == "https"
+
+
+class _CuerpoDemasiadoGrande(Exception):
+    pass
+
+
+class LimiteCuerpo:
+    """Responde 413 a los cuerpos que superan el tope (subidas: `ML_MAX_SUBIDA_MB`; resto: 2 MB)."""
+
+    def __init__(self, app: ASGIApp, max_subida: int | None = None):
+        self.app = app
+        self.max_subida = max_subida
+
+    def _limite(self, cabeceras: dict[str, str]) -> int:
+        if cabeceras.get("content-type", "").lower().startswith("multipart/"):
+            return self.max_subida if self.max_subida is not None else max_subida_bytes()
+        return MAX_CUERPO_JSON_BYTES
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http" or scope["method"] in ("GET", "HEAD", "OPTIONS"):
+            await self.app(scope, receive, send)
+            return
+        cabeceras = _cabeceras(scope)
+        limite = self._limite(cabeceras)
+
+        async def rechazar() -> None:
+            megas = max(1, round(limite / (1024 * 1024)))
+            respuesta = JSONResponse(
+                {"detail": f"El envío supera el tamaño máximo permitido ({megas} MB)."},
+                status_code=413,
+            )
+            await respuesta(scope, receive, send)
+
+        declarado = cabeceras.get("content-length", "")
+        if declarado.isdigit() and int(declarado) > limite:
+            await rechazar()
+            return
+
+        recibido = 0
+        iniciada = False
+
+        async def recibir() -> Message:
+            nonlocal recibido
+            mensaje = await receive()
+            if mensaje["type"] == "http.request":
+                recibido += len(mensaje.get("body", b""))
+                if recibido > limite:
+                    raise _CuerpoDemasiadoGrande
+            return mensaje
+
+        async def enviar(mensaje: Message) -> None:
+            nonlocal iniciada
+            if mensaje["type"] == "http.response.start":
+                iniciada = True
+            await send(mensaje)
+
+        try:
+            await self.app(scope, recibir, enviar)
+        except _CuerpoDemasiadoGrande:
+            if not iniciada:
+                await rechazar()
+
+
+class MismoOrigen:
+    """
+    Rechaza las peticiones a `/api/` que vienen de otra web (CSRF): una página ajena no puede
+    lanzar ingestas ni gastar cuota de IA usando el navegador del estudiante. Las peticiones sin
+    cabeceras de navegador (CLI, scripts, pruebas) pasan.
+    """
+
+    def __init__(self, app: ASGIApp):
+        self.app = app
+
+    @staticmethod
+    def _ajena(cabeceras: dict[str, str]) -> bool:
+        sitio = cabeceras.get("sec-fetch-site", "").strip().lower()
+        if sitio:
+            return sitio not in ("same-origin", "none")
+        origen = cabeceras.get("origin", "").strip()
+        if not origen:
+            return False
+        return urlsplit(origen).netloc.lower() != cabeceras.get("host", "").strip().lower()
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        ruta = scope.get("path", "")
+        if (
+            scope["type"] == "http"
+            and ruta.startswith("/api/")
+            and ruta not in RUTAS_LIBRES
+            and self._ajena(_cabeceras(scope))
+        ):
+            respuesta = JSONResponse(
+                {"detail": "Petición rechazada: proviene de otro sitio web."}, status_code=403
+            )
+            await respuesta(scope, receive, send)
+            return
+        await self.app(scope, receive, send)
 
 
 class HostsConfiables(TrustedHostMiddleware):
@@ -106,6 +255,12 @@ __all__ = [
     "POLITICA_CSP",
     "CabecerasSeguridad",
     "HostsConfiables",
+    "LimiteCuerpo",
+    "MismoOrigen",
+    "comprobar_arranque",
     "en_nube",
+    "es_host_local",
+    "es_https",
     "hosts_permitidos",
+    "max_subida_bytes",
 ]

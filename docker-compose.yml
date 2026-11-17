@@ -1,13 +1,17 @@
+# Entorno local con PostgreSQL. Antes de `docker compose up --build` define en el archivo `.env`:
+#   POSTGRES_PASSWORD, ML_USUARIO y ML_CONTRASENA (y GEMINI_API_KEY para usar la IA).
+# Los puertos solo se publican en este equipo (127.0.0.1). Para exponerlo a Internet pon delante
+# un proxy con HTTPS y añade tu dominio a ML_HOSTS_PERMITIDOS; no publiques el puerto de la base.
 services:
   db:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en el archivo .env}
       POSTGRES_DB: modular_learning
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
     healthcheck:
@@ -20,17 +24,23 @@ services:
     build: .
     restart: unless-stopped
     ports:
-      - "8000:8000"
-    environment:
-      DATABASE_URL: postgresql://postgres:postgres@db:5432/modular_learning
-      ML_DATA_DIR: /app/data
-      ML_REQUIERE_ACCESO: "0"
-      RUTA_OBSIDIAN: /app/boveda
+      - "127.0.0.1:8000:8000"
     env_file:
-      - .env
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@db:5432/modular_learning
+      ML_DATA_DIR: /app/data
+      RUTA_OBSIDIAN: /app/boveda
+      # Login siempre activo: sin estas variables el contenedor no arranca
+      ML_REQUIERE_ACCESO: "1"
+      ML_USUARIO: ${ML_USUARIO:?Define ML_USUARIO en el archivo .env}
+      ML_CONTRASENA: ${ML_CONTRASENA:?Define ML_CONTRASENA (minimo 10 caracteres) en el archivo .env}
+      # Carga los datos de ejemplo en la cuenta del administrador la primera vez
+      ML_SEMBRAR_EJEMPLOS: "1"
     volumes:
-      - ./data_ejemplo:/app/data
-      - ./boveda_ejemplo:/app/boveda
+      - app_data:/app/data
+      - app_boveda:/app/boveda
       - ./scripts:/app/scripts:ro
       - ./deploy:/app/deploy:ro
     depends_on:
@@ -39,3 +49,5 @@ services:
 
 volumes:
   db_data:
+  app_data:
+  app_boveda:

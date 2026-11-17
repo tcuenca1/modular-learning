@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+
 import pytest
 
 from modular_learning.core.application.autenticacion import AutenticacionService
@@ -196,6 +198,25 @@ def test_asegurar_admin_crea_y_sincroniza_con_el_entorno(servicio):
     servicio.asegurar_admin("estudiante", "Administrador", "clave-nueva-del-entorno")
     assert servicio.usuario_de_token(token) is None
     servicio.iniciar_sesion("estudiante", "clave-nueva-del-entorno")
+
+
+def test_la_marca_de_la_contrasena_del_entorno_va_firmada(servicio):
+    admin = servicio.asegurar_admin("estudiante", "Admin", "clave-del-entorno-1")
+    sin_secreto = hashlib.sha256(b"clave-del-entorno-1").hexdigest()
+    assert admin.huella_entorno.startswith("v2:")
+    assert sin_secreto[:16] not in admin.huella_entorno
+
+
+def test_la_marca_antigua_se_migra_sin_pisar_la_contrasena_cambiada_en_la_web(servicio):
+    admin = servicio.asegurar_admin("estudiante", "Admin", "clave-del-entorno-1")
+    servicio.cambiar_contrasena(admin.id, "clave-del-entorno-1", "clave-elegida-en-la-web")
+    # Cuenta creada por una versión anterior: marca SHA-256 sin secreto
+    admin.huella_entorno = hashlib.sha256(b"clave-del-entorno-1").hexdigest()[:16]
+    servicio.repo.guardar(admin)
+
+    migrado = servicio.asegurar_admin("estudiante", "Admin", "clave-del-entorno-1")
+    assert migrado.huella_entorno.startswith("v2:")
+    servicio.iniciar_sesion("estudiante", "clave-elegida-en-la-web")
 
 
 def test_asegurar_admin_reactiva_la_cuenta(servicio):
