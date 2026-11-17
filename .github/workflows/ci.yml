@@ -14,8 +14,13 @@ permissions:
 
 jobs:
   python:
-    name: Python (Linter, Arquitectura y Tests)
+    name: Python ${{ matrix.python }} (Linter, Arquitectura y Tests)
     runs-on: ubuntu-latest
+    # La mínima soportada, la habitual y la de la imagen de producción más nueva
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.12", "3.15"]
     # Postgres para los tests del almacén en la nube (test_almacen.py)
     services:
       postgres:
@@ -35,7 +40,7 @@ jobs:
       - name: Configurar Python
         uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python }}
           cache: "pip"
           cache-dependency-path: backend/pyproject.toml
 
