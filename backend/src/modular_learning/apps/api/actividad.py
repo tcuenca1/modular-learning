@@ -108,9 +108,12 @@ class RegistroUso:
             if usuario is not None and nombre:
                 # Escribir en el almacén bloquea: se hace fuera del bucle de eventos
                 await to_thread.run_sync(self.registro.accion, usuario.id, nombre)
-        elif metodo == "GET" and ruta in PAGINAS_VISITA:
-            if not await to_thread.run_sync(self._con_sesion, scope):
-                await to_thread.run_sync(self.registro.visita)
+        elif (
+            metodo == "GET"
+            and ruta in PAGINAS_VISITA
+            and not await to_thread.run_sync(self._con_sesion, scope)
+        ):
+            await to_thread.run_sync(self.registro.visita)
 
     def _con_sesion(self, scope: Scope) -> bool:
         if self.servicio is None:
