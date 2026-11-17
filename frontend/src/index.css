@@ -1,0 +1,532 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Identidad visual "Cuaderno":
+ * - Neutros cálidos de papel y grafito en lugar del slate azulado por defecto.
+ * - Un único acento: verde pizarra. El amarillo marcador se reserva para resaltar lo de hoy.
+ * - Fraunces (títulos), IBM Plex Sans (texto) e IBM Plex Mono (datos y cifras).
+ *
+ * Las escalas slate/indigo se redefinen para que todas las vistas existentes adopten
+ * la identidad sin reescribir sus clases; blue/sky/violet/purple/zinc se pliegan a ellas.
+ */
+@theme {
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Code", monospace;
+
+  --color-white: #fdfcf8;
+
+  --color-slate-50: #f5f2ea;
+  --color-slate-100: #ece7db;
+  --color-slate-200: #ddd6c6;
+  --color-slate-300: #c4bba7;
+  /* 400 y 500 se usan como texto secundario: su valor cambia con el tema (ver @layer base)
+     para llegar a 4,5:1 sobre el papel claro y sobre el grafito oscuro. */
+  --color-slate-400: var(--ml-slate-400);
+  --color-slate-500: var(--ml-slate-500);
+  --color-slate-600: #5a5347;
+  --color-slate-700: #433e35;
+  --color-slate-800: #2d2a25;
+  --color-slate-900: #1f1d1a;
+  --color-slate-950: #151412;
+
+  --color-indigo-50: #eef4ef;
+  --color-indigo-100: #d5e5da;
+  --color-indigo-200: #adcbb6;
+  --color-indigo-300: #7fae8e;
+  --color-indigo-400: #63a37c;
+  --color-indigo-500: #2f7550;
+  --color-indigo-600: #245f41;
+  --color-indigo-700: #1d4c35;
+  --color-indigo-800: #173c2a;
+  --color-indigo-900: #112d20;
+  --color-indigo-950: #0a1c14;
+
+  --color-zinc-50: var(--color-slate-50);
+  --color-zinc-100: var(--color-slate-100);
+  --color-zinc-200: var(--color-slate-200);
+  --color-zinc-300: var(--color-slate-300);
+  --color-zinc-400: var(--color-slate-400);
+  --color-zinc-500: var(--color-slate-500);
+  --color-zinc-600: var(--color-slate-600);
+  --color-zinc-700: var(--color-slate-700);
+  --color-zinc-800: var(--color-slate-800);
+  --color-zinc-900: var(--color-slate-900);
+  --color-zinc-950: var(--color-slate-950);
+
+  --color-blue-50: var(--color-indigo-50);
+  --color-blue-100: var(--color-indigo-100);
+  --color-blue-200: var(--color-indigo-200);
+  --color-blue-300: var(--color-indigo-300);
+  --color-blue-400: var(--color-indigo-400);
+  --color-blue-500: var(--color-indigo-500);
+  --color-blue-600: var(--color-indigo-600);
+  --color-blue-700: var(--color-indigo-700);
+  --color-blue-800: var(--color-indigo-800);
+  --color-blue-900: var(--color-indigo-900);
+  --color-blue-950: var(--color-indigo-950);
+  --color-sky-50: var(--color-indigo-50);
+  --color-sky-100: var(--color-indigo-100);
+  --color-sky-200: var(--color-indigo-200);
+  --color-sky-300: var(--color-indigo-300);
+  --color-sky-400: var(--color-indigo-400);
+  --color-sky-500: var(--color-indigo-500);
+  --color-sky-600: var(--color-indigo-600);
+  --color-sky-700: var(--color-indigo-700);
+  --color-sky-800: var(--color-indigo-800);
+  --color-sky-900: var(--color-indigo-900);
+  --color-sky-950: var(--color-indigo-950);
+  --color-violet-50: var(--color-indigo-50);
+  --color-violet-100: var(--color-indigo-100);
+  --color-violet-200: var(--color-indigo-200);
+  --color-violet-300: var(--color-indigo-300);
+  --color-violet-400: var(--color-indigo-400);
+  --color-violet-500: var(--color-indigo-500);
+  --color-violet-600: var(--color-indigo-600);
+  --color-violet-700: var(--color-indigo-700);
+  --color-violet-800: var(--color-indigo-800);
+  --color-violet-900: var(--color-indigo-900);
+  --color-violet-950: var(--color-indigo-950);
+  --color-purple-50: var(--color-indigo-50);
+  --color-purple-100: var(--color-indigo-100);
+  --color-purple-200: var(--color-indigo-200);
+  --color-purple-300: var(--color-indigo-300);
+  --color-purple-400: var(--color-indigo-400);
+  --color-purple-500: var(--color-indigo-500);
+  --color-purple-600: var(--color-indigo-600);
+  --color-purple-700: var(--color-indigo-700);
+  --color-purple-800: var(--color-indigo-800);
+  --color-purple-900: var(--color-indigo-900);
+  --color-purple-950: var(--color-indigo-950);
+
+  /* Rojo de texto/avisos: más oscuro en claro y más claro en oscuro (ver @layer base) */
+  --color-rose-600: var(--ml-rose-600);
+
+  /* Marcador fluorescente: solo para lo que toca hoy */
+  --color-marcador: #f2d54a;
+
+  /* Superficies planas: sin sombras difusas de plantilla */
+  --shadow-xs: none;
+  --shadow-sm: none;
+  --shadow: none;
+  --shadow-md: 0 1px 0 rgb(31 29 26 / 0.06);
+  --shadow-lg: 0 8px 24px -12px rgb(31 29 26 / 0.25);
+  --radius-xl: 0.625rem;
+  --radius-2xl: 0.75rem;
+}
+
+@layer base {
+  :root {
+    --ml-slate-400: #6f6757;
+    --ml-slate-500: #645c4e;
+    --ml-rose-600: #c70036;
+  }
+
+  html.dark {
+    --ml-slate-400: #aba291;
+    --ml-slate-500: #9c9381;
+    --ml-rose-600: #ff6384;
+  }
+
+  html {
+    color-scheme: light dark;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-slate-50);
+    color: var(--color-slate-900);
+    min-height: 100vh;
+    font-feature-settings: "ss01";
+  }
+
+  html.dark body {
+    background-color: var(--color-slate-950);
+    color: var(--color-slate-100);
+  }
+
+  /* Rutas largas (p. ej. Obsidian/<Asignatura>/…) no desbordan la tarjeta */
+  code {
+    overflow-wrap: anywhere;
+  }
+
+  h1,
+  h2 {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+
+  ::selection {
+    background-color: var(--color-marcador);
+    color: var(--color-slate-950);
+  }
+}
+
+@layer components {
+  /* Subrayado de marcador para resaltar el tema del día */
+  .marcador {
+    background-image: linear-gradient(
+      to top,
+      color-mix(in oklab, var(--color-marcador) 70%, transparent) 0 0.42em,
+      transparent 0.42em
+    );
+    padding-inline: 0.08em;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  html.dark .marcador {
+    background-image: linear-gradient(
+      to top,
+      color-mix(in oklab, var(--color-marcador) 35%, transparent) 0 0.42em,
+      transparent 0.42em
+    );
+  }
+
+  /*
+   * Lectura de Markdown (explicaciones del tutor, guías de repaso).
+   * Sustituye a @tailwindcss/typography, que no está instalado.
+   */
+  .prose {
+    color: var(--color-slate-800);
+    font-size: 0.95rem;
+    line-height: 1.7;
+  }
+  .prose > * + * {
+    margin-top: 0.9em;
+  }
+  .prose h1,
+  .prose h2,
+  .prose h3,
+  .prose h4 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    color: var(--color-slate-950);
+    line-height: 1.25;
+    margin-top: 1.6em;
+  }
+  .prose h1 {
+    font-size: 1.6em;
+  }
+  .prose h2 {
+    font-size: 1.35em;
+  }
+  .prose h3 {
+    font-size: 1.15em;
+  }
+  .prose h4 {
+    font-size: 1em;
+  }
+  .prose > :first-child {
+    margin-top: 0;
+  }
+  .prose ul,
+  .prose ol {
+    padding-left: 1.4em;
+  }
+  .prose ul {
+    list-style: disc;
+  }
+  .prose ol {
+    list-style: decimal;
+  }
+  .prose li + li {
+    margin-top: 0.3em;
+  }
+  .prose li::marker {
+    color: var(--color-slate-400);
+  }
+  .prose strong {
+    font-weight: 600;
+    color: var(--color-slate-950);
+  }
+  .prose a {
+    color: var(--color-indigo-700);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .prose blockquote {
+    border-left: 3px solid var(--color-marcador);
+    padding-left: 1em;
+    color: var(--color-slate-600);
+    font-style: italic;
+  }
+  .prose :not(pre) > code {
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+    background: var(--color-slate-100);
+    border: 1px solid var(--color-slate-200);
+    border-radius: 4px;
+    padding: 0.1em 0.35em;
+  }
+  .prose hr {
+    border-color: var(--color-slate-200);
+    margin-block: 1.8em;
+  }
+  .prose table {
+    width: 100%;
+    font-size: 0.9em;
+    border-collapse: collapse;
+  }
+  .prose th,
+  .prose td {
+    border-bottom: 1px solid var(--color-slate-200);
+    padding: 0.45em 0.6em;
+    text-align: left;
+  }
+  .prose th {
+    font-weight: 600;
+  }
+
+  html.dark .prose {
+    color: var(--color-slate-200);
+  }
+  html.dark .prose h1,
+  html.dark .prose h2,
+  html.dark .prose h3,
+  html.dark .prose h4,
+  html.dark .prose strong {
+    color: var(--color-slate-50);
+  }
+  html.dark .prose a {
+    color: var(--color-indigo-300);
+  }
+  html.dark .prose blockquote {
+    color: var(--color-slate-400);
+  }
+  html.dark .prose :not(pre) > code {
+    background: var(--color-slate-800);
+    border-color: var(--color-slate-700);
+  }
+  html.dark .prose hr,
+  html.dark .prose th,
+  html.dark .prose td {
+    border-color: var(--color-slate-800);
+  }
+
+  .cifra {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+}
+
+/*
+ * Guía offline para imprimir o guardar como PDF (GuiaImprimirView): papel claro siempre,
+ * aunque el sistema esté en modo oscuro, en A5 para leerla cómodamente en el móvil.
+ */
+@layer components {
+  .hoja-fondo {
+    color-scheme: light;
+    background-color: var(--color-slate-200);
+  }
+  .hoja {
+    color: var(--color-slate-900);
+  }
+  .pagina {
+    background-color: white;
+    padding: 12mm 11mm;
+    border-radius: 2px;
+    box-shadow: var(--shadow-lg);
+  }
+  .pagina + .pagina {
+    margin-top: 1.5rem;
+  }
+
+  /* Los estilos de lectura en oscuro no aplican sobre el papel */
+  .hoja .prose,
+  html.dark .hoja .prose {
+    color: var(--color-slate-800);
+  }
+  .hoja .prose h1,
+  .hoja .prose h2,
+  .hoja .prose h3,
+  .hoja .prose h4,
+  .hoja .prose strong,
+  html.dark .hoja .prose h1,
+  html.dark .hoja .prose h2,
+  html.dark .hoja .prose h3,
+  html.dark .hoja .prose h4,
+  html.dark .hoja .prose strong {
+    color: var(--color-slate-950);
+  }
+  .hoja .prose a,
+  html.dark .hoja .prose a {
+    color: var(--color-indigo-700);
+  }
+  .hoja .prose blockquote,
+  html.dark .hoja .prose blockquote {
+    color: var(--color-slate-600);
+  }
+  .hoja .prose :not(pre) > code,
+  html.dark .hoja .prose :not(pre) > code {
+    background: var(--color-slate-100);
+    border-color: var(--color-slate-200);
+  }
+  .hoja .prose hr,
+  .hoja .prose th,
+  .hoja .prose td,
+  html.dark .hoja .prose hr,
+  html.dark .hoja .prose th,
+  html.dark .hoja .prose td {
+    border-color: var(--color-slate-200);
+  }
+}
+
+@media print {
+  @page {
+    size: A5;
+    margin: 13mm 11mm 15mm;
+  }
+  html,
+  body,
+  .hoja-fondo {
+    background: white !important;
+  }
+  .no-imprimir {
+    display: none !important;
+  }
+  .hoja {
+    max-width: none;
+    padding: 0;
+  }
+  .pagina {
+    padding: 0;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  .pagina + .pagina {
+    margin-top: 0;
+  }
+  .salto {
+    break-before: page;
+  }
+  .hoja .prose h2,
+  .hoja .prose h3 {
+    break-after: avoid;
+  }
+  .hoja pre,
+  .hoja table,
+  .hoja .katex-display {
+    break-inside: avoid;
+  }
+  /* Los diálogos de impresión suelen traer «gráficos de fondo» desactivado: sin esto se pierden
+     los fondos y el código (texto claro sobre fondo oscuro) quedaba casi invisible. */
+  .hoja,
+  .hoja * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .hoja pre {
+    background: var(--color-slate-100);
+    border-color: var(--color-slate-300);
+    white-space: pre-wrap;
+    overflow: visible;
+    overflow-wrap: anywhere;
+  }
+  .hoja pre,
+  .hoja pre code,
+  .hoja pre code span {
+    color: var(--color-slate-900) !important;
+  }
+  .prose {
+    font-size: 10pt;
+  }
+}
+
+/* Foco visible en todos los select (fuera de @layer: gana a `focus:outline-none` de las utilidades) */
+select:focus-visible {
+  outline: 2px solid var(--color-indigo-500);
+  outline-offset: 2px;
+}
+
+/*
+ * Objetivos táctiles: en pantallas táctiles todo control mide al menos 44 × 44 px (WCAG 2.5.5).
+ * Los botones, pestañas, selects y campos lo reciben solos; los enlaces de acción llevan `.toque`
+ * y deben ser flex o inline-flex para que respeten la altura. Sin @layer: gana a las utilidades.
+ */
+@media (pointer: coarse) {
+  button:not([data-close-button]),
+  [role="tab"],
+  select,
+  summary,
+  input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"], [type="range"]) {
+    min-height: 44px;
+  }
+
+  button:not([data-close-button]),
+  [role="tab"] {
+    min-width: 44px;
+  }
+
+  .toque {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/*
+ * Movimiento (solo transform y opacity, 120 a 200 ms: barato incluso en un móvil modesto).
+ * Todo va dentro de prefers-reduced-motion: no-preference; quien pide menos movimiento no ve
+ * nada de esto (lo comprueba src/lib/movimiento.test.ts). Es igual en PC y en móvil: el efecto
+ * de "hundir" al pulsar sirve con el dedo y con el clic; el resaltado al pasar el cursor ya solo
+ * existe donde hay cursor (Tailwind aplica hover únicamente con (hover: hover)).
+ */
+@media (prefers-reduced-motion: no-preference) {
+  button:not(:disabled),
+  [role="tab"] {
+    transition-property: color, background-color, border-color, opacity, transform;
+    transition-duration: 120ms;
+    transition-timing-function: ease-out;
+  }
+
+  button:not(:disabled):active,
+  [role="tab"]:active {
+    transform: scale(0.97);
+  }
+
+  @keyframes entrada-vista {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes cajon-entra {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: none;
+    }
+  }
+
+  @keyframes velo-entra {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  .animar-entrada {
+    animation: entrada-vista 180ms ease-out both;
+  }
+
+  .animar-cajon {
+    animation: cajon-entra 200ms ease-out both;
+  }
+
+  .animar-velo {
+    animation: velo-entra 200ms ease-out both;
+  }
+}

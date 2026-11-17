@@ -1,0 +1,34 @@
+# Entorno y Secretos
+.env
+.clinerules
+__pycache__/
+*.pyc
+*.pyo
+.pyd
+.pytest_cache/
+.ruff_cache/
+build/
+venv/
+obsidian_vault/
+*.log
+.DS_Store
+session-*.md
+*.egg-info/
+.agent_logs/
+.aider*
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Build del frontend: lo genera `npm run build`, el CI o Docker; nunca se versiona
+backend/src/modular_learning/apps/api/static/
+
+# Datos locales y excepciones para ejemplos anonimizados
+data/*
+!data/examples/
+!data/examples/**
+
+# Entorno Docker Compose de pruebas
+data_ejemplo/
+boveda_ejemplo/
