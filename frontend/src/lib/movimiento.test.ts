@@ -2,7 +2,11 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-const css = readFileSync(path.resolve(import.meta.dirname, '../index.css'), 'utf-8')
+// Se normalizan los saltos de línea: en Windows git puede dejar el archivo con CRLF
+const css = readFileSync(path.resolve(import.meta.dirname, '../index.css'), 'utf-8').replace(
+  /\r\n/g,
+  '\n',
+)
 
 /** Texto del bloque que empieza en `inicio` (hasta su llave de cierre) y el CSS sin ese bloque. */
 function separarBloque(texto: string, inicio: string): { bloque: string; resto: string } {

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+
 import pytest
 
 from modular_learning.core.application.plugins import PluginsService
@@ -131,14 +133,17 @@ def test_actualizar_usa_la_carpeta_configurada(servicio, plugins):
 
 
 def test_actualizar_usa_la_carpeta_convencional(servicio, plugins, lector):
-    lector.carpetas.add("/material/Carpeta alfa")
+    # El servicio une con el separador del sistema (en Windows, la barra invertida)
+    alfa = os.path.join(BASE, "Carpeta alfa")
+    lector.carpetas.add(alfa)
     res = servicio.actualizar_plugin("alfa")
-    assert res.startswith("### [Alfa] Carpeta de Materia: `/material/Carpeta alfa`")
-    assert plugins["alfa"].carpetas_analizadas == ["/material/Carpeta alfa"]
+    assert res.startswith(f"### [Alfa] Carpeta de Materia: `{alfa}`")
+    assert plugins["alfa"].carpetas_analizadas == [alfa]
 
-    lector.carpetas.add("/material/Carpeta gama")
+    gama = os.path.join(BASE, "Carpeta gama")
+    lector.carpetas.add(gama)
     assert servicio.actualizar_plugin("gama").startswith(
-        "### [Gama] Proyecto Convencional: `/material/Carpeta gama`"
+        f"### [Gama] Proyecto Convencional: `{gama}`"
     )
 
 

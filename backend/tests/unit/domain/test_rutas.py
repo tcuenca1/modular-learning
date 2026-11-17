@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+
 import pytest
 
 from modular_learning.core.domain.rutas import esta_dentro, unir_dentro
@@ -38,5 +40,6 @@ def test_unir_dentro_rechaza_escapes(materia):
 
 
 def test_unir_dentro_acepta_subcarpetas():
-    assert unir_dentro("/uni", "Redes") == "/uni/Redes"
-    assert unir_dentro("/uni", "Redes", "Labs") == "/uni/Redes/Labs"
+    # El separador es el del sistema (en Windows, la barra invertida)
+    assert unir_dentro("/uni", "Redes") == os.path.normpath("/uni/Redes")
+    assert unir_dentro("/uni", "Redes", "Labs") == os.path.normpath("/uni/Redes/Labs")

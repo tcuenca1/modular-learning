@@ -34,8 +34,10 @@ def _servicio(materias: list[str] | None = None) -> MateriasService:
         "Redes..II",
         "Redes\x00",
         "Redes\x07II",
-        "x" * (LONGITUD_MAXIMA_NOMBRE + 1),
-        "x" * 20_000_000,
+        # Con id propio: el id por defecto (el valor entero) no cabe en una variable de
+        # entorno de Windows y pytest falla al anotar la prueba en curso
+        pytest.param("x" * (LONGITUD_MAXIMA_NOMBRE + 1), id="un_caracter_de_mas"),
+        pytest.param("x" * 20_000_000, id="veinte_millones"),
         "- - -",
     ],
 )
