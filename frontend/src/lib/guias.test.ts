@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { extensionPara, MAXIMO_CLASES_GUIA, NOMBRE_EXTENSION } from './guias'
+import { enlaceGuardarPdf, extensionPara, MAXIMO_CLASES_GUIA, NOMBRE_EXTENSION } from './guias'
 
 describe('extensionPara', () => {
   it('aplica reglas según número de clases cuando no hay tiempo límite', () => {
@@ -33,5 +33,12 @@ describe('constantes de guías', () => {
     expect(NOMBRE_EXTENSION.completa).toBe('completa')
     expect(NOMBRE_EXTENSION.estandar).toBe('estándar')
     expect(NOMBRE_EXTENSION.sintesis).toBe('síntesis')
+  })
+})
+
+describe('enlaceGuardarPdf', () => {
+  it('lleva a la vista de impresión con el parámetro que abre el diálogo', () => {
+    expect(enlaceGuardarPdf('a1b2')).toBe('/guia/a1b2/imprimir?guardar=1')
+    expect(enlaceGuardarPdf('a/b')).toBe('/guia/a%2Fb/imprimir?guardar=1')
   })
 })

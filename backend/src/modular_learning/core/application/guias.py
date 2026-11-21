@@ -7,7 +7,7 @@ from datetime import datetime
 from typing import Any
 
 from modular_learning.core.application.repaso import RepasoService
-from modular_learning.core.domain.errores import NoEncontrado
+from modular_learning.core.domain.errores import Conflicto, DatoInvalido, NoEncontrado
 from modular_learning.core.domain.guia_offline import (
     CON_DUDAS,
     ENTENDIDA,
@@ -65,13 +65,13 @@ class GuiaOfflineService:
         sin generar aún. Si se indica `tiempo_minutos`, la extensión se adapta a ese presupuesto.
         """
         if not temas:
-            raise ValueError("Elige al menos una clase para la guía.")
+            raise DatoInvalido("Elige al menos una clase para la guía.")
         if len(temas) > MAXIMO_CLASES:
-            raise ValueError(f"Una guía admite como máximo {MAXIMO_CLASES} clases.")
+            raise DatoInvalido(f"Una guía admite como máximo {MAXIMO_CLASES} clases.")
 
         cronograma = self.cronograma_repo.obtener_cronograma(materia)
         if not cronograma:
-            raise ValueError(f"La asignatura {materia} no tiene cronograma.")
+            raise NoEncontrado(f"La asignatura {materia} no tiene cronograma.")
 
         ids_en_cronograma = {str(c.get("id") or "").strip() for c in cronograma if c.get("id")}
         temas_en_cronograma = {
@@ -86,7 +86,9 @@ class GuiaOfflineService:
                 faltan.append(t_str)
 
         if faltan:
-            raise ValueError(f"Estas clases no están en el cronograma: {', '.join(sorted(faltan))}")
+            raise DatoInvalido(
+                f"Estas clases no están en el cronograma: {', '.join(sorted(faltan))}"
+            )
 
         buscados_ids = {str(t).strip() for t in temas}
         buscados_temas = {str(t).strip().lower() for t in temas}
@@ -121,7 +123,7 @@ class GuiaOfflineService:
         """Genera (o regenera) el contenido de una clase de la guía con el LLM."""
         guia = self.obtener(guia_id)
         if not 0 <= indice < len(guia.clases):
-            raise ValueError(f"La guía no tiene la clase {indice}.")
+            raise NoEncontrado(f"La guía no tiene la clase {indice}.")
         clase = guia.clases[indice]
         detalle = self.cronograma_repo.obtener_detalle_clase(
             guia.materia, tema=clase.tema, clase_id=clase.clase_id
@@ -164,18 +166,18 @@ class GuiaOfflineService:
         """
         guia = self.obtener(guia_id)
         if guia.revisada:
-            raise ValueError("Esta guía ya se confirmó.")
+            raise Conflicto("Esta guía ya se confirmó.")
         if not guia.completa:
-            raise ValueError("La guía todavía no está generada por completo.")
+            raise Conflicto("La guía todavía no está generada por completo.")
         if set(resultados) != set(range(len(guia.clases))):
-            raise ValueError("Indica cómo te fue con cada clase de la guía.")
+            raise DatoInvalido("Indica cómo te fue con cada clase de la guía.")
 
         completadas: list[str] = []
         pendientes: list[str] = []
         dudas: list[dict[str, str]] = []
         for indice, (resultado, texto_dudas) in sorted(resultados.items()):
             if resultado not in RESULTADOS:
-                raise ValueError(f"Resultado no válido: {resultado}")
+                raise DatoInvalido(f"Resultado no válido: {resultado}")
             clase = guia.clases[indice]
             clase.resultado = resultado
             clase.dudas = texto_dudas.strip() if resultado == CON_DUDAS else ""
@@ -221,7 +223,7 @@ class GuiaOfflineService:
         """
         guia = self.obtener(guia_id)
         if not guia.revisada:
-            raise ValueError("Esta guía no ha sido confirmada todavía.")
+            raise Conflicto("Esta guía no ha sido confirmada todavía.")
 
         revertidas: list[str] = []
         for clase in guia.clases:

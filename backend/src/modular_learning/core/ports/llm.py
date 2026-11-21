@@ -29,8 +29,13 @@ class LLMAdapterBase(ABC):
     """
 
     @abstractmethod
-    def generar_texto(self, prompt: str, contexto_previo: list[dict] | None = None) -> str:
-        """Envía un prompt de texto y retorna la respuesta generada, soportando historial opcional."""
+    def generar_texto(
+        self, prompt: str, contexto_previo: list[dict] | None = None, formato_json: bool = False
+    ) -> str:
+        """
+        Envía un prompt de texto y retorna la respuesta, con historial opcional. `formato_json`
+        pide al modelo que responda solo JSON (texto sin interpretar).
+        """
 
     @abstractmethod
     def generar_texto_con_archivo(self, archivo_inline: dict, prompt: str) -> str:

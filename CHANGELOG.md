@@ -6,6 +6,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 ## [Sin publicar]
 
 ### Añadido
+- Pantallas de error claras para los casos comunes (sin conexión o servidor dormido, sesión
+  terminada, sin permiso, página o elemento no encontrado, cuota de IA agotada, demasiados
+  intentos, IA no disponible, servidor lento o con fallo), con su icono, qué ha pasado y qué
+  hacer. Una dirección que no existe ya no lleva a Hoy sin avisar y un fallo al dibujar una vista
+  muestra esa pantalla en lugar de dejarla en blanco. Los avisos cambian los mensajes genéricos
+  («Error 502», «Failed to fetch», error interno) por una explicación.
 - Test de arquitectura que comprueba que `core/` no hace E/S (`open`, `print`, `os.walk`…,
   `settings`); la documentación ya lo daba por hecho.
 - Proveedor de IA compatible con OpenAI (OpenAI, Groq, OpenRouter, DeepSeek, Ollama, LM Studio)
@@ -43,6 +49,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   «/» o comillas se aceptan.
 
 ### Cambiado
+- «Descargar PDF» de una guía abre la vista de impresión y su diálogo: el PDF sale con el mismo
+  diseño que la vista previa (el PDF sencillo del servidor queda como alternativa). Al imprimir
+  ya no salen la fecha, la URL ni los números de página del navegador y los fondos se imprimen
+  sin activar «Gráficos de fondo».
 - `ML_EN_NUBE` se lee en un solo sitio (`seguridad.en_nube`) y acepta `1`, `true` o `si`.
 - `docs/ARCHITECTURE.md` al día: doce servicios, doce routers, cuentas, cuota, actividad,
   generación en segundo plano, tutoría persistente, proveedor OpenAI y vistas partidas.
@@ -72,6 +82,35 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   navegador (por pestaña y por cuenta) y se puede retomar o descartar.
 
 ### Corregido
+- El almacén también rechaza claves con `:` (en Windows, `a/C:x` saldría a la unidad `C:`).
+- Docker: el arranque también comprueba que se puede escribir en la carpeta de notas
+  (`RUTA_OBSIDIAN`) y en las subcarpetas de datos, y avisa con la orden para arreglarlo.
+- `ml up --carpeta` con una carpeta que no existe lo dice y no analiza otra; una ruta relativa
+  se toma desde el directorio actual.
+- El cuestionario devuelve como mucho las preguntas pedidas, y una pregunta sin asignatura la
+  toma de su clase (antes no creaba tarjeta de repaso).
+- Un parcial que termina en una clase que no está en el cronograma, o sin nombre, se rechaza
+  con 422 (los cortes antiguos guardados con fecha se siguen aceptando).
+- Proveedor compatible con OpenAI: un `Retry-After` raro (negativo, NaN) ya no rompe la
+  llamada; la clave se borra de los mensajes de error aunque el proveedor la repita; un
+  servidor de IA apagado se anuncia como «No se puede conectar…» y no como «saturado», y las
+  respuestas tienen un tope de 20 MB.
+- El mismo error da el mismo código en toda la API: «no existe» es 404 (también una asignatura
+  inexistente en el cuestionario, un proyecto, una clase de guía o un paso de tutoría), una guía
+  ya confirmada o sin terminar es 409 y los datos que no valen, 422. Un fallo inesperado al
+  editar clases o parciales ya no devuelve el texto de la excepción.
+- Una sola dirección con unos 60 intentos de acceso por minuto ya no deja sin entrar a todos:
+  cada origen tiene un tope de 15 por minuto que se mira antes del freno global.
+- Tras renombrar una asignatura, el repaso y el cuestionario filtrados por el nombre nuevo
+  vuelven a ver las tarjetas y clases guardadas con el nombre antiguo.
+- Ya no se puede crear o renombrar una asignatura con el nombre que usa otra renombrada (había
+  dos «Física» con slugs distintos).
+- Móvil: en Tutoría y Repaso el contenido de la IA (bloques de código, tablas, fórmulas,
+  direcciones o palabras largas) ensanchaba la página. Ahora las palabras se parten y tablas,
+  código y fórmulas se desplazan dentro de su caja (al imprimir se ven enteras).
+- Los tests de plugins escribían su memoria en `data/plugins/` del repositorio (los datos
+  reales en el equipo del autor). Ahora cada test usa una carpeta de datos temporal y la
+  sesión falla si alguno escribe en `data/` fuera de `examples/`.
 - `GET /api/repaso/historial?materia=!!!` devolvía todo el historial; ahora responde 422, y
   `materia` y `tema` tienen longitud máxima.
 - En Asignaturas › Material y › Proyectos, el filtro por asignatura no encontraba nada en las

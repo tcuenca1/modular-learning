@@ -234,3 +234,20 @@ def test_finalizar_tutoria_queda_en_el_historial():
     assert evento["tipo"] == "tutoria"
     assert evento["tema"] == "Capa de aplicación"
     assert evento["nivel"] == "AVANZADO"
+
+
+def test_tras_renombrar_la_asignatura_el_filtro_sigue_viendo_sus_tarjetas():
+    # Hallazgo QA-02 de la ronda 3: las tarjetas guardan el nombre de cuando se crearon
+    from modular_learning.core.domain.materias import Materia
+
+    catalogo = InMemoryMateriaRepo([Materia(slug="redes", nombre="Redes de Computadoras I")])
+    servicio = RepasoService(
+        InMemoryTarjetasRepo(), InMemoryHistorialRepo(), rng=random.Random(1), materia_repo=catalogo
+    )
+    servicio.registrar_resultados(PREGUNTAS, _detalle(False, False), hoy=HOY)  # materia «Redes»
+    manana = HOY + timedelta(days=1)
+
+    for filtro in ("Redes de Computadoras I", "redes", "Redes"):
+        assert servicio.resumen(manana, materia=filtro)["total"] == 2, filtro
+        assert len(servicio.pendientes(manana, filtro)) == 2, filtro
+    assert servicio.resumen(manana, materia="Bases de Datos")["total"] == 0

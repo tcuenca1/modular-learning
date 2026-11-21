@@ -9,6 +9,7 @@ from typing import Any
 
 from modular_learning.core.application.plugins import PluginsService
 from modular_learning.core.application.repaso import RepasoService
+from modular_learning.core.domain.errores import NoEncontrado
 from modular_learning.core.domain.materias import resolver_materia
 from modular_learning.core.ports.boveda import BovedaNotasPort
 from modular_learning.core.ports.config import AjustesPort
@@ -22,6 +23,10 @@ NIVELES_PROFUNDIDAD = {
     "INTERMEDIO": "INTERMEDIO",
     "AVANZADO": "AVANZADO",
 }
+
+
+class PasoNoExiste(NoEncontrado, IndexError):
+    """El índice de paso no existe en la sesión (404; sigue siendo un IndexError)."""
 
 
 @dataclass
@@ -241,7 +246,7 @@ conceptual o la duda, sin limitarte a dar la respuesta.
     def explicar_paso(self, sesion: SesionTutoria, indice_paso: int) -> str:
         """Genera la explicación completa de un paso y actualiza el historial."""
         if not 0 <= indice_paso < len(sesion.pasos):
-            raise IndexError(f"El paso {indice_paso} no existe en la sesión.")
+            raise PasoNoExiste(f"El paso {indice_paso} no existe en la sesión.")
         prompt = self.construir_prompt_explicacion(sesion, indice_paso)
         respuesta = self.llm.generar_texto(prompt, contexto_previo=sesion.historial)
         sesion.historial.append({"role": "user", "parts": [prompt]})
@@ -253,7 +258,7 @@ conceptual o la duda, sin limitarte a dar la respuesta.
     def explicar_paso_stream(self, sesion: SesionTutoria, indice_paso: int) -> Iterator[str]:
         """Genera la explicación del paso en streaming y actualiza el historial al terminar."""
         if not 0 <= indice_paso < len(sesion.pasos):
-            raise IndexError(f"El paso {indice_paso} no existe en la sesión.")
+            raise PasoNoExiste(f"El paso {indice_paso} no existe en la sesión.")
 
         prompt = self.construir_prompt_explicacion(sesion, indice_paso)
         chunks: list[str] = []
@@ -269,7 +274,7 @@ conceptual o la duda, sin limitarte a dar la respuesta.
     def responder_duda(self, sesion: SesionTutoria, indice_paso: int, duda: str) -> str:
         """Resuelve una duda del estudiante sobre un paso manteniendo el contexto de la sesión."""
         if not 0 <= indice_paso < len(sesion.pasos):
-            raise IndexError(f"El paso {indice_paso} no existe en la sesión.")
+            raise PasoNoExiste(f"El paso {indice_paso} no existe en la sesión.")
         titulo = sesion.pasos[indice_paso].get("titulo", f"Paso {indice_paso + 1}")
         prompt = (
             f"Tengo esta duda sobre el paso '{titulo}': {duda}. "
@@ -312,6 +317,7 @@ conceptual o la duda, sin limitarte a dar la respuesta.
 
 __all__ = [
     "NIVELES_PROFUNDIDAD",
+    "PasoNoExiste",
     "SesionTutoria",
     "TutoriaService",
     "normalizar_nivel",

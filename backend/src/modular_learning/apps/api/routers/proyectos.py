@@ -116,8 +116,8 @@ def actualizar_proyecto(
     try:
         proyecto = servicio.actualizar_proyecto(id_proyecto)
         return {"ok": True, "proyecto": sin_rutas_del_servidor(proyecto.a_dict())}
-    except ValueError as e:
-        raise error_cliente(e, 404) from e
+    except ValueError as e:  # no encontrado → 404, ruta no válida → 422 (su familia)
+        raise error_cliente(e) from e
     except Exception as e:
         raise error_interno(e) from e
 

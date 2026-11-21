@@ -1,7 +1,7 @@
 # AGENTS.md — contexto para agentes de código
 
 Instrucciones para cualquier agente (Antigravity, Claude Code, Codex…) que trabaje en este
-repositorio. Léelas enteras antes de tocar nada. El trabajo pendiente está en
+repositorio. Léelas enteras antes de tocar nada. El trabajo técnico pendiente está en
 [docs/PENDIENTES.md](docs/PENDIENTES.md) y las tareas repetibles, en `.agents/skills/`.
 
 ## Qué es
@@ -38,6 +38,10 @@ CLI `ml` (Typer). La IA es Google Gemini por defecto (o una API compatible con O
    el autor lo prefiere; hasta ahora se ha trabajado directamente en `main` con su permiso.
 7. **No toques la carpeta antigua `modular-learning`** (historial privado con datos
    personales). Su remoto apunta a `modular-learning-private`; este repositorio es el público.
+8. **Lo personal va al repositorio privado**, nunca a este: bitácoras de sesión, capturas con
+   datos, notas del autor y la versión completa de los pendientes (con sus decisiones y planes
+   de despliegue). Van a `modular-learning-private`, carpeta `nube/`, en un PR propio. Aquí
+   solo queda `docs/PENDIENTES.md` con lo técnico.
 
 ## Estructura
 
@@ -154,7 +158,7 @@ compilación, sin corrección publicada).
 - Middlewares (`apps/api/seguridad.py`): hosts permitidos, mismo origen para `/api/`, tope de
   cuerpo (2 MB JSON, `ML_MAX_SUBIDA_MB` en subidas), CSP sin dominios externos, HSTS en la nube.
 - Cuentas: scrypt; sesiones firmadas **y registradas en el servidor** (se pueden cerrar una a
-  una); freno global de 60 intentos/min antes del hash, 5 por origen+usuario; con 20 fallos en una cuenta, un intento cada 45 s para orígenes
+  una); 15 intentos/min por origen y freno global de 60/min, ambos antes del hash, 5 por origen+usuario; con 20 fallos en una cuenta, un intento cada 45 s para orígenes
   desconocidos (los conocidos entran) y espera progresiva por origen,
   20 por origen. IP real con `ML_PROXIES_CONFIABLES`.
 - Registro propio desactivado por defecto (`ML_CODIGO_REGISTRO` o `ML_REGISTRO_ABIERTO`),

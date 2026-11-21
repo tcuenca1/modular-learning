@@ -268,11 +268,11 @@ export function QuizView() {
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-2">
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                      <div className="flex min-w-0 items-start gap-2">
+                        <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                           {idx + 1}
                         </span>
-                        <p className="font-semibold text-slate-900 dark:text-white">
+                        <p className="min-w-0 font-semibold text-slate-900 dark:text-white">
                           <TextoConFormulas>{p.enunciado}</TextoConFormulas>
                         </p>
                       </div>
@@ -457,7 +457,7 @@ export function QuizView() {
                         : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70 text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800/60 dark:text-slate-300'
                     }`}
                   >
-                    <span className="leading-relaxed"><TextoConFormulas>{opcion}</TextoConFormulas></span>
+                    <span className="min-w-0 leading-relaxed"><TextoConFormulas>{opcion}</TextoConFormulas></span>
                     <div
                       className={`h-4 w-4 shrink-0 rounded-full border flex items-center justify-center ${
                         isSelected

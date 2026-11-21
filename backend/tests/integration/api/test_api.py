@@ -411,7 +411,8 @@ def test_guia_offline_flujo_completo(app, client, tmp_path):
     )
     app.dependency_overrides[get_guias_service] = lambda: servicio
 
-    assert client.post("/api/guias", json={"materia": "Redes", "temas": ["X"]}).status_code == 400
+    # Clases que no están en el cronograma: datos que no valen
+    assert client.post("/api/guias", json={"materia": "Redes", "temas": ["X"]}).status_code == 422
     guia = client.post("/api/guias", json={"materia": "Redes", "temas": ["VLAN", "STP"]}).json()
     assert guia["completa"] is False and len(guia["clases"]) == 2
 
@@ -562,7 +563,7 @@ def test_proyectos_escanear_e_ingestar_no_aceptan_rutas_externas(client, tmp_pat
         "/api/proyectos/ingestar",
         json={"materia": "Redes", "nombre": "x", "ruta": str(fuera / "proy")},
     )
-    assert r.status_code == 400
+    assert r.status_code == 422  # ruta fuera de la carpeta de material: dato no válido
     assert str(tmp_path) not in r.text
     r = client.post(
         "/api/proyectos/ingestar",

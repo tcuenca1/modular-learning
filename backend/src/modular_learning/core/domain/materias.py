@@ -107,17 +107,24 @@ def slug_de_filtro(texto: str | None) -> str | None:
     return slug
 
 
-def filtro_materia(texto: str | None) -> Callable[..., bool]:
+def filtro_materia(texto: str | None, catalogo: list[Materia] | None = None) -> Callable[..., bool]:
     """
     Función que dice si alguno de los nombres que recibe es de la asignatura pedida.
 
     Sin filtro (None o vacío) acepta todo. Compara por slug, así que da igual escribir
-    «Redes I», «REDES_I» o «redes-i». Lanza NombreMateriaInvalido como `slug_de_filtro`.
+    «Redes I», «REDES_I» o «redes-i». Con el `catalogo`, también reconoce los nombres antiguos de
+    una asignatura renombrada: su slug no cambia al renombrarla, y los datos guardados antes
+    (tarjetas, cronogramas) siguen llevando el nombre viejo. Lanza NombreMateriaInvalido como
+    `slug_de_filtro`.
     """
     buscada = slug_de_filtro(texto)
     if buscada is None:
         return lambda *_nombres: True
-    return lambda *nombres: any(slug_materia(str(n)) == buscada for n in nombres if n)
+    aceptados = {buscada}
+    materia = resolver_materia(catalogo, texto or "") if catalogo else None
+    if materia is not None:
+        aceptados |= {materia.slug, slug_materia(materia.nombre)}
+    return lambda *nombres: any(slug_materia(str(n)) in aceptados for n in nombres if n)
 
 
 def resolver_materia(materias: list[Materia], texto: str) -> Materia | None:

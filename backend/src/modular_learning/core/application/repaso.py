@@ -11,6 +11,7 @@ from modular_learning.core.domain.materias import filtro_materia, slug_de_filtro
 from modular_learning.core.domain.repaso_espaciado import Tarjeta, id_tarjeta, programar
 from modular_learning.core.domain.tipos import Pregunta
 from modular_learning.core.ports.repaso import HistorialRepo, TarjetasRepo
+from modular_learning.core.ports.repositorios import MateriaRepo
 
 LIMITE_REPASO_DIARIO = 10
 
@@ -36,10 +37,17 @@ class RepasoService:
         tarjetas_repo: TarjetasRepo,
         historial_repo: HistorialRepo,
         rng: random.Random | None = None,
+        materia_repo: MateriaRepo | None = None,
     ):
         self.tarjetas_repo = tarjetas_repo
         self.historial_repo = historial_repo
         self.rng = rng or random.Random()
+        # Catálogo para reconocer una asignatura renombrada al filtrar (opcional)
+        self.materia_repo = materia_repo
+
+    def _filtro(self, materia: str | None):
+        catalogo = self.materia_repo.listar() if self.materia_repo and materia else None
+        return filtro_materia(materia, catalogo)
 
     # ------------------------------------------------------------------ registro
     def registrar_resultados(
@@ -124,7 +132,7 @@ class RepasoService:
     def pendientes(self, hoy: date | None = None, materia: str | None = None) -> list[Tarjeta]:
         """Tarjetas vencidas (de `materia`, si se indica), las más atrasadas primero."""
         hoy = hoy or _hoy()
-        es_de = filtro_materia(materia)
+        es_de = self._filtro(materia)
         vencidas = [t for t in self.tarjetas_repo.listar() if t.vence(hoy) and es_de(t.materia)]
         return sorted(vencidas, key=lambda t: t.proxima or "")
 
@@ -161,7 +169,7 @@ class RepasoService:
     def resumen(self, hoy: date | None = None, materia: str | None = None) -> dict[str, Any]:
         """Conteos para la pantalla de inicio y de repaso, de todas las asignaturas o de una."""
         hoy = hoy or _hoy()
-        es_de = filtro_materia(materia)
+        es_de = self._filtro(materia)
         tarjetas = [t for t in self.tarjetas_repo.listar() if es_de(t.materia)]
         return {
             "pendientes_hoy": sum(1 for t in tarjetas if t.vence(hoy)),

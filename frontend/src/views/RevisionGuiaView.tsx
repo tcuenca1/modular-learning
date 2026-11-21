@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { api } from '@/api/client'
 import type { Guia, ResultadoClaseGuia, RevisionGuiaResponse } from '@/api/types'
 import { Button } from '@/components/ui/button'
+import { PantallaError } from '@/components/PantallaError'
 import { enlaceTutoria, formatoCorto, parsearFecha } from '@/lib/asignaturas'
 import { cn } from '@/lib/utils'
 
@@ -119,7 +120,7 @@ function Resultado({
 export function RevisionGuiaView() {
   const { id = '' } = useParams()
   const [guia, setGuia] = useState<Guia | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
   const [respuestas, setRespuestas] = useState<Respuesta[]>([])
   const [enviando, setEnviando] = useState(false)
   const [deshaciendo, setDeshaciendo] = useState(false)
@@ -137,7 +138,7 @@ export function RevisionGuiaView() {
           }))
         )
       })
-      .catch((e) => setError(e instanceof Error ? e.message : String(e)))
+      .catch(setError)
   }, [id])
 
   const responder = (i: number, cambio: Partial<Respuesta>) =>
@@ -195,13 +196,7 @@ export function RevisionGuiaView() {
     }
   }
 
-  if (error) {
-    return (
-      <p className="rounded-md border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200">
-        No pude abrir la guía: {error}
-      </p>
-    )
-  }
+  if (error) return <PantallaError error={error} />
   if (!guia) return <div className="h-48 max-w-3xl motion-safe:animate-pulse rounded-lg bg-slate-200 dark:bg-slate-800" />
   if (resultado) return <Resultado guia={guia} r={resultado} onDeshacer={handleDeshacer} deshaciendo={deshaciendo} />
 

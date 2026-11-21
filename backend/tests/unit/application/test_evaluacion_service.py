@@ -137,7 +137,7 @@ def test_materia_sin_letras_ni_numeros_no_equivale_a_todas(materia):
 def test_materia_inexistente_se_distingue_de_la_que_no_tiene_avance():
     servicio = _servicio_con_dos_materias()
 
-    with pytest.raises(ValueError, match="No encuentro la asignatura"):
+    with pytest.raises(LookupError, match="No encuentro la asignatura"):  # 404
         servicio.generar_quiz(materia="Cálculo Avanzado")
 
 
@@ -215,3 +215,32 @@ def test_nombre_materia_con_catalogo():
 def test_nombre_materia_sin_catalogo():
     service = EvaluacionService(llm=FakeLLM(), cronograma_repo=InMemoryCronogramaRepo())
     assert service._nombre_materia("ingenieria-de-software-ii") == "ingenieria-de-software-ii"
+
+
+def _pregunta(n: int, **extra) -> dict:
+    return {
+        "enunciado": f"Pregunta {n}",
+        "opciones": ["A) Uno", "B) Dos", "C) Tres", "D) Cuatro"],
+        "respuesta_correcta": "A) Uno",
+        **extra,
+    }
+
+
+def test_no_devuelve_mas_preguntas_de_las_pedidas():
+    # Hallazgo QA-05 de la ronda 3
+    llm = FakeLLM(json_default={"preguntas": [_pregunta(i) for i in range(10)]})
+    preguntas = _servicio_con_dos_materias(llm).generar_quiz(cantidad=3)
+    assert len(preguntas) == 3
+
+
+def test_pregunta_sin_materia_la_toma_de_su_clase():
+    # Hallazgo QA-06 de la ronda 3: sin materia la pregunta no creaba tarjeta de repaso
+    llm = FakeLLM(
+        json_default={
+            "preguntas": [_pregunta(1), _pregunta(2, tema="Modelo OSI"), _pregunta(3, tema="?")]
+        }
+    )
+    filtrado = _servicio_con_dos_materias(llm).generar_quiz(materia="Bases de Datos")
+    assert {p["materia"] for p in filtrado} == {"bases-de-datos"}
+    todas = _servicio_con_dos_materias(llm).generar_quiz()
+    assert [p["materia"] for p in todas] == ["", "redes", ""]  # ambigua: no se inventa
