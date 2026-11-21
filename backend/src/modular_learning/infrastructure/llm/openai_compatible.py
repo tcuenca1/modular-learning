@@ -38,6 +38,19 @@ MENSAJE_SIN_CONFIGURAR = (
 )
 
 
+class _SinRedirecciones(urllib.request.HTTPRedirectHandler):
+    """
+    No sigue redirecciones: urllib reenviaría la cabecera `Authorization` (la clave) al host de
+    destino. Una 3xx llega como error y se informa.
+    """
+
+    def redirect_request(self, *_args: Any, **_kwargs: Any) -> None:
+        return None
+
+
+_ABRIR_SIN_REDIRECCIONES = urllib.request.build_opener(_SinRedirecciones()).open
+
+
 class _ErrorHTTP(Exception):
     """Respuesta de error del proveedor, con su código y la espera que pida (Retry-After)."""
 
@@ -112,7 +125,7 @@ class LLMOpenAICompatible(LLMAdapterBase):
         self._esperas = ESPERAS_REINTENTO
         self._esperas_limite = ESPERAS_LIMITE
         self._dormir: Callable[[float], None] = time.sleep
-        self._abrir = abrir or urllib.request.urlopen
+        self._abrir = abrir or _ABRIR_SIN_REDIRECCIONES
 
     # ------------------------------------------------------------------ HTTP
     def _peticion(self, cuerpo: dict[str, Any]) -> urllib.request.Request:

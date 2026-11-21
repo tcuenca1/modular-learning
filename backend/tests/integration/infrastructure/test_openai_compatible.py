@@ -311,3 +311,17 @@ def test_un_proveedor_mal_escrito_detiene_el_arranque(monkeypatch):
     assert llamadas == []
     monkeypatch.setenv("ML_PROVEEDOR_IA", "openai")
     main.comprobar_proveedor_ia()
+
+
+def test_no_sigue_redirecciones_ni_reenvia_la_clave(entorno, servidor):
+    # Hallazgo AT-03 de la ronda 3: urlopen seguía la 302 conservando Authorization
+    destino = _Servidor()
+    try:
+        destino.texto("no debería llegar aquí")
+        servidor.responder(302, {}, Location=f"{destino.url}/chat/completions")
+        llm, _ = _adaptador()
+        with pytest.raises(RuntimeError, match="302"):
+            llm.generar_texto("hola")
+        assert destino.peticiones == []
+    finally:
+        destino.cerrar()
