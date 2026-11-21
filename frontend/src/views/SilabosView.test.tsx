@@ -234,4 +234,16 @@ describe('SilabosView · sílabos', () => {
     expect(screen.queryByText('Tus asignaturas')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Subir e Importar Sílabo/ })).not.toBeInTheDocument()
   })
+  it('embebido, si el padre cambia de asignatura se cierra la edición de la anterior', async () => {
+    const usuario = userEvent.setup()
+    const { rerender } = render(<SilabosView embebido materiaActivaSlug="redes" />)
+    const fila = (await screen.findByText('Modelo OSI')).closest('tr') as HTMLElement
+    await usuario.click(within(fila).getByTitle('Editar clase'))
+    expect(screen.getByText('Editar Clase: Modelo OSI')).toBeInTheDocument()
+
+    rerender(<SilabosView embebido materiaActivaSlug="web" />)
+    expect(screen.getByText('Cargando clases del cronograma…')).toBeInTheDocument()
+    expect(await screen.findByText('No hay clases registradas en este cronograma')).toBeInTheDocument()
+    expect(screen.queryByText(/Editar Clase:/)).not.toBeInTheDocument()
+  })
 })

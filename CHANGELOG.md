@@ -6,6 +6,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 ## [Sin publicar]
 
 ### Añadido
+- Aviso en la web cuando un archivo de datos está dañado: qué se dañó (con un nombre
+  legible), que se guardó una copia en `respaldos/` y qué hacer; desaparece con «Entendido».
+  La copia se guarda ya al leer el archivo (una sola vez por contenido), no solo al
+  sobrescribirlo.
 - Pantallas de error claras para los casos comunes (sin conexión o servidor dormido, sesión
   terminada, sin permiso, página o elemento no encontrado, cuota de IA agotada, demasiados
   intentos, IA no disponible, servidor lento o con fallo), con su icono, qué ha pasado y qué
@@ -49,6 +53,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   «/» o comillas se aceptan.
 
 ### Cambiado
+- Cronogramas y sílabos: el estado de la vista se reparte en tres hooks
+  (`useCatalogoAsignaturas`, `useCronogramaAsignatura` y `useSubidaSilabo`) y cada panel recibe
+  su grupo de estado o acciones con nombre en lugar de unas 75 claves con `{...s}`. En
+  «Material», la revisión de carpetas y el vaciado pasan a `useEscaneo` y `useVaciado`. La
+  pantalla se ve igual: se comparó el HTML de la vista antigua y la nueva, paso a paso.
 - «Descargar PDF» de una guía abre la vista de impresión y su diálogo: el PDF sale con el mismo
   diseño que la vista previa (el PDF sencillo del servidor queda como alternativa). Al imprimir
   ya no salen la fecha, la URL ni los números de página del navegador y los fondos se imprimen
@@ -82,6 +91,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   navegador (por pestaña y por cuenta) y se puede retomar o descartar.
 
 ### Corregido
+- Cronograma dentro de una asignatura: al cambiar de asignatura se cierran los formularios
+  abiertos (editar o añadir clase, parciales) y se muestra «Cargando…» hasta que llegan sus
+  clases; antes la edición de una clase de la asignatura anterior seguía abierta.
 - El almacén también rechaza claves con `:` (en Windows, `a/C:x` saldría a la unidad `C:`).
 - Docker: el arranque también comprueba que se puede escribir en la carpeta de notas
   (`RUTA_OBSIDIAN`) y en las subcarpetas de datos, y avisa con la orden para arreglarlo.
