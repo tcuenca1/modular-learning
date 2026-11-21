@@ -100,7 +100,7 @@ Contratos (`typing.Protocol` y clases base abstractas) que definen cómo se comu
 Doce servicios de casos de uso que orquestan el dominio y los puertos mediante inyección de dependencias:
 - **`MateriasService` (`materias.py`)**: Alta, renombrado (con preservación del `slug`) y eliminación de asignaturas junto con sus cronogramas, proyectos y registro de materiales asociados.
 - **`SilaboService` (`silabo.py`)**: Extracción asistida por IA de sesiones desde sílabos `.pdf` o `.docx` y guardado del cronograma.
-- **`IngestaService` (`ingesta.py`)**: Clasificación e ingesta de materiales (`.pdf`, `.docx`, `.pptx`, `.txt`, `.md`), generación de apuntes en Obsidian, alineación con el cronograma y limpieza consistente de materiales y referencias en cronogramas.
+- **`IngestaService` (`ingesta.py`)**: Clasificación e ingesta de materiales (`.pdf`, `.docx`, `.pptx`, `.txt`, `.md`), generación de apuntes en Obsidian, alineación con el cronograma y limpieza consistente de materiales y referencias en cronogramas. Cómo se envía cada tipo de documento a la IA (PDF, `.docx` con imágenes, `.pptx`, texto) está en `contenido_documento.py`.
 - **`ProyectosService` (`proyectos.py`)**: Extracción de guías de proyectos prácticos, seguimiento de cambios por huella, inspección de entregas de código, generación de notas del proyecto en Obsidian y eliminación sincronizada con el registro de materiales.
 - **`TutoriaService` (`tutoria.py`)**: Generación del mapa de ruta de estudio, explicación paso a paso en *streaming*, resolución de dudas con contexto curricular/práctico y cierre de clase con resumen en Obsidian y tarjetas iniciales de repaso.
 - **`GuiaOfflineService` (`guias.py`)**: Generación de cuadernos de estudio offline por clase o lote de clases, exportación a PDF A5 y confirmación posterior de clases entendidas o con dudas.
@@ -141,7 +141,7 @@ Implementaciones concretas de los puertos secundarios:
 - **`infrastructure/documents/conversor_libreoffice.py` (`ConversorLibreOffice`)**: Conversión headless de `.pptx` a PDF temporal invocando `soffice --headless --convert-to pdf` (buscando en `ML_SOFFICE`, `PATH` y rutas estándar del sistema operativo).
 - **`infrastructure/pdf/exportador_pdf.py` (`ExportadorPdfPyMuPDF`)**: Renderizado de Markdown a cuadernos PDF A5 mediante `markdown-it-py` y `fitz.Story` (PyMuPDF).
 - **`infrastructure/proyectos/inspector_local.py` (`InspectorProyectosLocal`)**: Recorrido de directorios y lectura de código fuente de entregas prácticas (excluyendo `node_modules`, `.git`, `venv`, etc.).
-- **`infrastructure/plugins/`**: Adaptadores de contexto práctico `CiscoPlugin` (`cisco.py`), `NodeRedPlugin` (`nodered.py`) y `WebPlugin` (`web.py`).
+- **`infrastructure/plugins/`**: Adaptadores de contexto práctico `CiscoPlugin` (`cisco.py`, con la lectura de configuraciones IOS en `cisco_ios.py`), `NodeRedPlugin` (`nodered.py`) y `WebPlugin` (`web.py`, con el análisis del proyecto en `web_analisis.py`). Ningún módulo del backend pasa de 500 líneas (`tests/unit/test_tamano_archivos.py`).
 
 ### 5. Adaptadores de Entrada (`modular_learning.apps` y `frontend/`)
 - **`apps/cli/` (Interfaz de consola `ml`)**:

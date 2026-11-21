@@ -53,6 +53,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   «/» o comillas se aceptan.
 
 ### Cambiado
+- Los módulos más largos del backend se parten por lo que hacen, sin cambiar su comportamiento:
+  `json_repositorios.py` en un archivo por repositorio (`json_materias`, `json_cronogramas`,
+  `json_materiales`, `json_plugins`, `json_proyectos`), el envío de cada tipo de documento a la
+  IA sale de `ingesta.py` a `contenido_documento.py` y los plugins Web y Cisco separan su análisis
+  (`web_analisis.py`, `cisco_ios.py`). Un test impide que un módulo pase de 500 líneas.
 - El estado de la IA que muestra Ajustes (proveedor, si está configurada y cuota de hoy) lo da
   el contenedor (`EstadoIA`) con el mismo contador que descuenta las consultas, en lugar de que
   el router lea el entorno y cree otro contador. El `.env` se lee en un solo sitio

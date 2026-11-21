@@ -4,13 +4,12 @@ from __future__ import annotations
 
 import copy
 import logging
-import mimetypes
 import os
-import re
 import time
 from collections.abc import Iterator
 from typing import Any
 
+from modular_learning.core.application.contenido_documento import generar_contenido
 from modular_learning.core.application.plugins import PluginsService
 from modular_learning.core.application.proyectos import ProyectosService
 from modular_learning.core.domain import alineador_curricular
@@ -20,7 +19,7 @@ from modular_learning.core.ports.boveda import BovedaNotasPort
 from modular_learning.core.ports.config import AjustesPort
 from modular_learning.core.ports.conversor_pdf import ConversorPdfPort
 from modular_learning.core.ports.documentos import LectorDocumentosPort
-from modular_learning.core.ports.llm import LLMNoDisponible, LLMPort
+from modular_learning.core.ports.llm import LLMPort
 from modular_learning.core.ports.repositorios import (
     CronogramaRepo,
     MateriaRepo,
@@ -30,14 +29,6 @@ from modular_learning.core.ports.repositorios import (
 logger = logging.getLogger(__name__)
 
 EXTENSIONES_MATERIAL = (".pdf", ".docx", ".txt", ".md", ".pptx")
-# Imágenes de un .docx que se describen con la IA (cada una es una consulta)
-MAXIMO_IMAGENES_DOCX = 6
-PROMPT_FIGURA = (
-    "Esta imagen forma parte de un material de clase. Descríbela en español en un máximo de "
-    "cuatro frases para alguien que no puede verla: qué muestra (diagrama, gráfica, captura, "
-    "fórmula, fotografía), sus elementos y relaciones, y transcribe el texto o los valores que "
-    "contenga. No añadas información que no esté en la imagen."
-)
 EXTENSIONES_NO_SOPORTADAS_WEB: tuple[str, ...] = ()
 TIPOS_MATERIAL = ("actividad", "diapositiva", "lectura", "material_complementario")
 
@@ -100,99 +91,8 @@ class IngestaService:
             return "lectura"
         return "material_complementario"
 
-    def _generar_desde_docx(self, ruta: str, prompt: str) -> tuple[str, str | None]:
-        """
-        Un .docx con su texto, sus tablas y sus imágenes. Si hay conversor a PDF se envía el
-        PDF (el modelo ve la página tal cual). Si no, el texto con las tablas y, aparte, una
-        descripción de cada imagen hecha por el modelo.
-        """
-        pdf_temporal = self.conversor_pdf.convertir_a_pdf(ruta) if self.conversor_pdf else None
-        if pdf_temporal:
-            try:
-                contenido = self.llm.generar_texto_con_archivo(
-                    {"mime_type": "application/pdf", "path": pdf_temporal}, prompt
-                )
-                return contenido, None
-            finally:
-                if self.conversor_pdf:
-                    self.conversor_pdf.borrar_temporal(pdf_temporal)
-
-        texto = self.lector_docs.extraer_texto(ruta)
-        imagenes = self.lector_docs.extraer_imagenes(ruta)
-        figuras: list[str] = []
-        for numero, imagen in enumerate(imagenes[:MAXIMO_IMAGENES_DOCX], start=1):
-            try:
-                descripcion = self.llm.generar_texto_con_archivo(imagen, PROMPT_FIGURA)
-            except LLMNoDisponible:
-                raise  # sin IA (o sin cuota) no tiene sentido seguir con el documento
-            except Exception:
-                continue  # una imagen ilegible no impide procesar el resto
-            if descripcion and descripcion.strip():
-                figuras.append(f"[Figura {numero}: {descripcion.strip()}]")
-        if figuras:
-            texto = (
-                f"{texto}\n\nFIGURAS DEL DOCUMENTO (descritas a partir de sus imágenes):\n"
-                + "\n".join(figuras)
-            )
-        aviso = None
-        if len(imagenes) > MAXIMO_IMAGENES_DOCX:
-            aviso = (
-                f"El documento tiene {len(imagenes)} imágenes y solo se interpretaron las primeras "
-                f"{MAXIMO_IMAGENES_DOCX}."
-            )
-        contenido = self.llm.generar_texto(f"{prompt}\n\nCONTENIDO DEL DOCUMENTO:\n{texto}")
-        return contenido, aviso
-
     def _generar_contenido(self, ruta: str, prompt: str) -> tuple[str, str | None]:
-        ext = os.path.splitext(ruta)[1].lower()
-        if ext == ".docx":
-            return self._generar_desde_docx(ruta, prompt)
-
-        if ext in (".txt", ".md"):
-            texto = self.lector_docs.extraer_texto(ruta)
-            return (
-                self.llm.generar_texto(f"{prompt}\n\nCONTENIDO DEL DOCUMENTO:\n{texto}"),
-                None,
-            )
-
-        if ext == ".pptx":
-            pdf_temporal = None
-            if self.conversor_pdf:
-                pdf_temporal = self.conversor_pdf.convertir_a_pdf(ruta)
-
-            if pdf_temporal:
-                try:
-                    contenido = self.llm.generar_texto_con_archivo(
-                        {"mime_type": "application/pdf", "path": pdf_temporal}, prompt
-                    )
-                    return contenido, None
-                finally:
-                    if self.conversor_pdf:
-                        self.conversor_pdf.borrar_temporal(pdf_temporal)
-            else:
-                texto = self.lector_docs.extraer_texto(ruta)
-                texto_util = re.sub(
-                    r"---\s*Diapositiva\s*\d+\s*---", "", texto, flags=re.IGNORECASE
-                ).strip()
-                if len(texto_util) < 200:
-                    raise ValueError(
-                        "La presentación es solo imágenes: instala LibreOffice para procesarla"
-                    )
-
-                aviso = (
-                    "Se extrajo únicamente el texto de la presentación (plan B con python-pptx). "
-                    "Las imágenes y diagramas visuales no se pudieron procesar (LibreOffice no disponible)."
-                )
-                contenido = self.llm.generar_texto(f"{prompt}\n\nCONTENIDO DEL DOCUMENTO:\n{texto}")
-                return contenido, aviso
-
-        mime = (
-            "application/pdf" if ext == ".pdf" else (mimetypes.guess_type(ruta)[0] or "text/plain")
-        )
-        return (
-            self.llm.generar_texto_con_archivo({"mime_type": mime, "path": ruta}, prompt),
-            None,
-        )
+        return generar_contenido(self.llm, self.lector_docs, self.conversor_pdf, ruta, prompt)
 
     def _alinear_con_cronograma(
         self, materia: str, contenido_md: str, nombre_archivo: str

@@ -28,5 +28,3 @@ antes de arreglarlo**; si no se reproduce, anótalo y no cambies nada.
 
 - La auditoría de npm marca `picomatch` (dependencia de Vite y Vitest, solo de compilación):
   sin corrección publicada; revisar cuando Dependabot proponga una.
-- Algunos archivos del backend crecen: `json_repositorios.py` (~520 líneas), `ingesta.py`,
-  `plugins/web.py`, `plugins/cisco.py`.

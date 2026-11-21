@@ -1,16 +1,14 @@
 import json
 from unittest.mock import MagicMock
 
-from modular_learning.infrastructure.plugins.cisco import (
-    CiscoPlugin,
+from modular_learning.infrastructure.plugins.cisco import CiscoPlugin
+from modular_learning.infrastructure.plugins.cisco_ios import (
     formatear_resumen_dispositivo,
     parsear_configuracion_ios,
 )
 from modular_learning.infrastructure.plugins.nodered import NodeRedPlugin
-from modular_learning.infrastructure.plugins.web import (
-    WebPlugin,
-    es_archivo_secreto,
-)
+from modular_learning.infrastructure.plugins.web import WebPlugin
+from modular_learning.infrastructure.plugins.web_analisis import es_archivo_secreto
 
 
 def test_web_plugin_guardar_y_cargar_contexto(mocker):
