@@ -20,6 +20,7 @@ from starlette.middleware.gzip import GZipMiddleware
 from modular_learning import bootstrap
 from modular_learning.apps.api.actividad import RegistroUso
 from modular_learning.apps.api.autenticacion import Autenticacion
+from modular_learning.apps.api.errores import registrar_manejadores
 from modular_learning.apps.api.routers import (
     auth,
     config,
@@ -127,6 +128,7 @@ def create_app(
     )
 
     _precalentar_almacen()
+    registrar_manejadores(app)  # errores del dominio → 404/409/422/403/429 en un solo sitio
 
     # Inyección del contenedor IoC y almacén de sesiones en el estado de la aplicación
     app.state.container = container

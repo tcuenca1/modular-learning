@@ -60,7 +60,6 @@ Ejecutar `python scripts/evaluar_ia.py` (unas 8 consultas). Si falla la lectura 
   (los tests de vistas sirven de red; añadir los que falten antes de partir).
 - **Tipos del dominio sin cambiar datos:** `TypedDict` para cronograma, clase, parcial y
   pregunta, usados en firmas de puertos y servicios. Lo guardado no cambia.
-- **Manejador central de errores de dominio** (excepciones propias → 400/404/409/422).
 - **Imagen Docker sin usuario root**, cuidando los permisos de los volúmenes de datos (el CI
   construye y arranca la imagen).
 - **Ronda de agentes-usuario al terminar todo:** QA, auditoría técnica y arquitectura (sin

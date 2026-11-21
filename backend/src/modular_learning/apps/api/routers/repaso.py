@@ -7,11 +7,10 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from modular_learning.apps.api.dependencies import get_repaso_service, get_session_store
-from modular_learning.apps.api.errores import error_cliente
 from modular_learning.apps.api.routers.quiz import publicar_quiz
 from modular_learning.apps.api.session_store import SessionStore
 from modular_learning.core.application.repaso import RepasoService
-from modular_learning.core.domain.materias import LONGITUD_MAXIMA_NOMBRE, NombreMateriaInvalido
+from modular_learning.core.domain.materias import LONGITUD_MAXIMA_NOMBRE
 
 router = APIRouter(prefix="/api/repaso", tags=["repaso"])
 
@@ -24,10 +23,7 @@ def resumen(
     servicio: Annotated[RepasoService, Depends(get_repaso_service)],
     materia: MateriaFiltro = None,
 ) -> dict[str, Any]:
-    try:
-        return servicio.resumen(materia=materia)
-    except NombreMateriaInvalido as e:
-        raise error_cliente(e, 422) from e
+    return servicio.resumen(materia=materia)  # materia inválida → 422 (manejador central)
 
 
 @router.get("/pendientes")
@@ -37,10 +33,7 @@ def repaso_pendiente(
     materia: MateriaFiltro = None,
 ) -> dict[str, Any]:
     """Crea un quiz con las preguntas cuya fecha de repaso ya llegó (sin llamar al LLM)."""
-    try:
-        preguntas = servicio.preguntas_pendientes(materia=materia)
-    except NombreMateriaInvalido as e:
-        raise error_cliente(e, 422) from e
+    preguntas = servicio.preguntas_pendientes(materia=materia)
     if not preguntas:
         detalle = (
             f"No tienes preguntas pendientes de repaso hoy en «{materia.strip()}»."

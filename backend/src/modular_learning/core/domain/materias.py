@@ -8,6 +8,8 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from typing import Any
 
+from modular_learning.core.domain.errores import Conflicto, DatoInvalido, NoEncontrado
+
 
 def slug_materia(texto: str) -> str:
     """
@@ -24,15 +26,15 @@ LONGITUD_MAXIMA_NOMBRE = 80
 _SIGNOS_PERMITIDOS = frozenset(" -_.,()'&+:#ºª°")
 
 
-class NombreMateriaInvalido(ValueError):
+class NombreMateriaInvalido(DatoInvalido):
     """El nombre de la asignatura no cumple las reglas (vacío, largo o con caracteres no válidos)."""
 
 
-class MateriaDuplicada(ValueError):
+class MateriaDuplicada(Conflicto):
     """Ya existe otra asignatura con el mismo nombre (sin contar tildes ni mayúsculas)."""
 
 
-class MateriaNoEncontrada(LookupError):
+class MateriaNoEncontrada(NoEncontrado):
     """La asignatura no está en el catálogo."""
 
 

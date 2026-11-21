@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from modular_learning.core.domain.cronograma import buscar_clase, nuevo_id_clase
+from modular_learning.core.domain.errores import NoEncontrado
 from modular_learning.core.domain.materias import (
     Materia,
     MateriaDuplicada,
@@ -163,10 +164,10 @@ class MateriasService:
 
         def aplicar(clases: list[dict[str, Any]]) -> None:
             if not clases:
-                raise LookupError(f"No hay cronograma para la asignatura {materia}.")
+                raise NoEncontrado(f"No hay cronograma para la asignatura {materia}.")
             clase = buscar_clase(clases, clase_id=clase_id)
             if clase is None:
-                raise LookupError(f"Clase {clase_id} no encontrada en el cronograma.")
+                raise NoEncontrado(f"Clase {clase_id} no encontrada en el cronograma.")
             for k, v in campos.items():
                 if k != "id":  # El id nunca cambia
                     clase[k] = v

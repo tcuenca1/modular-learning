@@ -90,8 +90,11 @@ docs/                     ARCHITECTURE.md, DESPLIEGUE.md, manual/, PENDIENTES.md
   `feat(cuentas): ...`). Cuerpo con el porqué y el nombre del test que lo cubre. Un commit por
   cambio lógico.
 - **Python:** ≥ 3.10, líneas de 100, `from __future__ import annotations`, `__all__` explícito,
-  `ruff` (lint y formato). Los routers traducen excepciones a HTTP con `error_cliente` /
-  `error_interno` (`apps/api/errores.py`), que no filtran rutas del servidor.
+  `ruff` (lint y formato). Los errores previstos del núcleo heredan de una familia de
+  `core/domain/errores.py` (`DatoInvalido` 422, `NoEncontrado` 404, `Conflicto` 409,
+  `NoPermitido` 403, `DemasiadasSolicitudes` 429) y el manejador central los traduce: no hace
+  falta capturarlos en el router. El resto se traduce con `error_cliente` / `error_interno`
+  (`apps/api/errores.py`), que no filtran rutas del servidor.
 - **Frontend:** componentes de función, Tailwind, iconos de `lucide-react`, avisos con
   `sonner`. Animaciones solo con `transform`/`opacity` y dentro de
   `@media (prefers-reduced-motion: no-preference)` (lo comprueba `lib/movimiento.test.ts`).

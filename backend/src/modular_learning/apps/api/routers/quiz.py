@@ -19,7 +19,7 @@ from modular_learning.core.application.evaluacion import (
     PREGUNTAS_POR_DEFECTO,
     EvaluacionService,
 )
-from modular_learning.core.domain.materias import LONGITUD_MAXIMA_NOMBRE, NombreMateriaInvalido
+from modular_learning.core.domain.materias import LONGITUD_MAXIMA_NOMBRE
 
 router = APIRouter(prefix="/api/quiz", tags=["quiz"])
 
@@ -43,8 +43,6 @@ def generar_quiz(
 ) -> dict[str, Any]:
     try:
         preguntas = servicio.generar_quiz(materia=materia, cantidad=cantidad)
-    except NombreMateriaInvalido as e:
-        raise error_cliente(e, 422) from e
     except (FileNotFoundError, ValueError) as e:
         raise error_cliente(e) from e
     except Exception as e:

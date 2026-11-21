@@ -7,6 +7,7 @@ from datetime import datetime
 from typing import Any
 
 from modular_learning.core.application.repaso import RepasoService
+from modular_learning.core.domain.errores import NoEncontrado
 from modular_learning.core.domain.guia_offline import (
     CON_DUDAS,
     ENTENDIDA,
@@ -144,7 +145,7 @@ class GuiaOfflineService:
     def obtener(self, guia_id: str) -> GuiaOffline:
         guia = self.guias_repo.obtener(guia_id)
         if guia is None:
-            raise LookupError("Guía no encontrada.")
+            raise NoEncontrado("Guía no encontrada.")
         return guia
 
     def listar(self) -> list[GuiaOffline]:
@@ -257,7 +258,7 @@ class GuiaOfflineService:
         """Genera un archivo PDF vectorizado en A5 para la guía indicada."""
         guia = self.guias_repo.obtener(guia_id)
         if not guia:
-            raise LookupError(f"Guía {guia_id} no encontrada.")
+            raise NoEncontrado(f"Guía {guia_id} no encontrada.")
         if not self.exportador_pdf:
             raise ValueError("No hay exportador de PDF configurado.")
         pdf_bytes = self.exportador_pdf.exportar_guia(guia)

@@ -35,6 +35,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   con símbolos responde 422 en vez de tomarse como «todas».
 
 ### Cambiado
+- Manejador central de errores del dominio (`core/domain/errores.py`): cada familia
+  (dato inválido, no encontrado, conflicto, no permitido, demasiadas solicitudes) se traduce a
+  422/404/409/403/429 en un solo sitio; los routers ya no repiten esos `try/except`.
 - La tutoría en curso se guarda en el almacén de la cuenta y sobrevive a un reinicio del
   servidor (Render lo duerme); los pasos ya explicados se reenvían sin consultar a la IA.
 - Un tercero que conozca el correo ya no bloquea la cuenta con 20 fallos: con la cuenta atacada,

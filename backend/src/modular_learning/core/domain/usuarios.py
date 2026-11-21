@@ -14,6 +14,14 @@ import threading
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
+from modular_learning.core.domain.errores import (
+    Conflicto,
+    DatoInvalido,
+    DemasiadasSolicitudes,
+    NoEncontrado,
+    NoPermitido,
+)
+
 LONGITUD_MINIMA_CONTRASENA = 10
 LONGITUD_MAXIMA_CONTRASENA = 128
 # Sesiones abiertas a la vez por cuenta: al pasar del tope se cierra la más antigua
@@ -21,19 +29,19 @@ MAXIMO_SESIONES = 10
 _FORMATO_CORREO = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
-class UsuarioInvalido(ValueError):
+class UsuarioInvalido(DatoInvalido):
     """Los datos de la cuenta no cumplen las reglas (correo, nombre o contraseña)."""
 
 
-class UsuarioDuplicado(ValueError):
+class UsuarioDuplicado(Conflicto):
     """Ya existe una cuenta con ese correo."""
 
 
-class RegistroNoDisponible(Exception):
+class RegistroNoDisponible(NoPermitido):
     """El servidor ya alcanzó el máximo de cuentas que admite el registro."""
 
 
-class UsuarioNoEncontrado(LookupError):
+class UsuarioNoEncontrado(NoEncontrado):
     """No existe la cuenta."""
 
 
@@ -41,7 +49,7 @@ class CredencialesInvalidas(Exception):
     """Correo o contraseña incorrectos, o cuenta desactivada. El mensaje no dice cuál."""
 
 
-class DemasiadosIntentos(Exception):
+class DemasiadosIntentos(DemasiadasSolicitudes):
     """Demasiados intentos fallidos: hay que esperar `espera_segundos`."""
 
     def __init__(self, espera_segundos: int):
@@ -49,8 +57,7 @@ class DemasiadosIntentos(Exception):
             texto = f"{max(1, espera_segundos)} s"
         else:
             texto = f"{math.ceil(espera_segundos / 60)} min"
-        super().__init__(f"Demasiados intentos. Espera {texto}.")
-        self.espera_segundos = espera_segundos
+        super().__init__(f"Demasiados intentos. Espera {texto}.", espera_segundos)
 
 
 def normalizar_identificador(texto: str) -> str:
