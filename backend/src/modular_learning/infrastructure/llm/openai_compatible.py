@@ -20,8 +20,8 @@ import urllib.request
 from collections.abc import Callable, Iterator
 from typing import Any, TypeVar
 
+from modular_learning.core.domain.json_llm import parsear_json_tolerante
 from modular_learning.core.ports.llm import LLMAdapterBase, LLMNoDisponible
-from modular_learning.infrastructure.llm.gemini_adapter import LLM_GeminiAdapter
 
 T = TypeVar("T")
 
@@ -214,7 +214,7 @@ class LLMOpenAICompatible(LLMAdapterBase):
         mensajes = mensajes_chat(prompt)
         texto = self._llamar(lambda modelo: self._completar(modelo, mensajes, True))
         try:
-            return LLM_GeminiAdapter._parsear_json(texto)
+            return parsear_json_tolerante(texto)
         except json.JSONDecodeError as e:
             raise RuntimeError("El proveedor de IA no devolvió JSON válido.") from e
 

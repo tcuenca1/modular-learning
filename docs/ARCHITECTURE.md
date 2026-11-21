@@ -78,7 +78,7 @@ Contiene las entidades, estructuras de valor y algoritmos puros de negocio (sin 
 - **`rutas.py`**: Reglas puras sobre rutas (`esta_dentro`) para que una carpeta recibida del cliente no salga de la carpeta de material.
 - **`errores.py`**: Familias de errores previstos (`DatoInvalido`, `NoEncontrado`, `Conflicto`, `NoPermitido`, `DemasiadasSolicitudes`). Las excepciones de materias y usuarios heredan de ellas y la API las traduce sola a 422/404/409/403/429.
 - **`tipos.py`**: `TypedDict` de `Clase`, `Cronograma`, `Parcial` y `Pregunta`, usados en las firmas de puertos y servicios. Describen los diccionarios guardados sin cambiarlos.
-- **`json_llm.py`**: Utilidades puras para interpretar el JSON devuelto por un LLM.
+- **`json_llm.py`**: Utilidades puras para interpretar el JSON devuelto por un LLM (`parsear_json_tolerante`, que usan los dos adaptadores de IA).
 - **Prompts (`modular_learning.core.prompts`)**: Plantillas Markdown cargadas con `importlib.resources` (`cargar_prompt`) para extracción de sílabos, ingesta, tutoría, guías offline y cuestionarios.
 
 ### 2. Puertos (`modular_learning.core.ports`)

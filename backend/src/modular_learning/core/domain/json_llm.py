@@ -23,4 +23,42 @@ def parsear_json_llm(texto: str) -> Any:
     return json.loads(limpiar_bloque_markdown(texto))
 
 
-__all__ = ["limpiar_bloque_markdown", "parsear_json_llm"]
+def limpiar_claves_json(dato: Any) -> Any:
+    """Quita espacios, saltos de línea y comillas sobrantes de las claves (también anidadas)."""
+    if isinstance(dato, dict):
+        return {
+            str(k).strip().strip('"').strip("'").strip(): limpiar_claves_json(v)
+            for k, v in dato.items()
+        }
+    if isinstance(dato, list):
+        return [limpiar_claves_json(item) for item in dato]
+    return dato
+
+
+def parsear_json_tolerante(texto: str) -> Any:
+    """
+    El primer JSON válido (objeto o arreglo) de una respuesta del LLM, con las claves limpias.
+    Tolera bloques Markdown y texto antes o después; lanza json.JSONDecodeError si no hay JSON.
+    """
+    limpio = limpiar_bloque_markdown(texto)
+    try:
+        return limpiar_claves_json(json.loads(limpio))
+    except json.JSONDecodeError:
+        pass
+    decoder = json.JSONDecoder()
+    for i, caracter in enumerate(limpio):
+        if caracter in "[{":
+            try:
+                objeto, _ = decoder.raw_decode(limpio[i:])
+                return limpiar_claves_json(objeto)
+            except json.JSONDecodeError:
+                continue
+    raise json.JSONDecodeError("La respuesta no contiene JSON válido", limpio, 0)
+
+
+__all__ = [
+    "limpiar_bloque_markdown",
+    "limpiar_claves_json",
+    "parsear_json_llm",
+    "parsear_json_tolerante",
+]
