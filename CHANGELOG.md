@@ -82,6 +82,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   navegador (por pestaña y por cuenta) y se puede retomar o descartar.
 
 ### Corregido
+- Docker: el arranque también comprueba que se puede escribir en la carpeta de notas
+  (`RUTA_OBSIDIAN`) y en las subcarpetas de datos, y avisa con la orden para arreglarlo.
 - `ml up --carpeta` con una carpeta que no existe lo dice y no analiza otra; una ruta relativa
   se toma desde el directorio actual.
 - El cuestionario devuelve como mucho las preguntas pedidas, y una pregunta sin asignatura la
