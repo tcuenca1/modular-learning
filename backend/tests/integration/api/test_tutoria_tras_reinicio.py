@@ -127,3 +127,20 @@ def test_con_login_otra_cuenta_no_retoma_la_tutoria(datos, monkeypatch):
     assert (
         de_nuevo.post(f"/api/tutoria/{sid}/duda", json={"paso": 0, "duda": "x"}).status_code == 200
     )
+
+
+def test_al_iniciar_una_tutoria_se_borran_las_caducadas(datos):
+    # Hallazgo AT-05 de la ronda 3: las abandonadas se quedaban para siempre en el almacén
+    ahora = [1_000_000.0]
+    cliente = _servidor(FakeLLM(), SessionStore(ahora=lambda: ahora[0]))
+    vieja = _iniciar(cliente)
+    ahora[0] += modulo_store.CADUCIDAD_SESION_SEGUNDOS - 10
+    reciente = cliente.post(
+        "/api/tutoria/iniciar", json={"materia": "Redes", "tema": "VLAN"}
+    ).json()["sesion_id"]
+    ahora[0] += 20  # la vieja ya caducó; la reciente no
+    cliente.post("/api/tutoria/iniciar", json={"materia": "Redes", "tema": "OSPF"})
+    guardadas = {p.stem for p in (datos / "data").rglob("tutoria/sesiones/*.json")}
+    assert vieja not in guardadas
+    assert reciente in guardadas
+    assert len(guardadas) == 2

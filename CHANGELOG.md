@@ -57,7 +57,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   (dato inválido, no encontrado, conflicto, no permitido, demasiadas solicitudes) se traduce a
   422/404/409/403/429 en un solo sitio; los routers ya no repiten esos `try/except`.
 - La tutoría en curso se guarda en el almacén de la cuenta y sobrevive a un reinicio del
-  servidor (Render lo duerme); los pasos ya explicados se reenvían sin consultar a la IA.
+  servidor (Render lo duerme); los pasos ya explicados se reenvían sin consultar a la IA. Las
+  abandonadas caducan a los 7 días y se borran al empezar otra.
 - Un tercero que conozca el correo ya no bloquea la cuenta con 20 fallos: con la cuenta atacada,
   la dueña entra desde un origen donde ya había entrado; los orígenes desconocidos comparten un
   intento cada 45 s (el mismo ritmo máximo que antes) y los que fallaron esperan 2ⁿ segundos.

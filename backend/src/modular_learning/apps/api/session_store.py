@@ -48,8 +48,30 @@ class SessionStore:
 
     # ------------------------------------------------------------------ tutorías
     def guardar_sesion(self, sesion_id: str, sesion: SesionTutoria) -> None:
+        nueva = _clave(sesion_id) not in self._sesiones
         self._sesiones[_clave(sesion_id)] = sesion
         self.persistir_sesion(sesion_id)
+        if nueva and self._persistir:
+            self._barrer_caducadas()
+
+    def _barrer_caducadas(self) -> None:
+        """
+        Borra del almacén de la cuenta las tutorías sin actividad en CADUCIDAD_SESION_SEGUNDOS.
+        Se hace al iniciar una tutoría nueva (algo poco frecuente), no en cada petición.
+        """
+        try:
+            almacen = DocumentoJson(PREFIJO_SESIONES + "x.json").almacen
+            for clave in almacen.listar(PREFIJO_SESIONES):
+                documento = DocumentoJson(clave, almacen=almacen)
+                datos = documento.leer(None)
+                actualizada = float(datos.get("actualizada", 0)) if isinstance(datos, dict) else 0
+                if self._ahora() - actualizada > CADUCIDAD_SESION_SEGUNDOS:
+                    almacen.eliminar(clave)
+                    self._sesiones.pop(
+                        _clave(clave[len(PREFIJO_SESIONES) :].removesuffix(".json")), None
+                    )
+        except Exception as e:  # limpiar es secundario: nunca debe impedir empezar una tutoría
+            logger.warning("No se pudieron borrar las tutorías caducadas: %s", e)
 
     def persistir_sesion(self, sesion_id: str) -> None:
         """Guarda en el almacén el estado actual de la sesión (tras cada cambio)."""
