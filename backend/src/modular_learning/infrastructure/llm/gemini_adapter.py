@@ -9,7 +9,6 @@ import warnings
 from collections.abc import Callable
 from typing import Any, TypeVar
 
-from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
@@ -18,8 +17,6 @@ from modular_learning.core.ports.llm import LLMAdapterBase, LLMNoDisponible, Men
 
 warnings.simplefilter("ignore")
 warnings.filterwarnings("ignore", category=FutureWarning)
-
-load_dotenv()
 
 T = TypeVar("T")
 

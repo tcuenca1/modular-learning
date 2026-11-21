@@ -20,6 +20,7 @@ from modular_learning.core.application.repaso import RepasoService
 from modular_learning.core.application.silabo import SilaboService
 from modular_learning.core.application.telemetria import TelemetriaService
 from modular_learning.core.application.tutoria import TutoriaService
+from modular_learning.infrastructure.llm.gestor_llm import EstadoIA
 
 
 def get_container(request: Request) -> Container:
@@ -37,6 +38,10 @@ def get_session_store(request: Request) -> SessionStore:
 
 ContainerDep = Annotated[Container, Depends(get_container)]
 SessionStoreDep = Annotated[SessionStore, Depends(get_session_store)]
+
+
+def get_estado_ia(cont: ContainerDep) -> EstadoIA:
+    return cont.estado_ia
 
 
 def get_tutoria_service(cont: ContainerDep) -> TutoriaService:

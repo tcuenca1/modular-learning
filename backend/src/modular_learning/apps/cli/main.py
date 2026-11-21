@@ -89,6 +89,9 @@ def cmd_up(
 @app.callback(invoke_without_command=True)
 def main(ctx: typer.Context) -> None:
     """Modular Learning CLI (ml)."""
+    from modular_learning import settings
+
+    settings.cargar_entorno()  # antes de cualquier comando: la clave de IA y las rutas
     if ctx.invoked_subcommand is None:
         console.print("[bold cyan]🎓 Modular Learning CLI (ml)[/bold cyan]")
         console.print("Usa [bold yellow]ml --help[/bold yellow] para ver los comandos disponibles.")

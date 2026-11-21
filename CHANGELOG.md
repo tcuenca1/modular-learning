@@ -53,6 +53,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   «/» o comillas se aceptan.
 
 ### Cambiado
+- El estado de la IA que muestra Ajustes (proveedor, si está configurada y cuota de hoy) lo da
+  el contenedor (`EstadoIA`) con el mismo contador que descuenta las consultas, en lugar de que
+  el router lea el entorno y cree otro contador. El `.env` se lee en un solo sitio
+  (`settings.cargar_entorno()`), llamado por `ml-web`, `ml` y `scripts/evaluar_ia.py`.
 - Tutorías en curso: se guardan con un puerto propio (`SesionesTutoriaRepo`, con su fake y su
   implementación en el almacén) que da el contenedor, en lugar de que `SessionStore` escriba los
   documentos. El historial que se reenvía a la IA tiene su tipo descrito en `LLMPort`
@@ -97,6 +101,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   navegador (por pestaña y por cuenta) y se puede retomar o descartar.
 
 ### Corregido
+- `scripts/evaluar_ia.py` quitaba `DATABASE_URL` para trabajar en una carpeta temporal, pero
+  luego el `.env` se cargaba de paso al importar el adaptador de Gemini y la volvía a poner: con
+  una base de datos en el `.env`, la evaluación habría escrito en ella. Ahora el `.env` se lee
+  antes de quitarla (y no se lee con `--simulado`).
+- Los tests ya no leen el `.env` ni ven la clave de IA de la terminal: antes, en el equipo del
+  autor, importar el adaptador de Gemini cargaba su `GEMINI_API_KEY` durante los tests.
 - Cronograma dentro de una asignatura: al cambiar de asignatura se cierran los formularios
   abiertos (editar o añadir clase, parciales) y se muestra «Cargando…» hasta que llegan sus
   clases; antes la edición de una clase de la asignatura anterior seguía abierta.

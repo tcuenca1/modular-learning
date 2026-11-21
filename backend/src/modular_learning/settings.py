@@ -15,6 +15,17 @@ PACKAGE_ROOT = Path(__file__).resolve().parent
 REPO_ROOT = PACKAGE_ROOT.parents[2]
 
 
+def cargar_entorno() -> None:
+    """
+    Lee el `.env` (el de la raíz del repositorio, o el primero que haya subiendo desde este
+    paquete) sin pisar las variables ya definidas. Lo llama cada punto de entrada (`ml-web`, `ml`
+    y los scripts) antes de leer la configuración; importar un módulo ya no lo carga de paso.
+    """
+    from dotenv import load_dotenv
+
+    load_dotenv()
+
+
 def ruta_data() -> Path:
     """Retorna la ruta raíz del directorio de datos (resuelto dinámicamente desde ML_DATA_DIR)."""
     env_dir = os.environ.get("ML_DATA_DIR")

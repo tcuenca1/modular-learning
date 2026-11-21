@@ -21,8 +21,6 @@ antes de arreglarlo**; si no se reproduce, anótalo y no cambies nada.
 
 ## 2. Diseño (mejoras, no fallos)
 
-- `routers/config.py` decide el proveedor por el entorno y crea `ContadorUsoIA` por su cuenta;
-  `load_dotenv()` se llama en tres sitios.
 
 ## Hallazgos
 

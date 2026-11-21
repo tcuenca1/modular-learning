@@ -4,7 +4,16 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import dotenv
 import pytest
+
+# Los tests nunca leen el `.env` del autor: tiene su clave de Gemini (cuota real, AGENTS.md
+# regla 3) y quizá DATABASE_URL. `settings.cargar_entorno()` lo pide al arrancar `ml-web`, `ml`
+# o un script; aquí no hace nada. Va antes de importar la aplicación.
+dotenv.load_dotenv = lambda *args, **kwargs: False  # type: ignore[assignment]
+
+# Variables que darían acceso a una IA real o a otra base de datos
+VARIABLES_REALES = ("GEMINI_API_KEY", "OPENAI_API_KEY", "OPENAI_BASE_URL", "ML_PROVEEDOR_IA")
 
 # `data/` del repositorio son los datos reales del autor (salvo `data/examples/`): ningún test
 # debe escribir ahí. Ver AGENTS.md, regla 2.
@@ -19,6 +28,13 @@ def _contenido_de_datos() -> set[str]:
         for p in DATOS_DEL_REPO.rglob("*")
         if p.relative_to(DATOS_DEL_REPO).parts[0] != "examples"
     }
+
+
+@pytest.fixture(autouse=True)
+def _sin_ia_real(monkeypatch):
+    """Aunque la terminal tenga la clave de IA, ningún test la ve (los que la necesitan la fijan)."""
+    for variable in VARIABLES_REALES:
+        monkeypatch.delenv(variable, raising=False)
 
 
 @pytest.fixture(autouse=True)

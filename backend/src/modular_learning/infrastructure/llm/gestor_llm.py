@@ -3,12 +3,10 @@
 from __future__ import annotations
 
 import os
-
-from dotenv import load_dotenv
+from typing import Any
 
 from modular_learning.core.ports.llm import LLMAdapterBase
-
-load_dotenv()
+from modular_learning.infrastructure.llm.cuota import ContadorUsoIA
 
 PROVEEDORES = ("gemini", "openai")
 
@@ -43,4 +41,22 @@ def ia_configurada() -> bool:
     return bool(clave_configurada())
 
 
-__all__ = ["PROVEEDORES", "ia_configurada", "obtener_llm", "proveedor_ia"]
+class EstadoIA:
+    """
+    Lo que la web muestra de la IA: si el proveedor tiene lo necesario para responder, cuál es y
+    las consultas de hoy de la cuenta. Usa el mismo contador que descuenta las consultas.
+    """
+
+    def __init__(self, contador: ContadorUsoIA) -> None:
+        self._contador = contador
+
+    def resumen(self) -> dict[str, Any]:
+        return {
+            "ia_configurada": ia_configurada(),
+            "proveedor_ia": proveedor_ia(),
+            # Con cuentas: consultas usadas hoy y tope diario (None si no hay cuota)
+            "cuota_ia": self._contador.estado(),
+        }
+
+
+__all__ = ["PROVEEDORES", "EstadoIA", "ia_configurada", "obtener_llm", "proveedor_ia"]

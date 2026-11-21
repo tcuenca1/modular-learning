@@ -6,13 +6,12 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from modular_learning.apps.api.dependencies import get_configuracion_service
+from modular_learning.apps.api.dependencies import get_configuracion_service, get_estado_ia
 from modular_learning.apps.api.errores import error_cliente, error_interno
 from modular_learning.apps.api.schemas import AvisosVistos, GuardarConfig
 from modular_learning.apps.api.seguridad import en_nube
 from modular_learning.core.application.configuracion import ConfiguracionService
-from modular_learning.infrastructure.llm.cuota import ContadorUsoIA
-from modular_learning.infrastructure.llm.gestor_llm import ia_configurada, proveedor_ia
+from modular_learning.infrastructure.llm.gestor_llm import EstadoIA
 from modular_learning.infrastructure.persistence.almacen import (
     almacen_por_defecto,
     cuentas_activas,
@@ -28,14 +27,13 @@ router = APIRouter(prefix="/api/config", tags=["config"])
 @router.get("")
 def obtener_configuracion(
     servicio: Annotated[ConfiguracionService, Depends(get_configuracion_service)],
+    estado_ia: Annotated[EstadoIA, Depends(get_estado_ia)],
 ) -> dict[str, Any]:
     datos = dict(servicio.obtener_ajustes())
     datos["en_nube"] = en_nube()
-    # Sin clave la web funciona, pero tutoría, quiz, ingesta y sílabos no (la web lo avisa)
-    datos["ia_configurada"] = ia_configurada()
-    datos["proveedor_ia"] = proveedor_ia()
-    # Con cuentas: consultas de IA usadas hoy y tope diario (None si no hay cuota)
-    datos["cuota_ia"] = ContadorUsoIA().estado()
+    # Sin clave la web funciona, pero tutoría, quiz, ingesta y sílabos no (la web lo avisa);
+    # con cuentas, también las consultas de IA usadas hoy y el tope diario
+    datos.update(estado_ia.resumen())
     if datos["en_nube"]:
         # En la nube las rutas son del servidor, no del equipo del usuario: no se exponen
         datos["carpeta_material"] = ""

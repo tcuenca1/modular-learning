@@ -36,7 +36,7 @@ from modular_learning.core.ports.tutoria import SesionesTutoriaRepo
 from modular_learning.infrastructure.documents.conversor_libreoffice import ConversorLibreOffice
 from modular_learning.infrastructure.documents.lector_documentos import LectorDocumentosLocal
 from modular_learning.infrastructure.llm.cuota import ContadorUsoIA, LLMConCuota
-from modular_learning.infrastructure.llm.gestor_llm import obtener_llm
+from modular_learning.infrastructure.llm.gestor_llm import EstadoIA, obtener_llm
 from modular_learning.infrastructure.obsidian.boveda_obsidian import BovedaObsidianAdapter
 from modular_learning.infrastructure.pdf.exportador_pdf import ExportadorPdfPyMuPDF
 from modular_learning.infrastructure.persistence.actividad import RegistroActividad
@@ -85,6 +85,8 @@ class Container:
     historial_repo: HistorialRepo
     guias_repo: GuiasRepo
     sesiones_tutoria_repo: SesionesTutoriaRepo
+    # Proveedor, si está configurado y cuota de hoy (lo que muestra Ajustes)
+    estado_ia: EstadoIA
     plugins_dict: dict[str, PluginPracticoBase]
 
     # Servicios de aplicación
@@ -143,12 +145,12 @@ def build_container(settings: Any | None = None) -> Container:
 
     # 1. Instanciación de adaptadores de infraestructura
     registro_actividad = RegistroActividad()
-    llm = LLMConCuota(
-        obtener_llm(),  # Gemini por defecto; ML_PROVEEDOR_IA=openai para uno compatible
-        ContadorUsoIA(
-            al_consumir=lambda cuenta: registro_actividad.accion(cuenta, "Consultas de IA")
-        ),
+    contador_ia = ContadorUsoIA(
+        al_consumir=lambda cuenta: registro_actividad.accion(cuenta, "Consultas de IA")
     )
+    # Gemini por defecto; ML_PROVEEDOR_IA=openai para uno compatible
+    llm = LLMConCuota(obtener_llm(), contador_ia)
+    estado_ia = EstadoIA(contador_ia)
     cronograma_repo = JsonCronogramaRepo()
     materia_repo = JsonMateriaRepo()
     registro_repo = JsonRegistroMaterialesRepo()
@@ -273,6 +275,7 @@ def build_container(settings: Any | None = None) -> Container:
         historial_repo=historial_repo,
         guias_repo=guias_repo,
         sesiones_tutoria_repo=sesiones_tutoria_repo,
+        estado_ia=estado_ia,
         plugins_dict=plugins_dict,
         tutoria_service=tutoria_service,
         evaluacion_service=evaluacion_service,

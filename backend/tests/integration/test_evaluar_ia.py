@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import os
 import sys
 from pathlib import Path
 
@@ -63,3 +64,19 @@ def test_un_caso_que_lanza_no_detiene_los_demas(evaluador, monkeypatch):
     resultados = evaluador.ejecutar(simulado=True)
     assert resultados[1].error == "RuntimeError: IA caída"
     assert resultados[0].ok and resultados[2].ok
+
+
+def test_con_ia_real_el_env_no_devuelve_la_base_de_datos(evaluador, monkeypatch):
+    # Hallazgo: el `.env` se cargaba al importar bootstrap, después de quitar DATABASE_URL, y la
+    # evaluación podía escribir en la base de datos del `.env`
+    from modular_learning import bootstrap, settings
+
+    monkeypatch.setattr(
+        settings, "cargar_entorno", lambda: monkeypatch.setenv("DATABASE_URL", "postgresql://x")
+    )
+    vistos = {}
+    monkeypatch.setattr(
+        bootstrap, "build_container", lambda: vistos.setdefault("url", os.getenv("DATABASE_URL"))
+    )
+    evaluador.preparar(simulado=False)
+    assert vistos == {"url": None}

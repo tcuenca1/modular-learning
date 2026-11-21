@@ -132,7 +132,7 @@ Implementaciones concretas de los puertos secundarios:
 - **`infrastructure/persistence/json_usuarios.py`**: Repositorio de cuentas (`usuarios/usuarios.json` del almacén global, nunca dentro de una cuenta).
 - **`infrastructure/persistence/actividad.py` (`RegistroActividad`)**: Registro diario para el administrador (`actividad/<fecha>.json`, 30 días): accesos con IP y navegador, acciones por cuenta y número de visitas sin sesión.
 - **`infrastructure/persistence/semilla.py` (`sembrar_cuenta`)**: Carga los datos de ejemplo en una cuenta nueva (`ML_SEMBRAR_EJEMPLOS`).
-- **`infrastructure/llm/gestor_llm.py` (`obtener_llm`)**: Elige el proveedor según `ML_PROVEEDOR_IA`: `gemini` (por defecto) u `openai`.
+- **`infrastructure/llm/gestor_llm.py` (`obtener_llm`, `EstadoIA`)**: Elige el proveedor según `ML_PROVEEDOR_IA`: `gemini` (por defecto) u `openai`. `EstadoIA` resume para Ajustes si la IA está configurada, cuál es y la cuota de hoy, con el mismo contador que `LLMConCuota`.
 - **`infrastructure/llm/gemini_adapter.py` (`LLM_GeminiAdapter`)**: Adaptador para Google Gemini (`google-genai`, modelo por defecto `gemini-3.5-flash-lite`) con reintentos ante fallos pasajeros y límites de tasa, y modelo de respaldo (`GEMINI_MODELO_RESPALDO`).
 - **`infrastructure/llm/openai_compatible.py` (`LLMOpenAICompatible`)**: Adaptador para cualquier API compatible con `POST /chat/completions` de OpenAI (OpenAI, Groq, OpenRouter, DeepSeek, Ollama, LM Studio) con la misma política de reintentos y respaldo. Usa `urllib`; las imágenes van como `image_url` y los PDF como texto.
 - **`infrastructure/llm/cuota.py` (`LLMConCuota`, `ContadorUsoIA`)**: Envoltorio de cualquier adaptador que cuenta las consultas de cada cuenta y lanza `CuotaIAAgotada` (429) al pasar `ML_CUOTA_IA_DIARIA` (100 por defecto).
@@ -181,7 +181,8 @@ Implementaciones concretas de los puertos secundarios:
 La función `build_container(settings: Any | None = None) -> Container` en `backend/src/modular_learning/bootstrap.py` es el único **Composition Root** del sistema:
 - Instancia todos los adaptadores de infraestructura y plugins.
 - Inyecta las dependencias en los 12 servicios de aplicación (`AutenticacionService` solo con login). También crea siempre `RegistroActividad` (un adaptador, no un servicio), que solo anota algo cuando hay cuentas.
-- Envuelve el LLM elegido por `obtener_llm()` en `LLMConCuota`.
+- Envuelve el LLM elegido por `obtener_llm()` en `LLMConCuota` y da `EstadoIA` con el mismo contador de consultas (los routers no leen el entorno para eso).
+- El `.env` lo lee `settings.cargar_entorno()`, que llaman los puntos de entrada (`ml-web` al importar `apps/api/main.py`, `ml` en su *callback* y `scripts/evaluar_ia.py`); importar un adaptador ya no lo carga. Los tests no lo leen nunca (`tests/conftest.py`).
 - Es consumido tanto por la CLI (`get_container()`) como por la API FastAPI (`Depends(get_container)` en `apps/api/dependencies.py`), permitiendo sustituir cualquier dependencia en las pruebas mediante `fake_adapters.py` o `create_app(container=...)`.
 
 ---

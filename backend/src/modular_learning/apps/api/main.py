@@ -11,13 +11,12 @@ import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.gzip import GZipMiddleware
 
-from modular_learning import bootstrap
+from modular_learning import bootstrap, settings
 from modular_learning.apps.api.actividad import RegistroUso
 from modular_learning.apps.api.autenticacion import Autenticacion
 from modular_learning.apps.api.errores import registrar_manejadores
@@ -55,7 +54,8 @@ from modular_learning.infrastructure.persistence.almacen import (
 )
 from modular_learning.infrastructure.persistence.semilla import sembrar_cuenta
 
-load_dotenv()
+# `ml-web` lee el `.env` antes de crear la aplicación (abajo, `app = create_app()`)
+settings.cargar_entorno()
 
 logger = logging.getLogger("modular_learning.api")
 

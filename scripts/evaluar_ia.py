@@ -196,11 +196,16 @@ class IASimulada:
 
 # ----------------------------------------------------------------------------- ejecución
 def preparar(simulado: bool) -> Any:
-    # Datos en una carpeta temporal y sin cuentas: no se toca nada del usuario
+    sys.path.insert(0, str(RAIZ / "backend" / "src"))
+    from modular_learning import settings
+
+    if not simulado:
+        settings.cargar_entorno()  # la clave de IA; antes de quitar lo de abajo, no después
+    # Datos en una carpeta temporal y sin cuentas: no se toca nada del usuario (ni su base de
+    # datos, aunque el `.env` tenga DATABASE_URL)
     os.environ["ML_DATA_DIR"] = tempfile.mkdtemp(prefix="ml_evaluacion_")
     os.environ.pop("ML_REQUIERE_ACCESO", None)
     os.environ.pop("DATABASE_URL", None)
-    sys.path.insert(0, str(RAIZ / "backend" / "src"))
     from modular_learning import bootstrap
 
     contenedor = bootstrap.build_container()
