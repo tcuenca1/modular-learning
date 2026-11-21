@@ -13,6 +13,7 @@ Las claves son rutas relativas con `/`, las mismas que en disco: `schedules/X_cr
 from __future__ import annotations
 
 import json
+import logging
 import os
 import threading
 import time
@@ -28,6 +29,11 @@ from typing import Any
 from modular_learning import settings
 
 TABLA = "documentos"
+
+# Copias de documentos JSON corruptos, guardadas antes de sobrescribirlos (por cuenta, con login)
+PREFIJO_RESPALDOS = "respaldos/"
+
+logger = logging.getLogger("modular_learning.almacen")
 
 # Un candado reentrante por documento, compartido por todas las instancias del proceso
 _CANDADOS: dict[str, threading.RLock] = {}
@@ -357,6 +363,29 @@ def almacen_en(ruta: str | None) -> tuple[AlmacenDocumentos, str] | None:
     return AlmacenArchivos(os.path.dirname(ruta)), os.path.basename(ruta)
 
 
+def _es_json(texto: str) -> bool:
+    try:
+        json.loads(texto)
+    except json.JSONDecodeError:
+        return False
+    return True
+
+
+def escribir_json(almacen: AlmacenDocumentos, clave: str, datos: Any, sangria: int = 2) -> None:
+    """
+    Escribe `datos` como JSON. Si lo guardado no es JSON válido, antes lo copia a
+    `respaldos/<clave>.<fecha>.bak`: el original no se pierde aunque nadie pudiera leerlo.
+    """
+    with almacen.bloquear(clave):
+        actual = almacen.leer(clave)
+        if actual is not None and actual.strip() and not _es_json(actual):
+            marca = time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6]
+            respaldo = f"{PREFIJO_RESPALDOS}{clave}.{marca}.bak"
+            almacen.escribir(respaldo, actual)
+            logger.warning("%s no era JSON válido; copia guardada en %s", clave, respaldo)
+        almacen.escribir(clave, json.dumps(datos, indent=sangria, ensure_ascii=False))
+
+
 class DocumentoJson:
     """Un documento JSON del almacén: el que usa por defecto o el de una ruta explícita."""
 
@@ -383,14 +412,17 @@ class DocumentoJson:
             return defecto
         try:
             return json.loads(texto)
-        except json.JSONDecodeError:
+        except json.JSONDecodeError as e:
+            # Se sigue con el valor por defecto; la próxima escritura guarda antes una copia
+            logger.warning("%s no es JSON válido (%s); se usa el valor por defecto", self.clave, e)
             return defecto
 
     def escribir(self, datos: Any, sangria: int = 2) -> None:
-        self.almacen.escribir(self.clave, json.dumps(datos, indent=sangria, ensure_ascii=False))
+        escribir_json(self.almacen, self.clave, datos, sangria)
 
 
 __all__ = [
+    "PREFIJO_RESPALDOS",
     "AlmacenArchivos",
     "AlmacenDocumentos",
     "AlmacenPorCuenta",
@@ -403,6 +435,7 @@ __all__ = [
     "cuenta_actual",
     "cuentas_activas",
     "en_cuenta",
+    "escribir_json",
     "validar_clave",
     "validar_prefijo",
 ]

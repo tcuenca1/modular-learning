@@ -35,8 +35,6 @@ Ejecutar `python scripts/evaluar_ia.py` (unas 8 consultas). Si falla la lectura 
 
 ## 2. Robustez de datos (verificar y, si aplica, corregir)
 
-- **JSON corrupto:** `DocumentoJson.leer` devuelve el valor por defecto y la siguiente escritura
-  destruye el original. Registrar el error y guardar una copia `.bak` antes de sobrescribir.
 - **Caché de PostgreSQL:** la escritura muta el diccionario compartido sin candado mientras
   otro hilo puede estar listándolo. Reemplazo atómico o copia bajo el candado.
 - **Bloqueo de cuenta por terceros:** quien conozca el correo de una cuenta puede mantenerla

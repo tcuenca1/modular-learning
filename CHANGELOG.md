@@ -45,6 +45,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   navegador, por pestaña y por cuenta) y se puede retomar o descartar.
 
 ### Corregido
+- Un documento JSON corrupto ya no se pierde: se registra el error y, antes de sobrescribirlo,
+  se guarda una copia en `respaldos/<clave>.<fecha>.bak` (en la cuenta, si hay login).
 - El almacén rechaza claves con `..`, segmentos vacíos, rutas absolutas o `\` (antes una clave
   `../x` leía fuera de la carpeta de datos); con login, una cuenta no puede salir de la suya.
 - Actualizar KaTeX a 0.19.1 en todo el árbol corrige GHSA-238p-pmpm-9mq7.
