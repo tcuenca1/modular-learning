@@ -9,6 +9,7 @@ from modular_learning import bootstrap
 from modular_learning.apps.api import session_store as modulo_store
 from modular_learning.apps.api.main import create_app
 from modular_learning.apps.api.session_store import SessionStore
+from modular_learning.infrastructure.persistence.json_tutoria import JsonSesionesTutoriaRepo
 from tests.unit.application.fake_adapters import FakeLLM
 
 ADMIN, CLAVE_ADMIN = "admin@correo.com", "clave-del-admin-1"
@@ -77,10 +78,10 @@ def test_la_tutoria_sigue_tras_reiniciar(datos):
 
 def test_una_tutoria_abandonada_caduca(datos):
     ahora = [1_000_000.0]
-    antes = _servidor(FakeLLM(), SessionStore(ahora=lambda: ahora[0]))
+    antes = _servidor(FakeLLM(), SessionStore(JsonSesionesTutoriaRepo(), ahora=lambda: ahora[0]))
     sid = _iniciar(antes)
     ahora[0] += modulo_store.CADUCIDAD_SESION_SEGUNDOS + 1
-    despues = _servidor(FakeLLM(), SessionStore(ahora=lambda: ahora[0]))
+    despues = _servidor(FakeLLM(), SessionStore(JsonSesionesTutoriaRepo(), ahora=lambda: ahora[0]))
     assert (
         despues.post(f"/api/tutoria/{sid}/duda", json={"paso": 0, "duda": "x"}).status_code == 404
     )
@@ -132,7 +133,7 @@ def test_con_login_otra_cuenta_no_retoma_la_tutoria(datos, monkeypatch):
 def test_al_iniciar_una_tutoria_se_borran_las_caducadas(datos):
     # Hallazgo AT-05 de la ronda 3: las abandonadas se quedaban para siempre en el almacén
     ahora = [1_000_000.0]
-    cliente = _servidor(FakeLLM(), SessionStore(ahora=lambda: ahora[0]))
+    cliente = _servidor(FakeLLM(), SessionStore(JsonSesionesTutoriaRepo(), ahora=lambda: ahora[0]))
     vieja = _iniciar(cliente)
     ahora[0] += modulo_store.CADUCIDAD_SESION_SEGUNDOS - 10
     reciente = cliente.post(
@@ -154,7 +155,7 @@ def test_una_escritura_vieja_no_pisa_una_nueva(datos, monkeypatch):
     from modular_learning.core.application.tutoria import SesionTutoria
     from modular_learning.infrastructure.persistence import almacen
 
-    store = SessionStore()
+    store = SessionStore(JsonSesionesTutoriaRepo())
     sesion = SesionTutoria("abc1", "Redes", "OSI", "INTERMEDIO", [{"titulo": "P1"}])
     store.guardar_sesion("abc1", sesion)
 
@@ -175,5 +176,5 @@ def test_una_escritura_vieja_no_pisa_una_nueva(datos, monkeypatch):
     store.persistir_sesion("abc1")
     vieja.join()
 
-    recuperada = SessionStore()._cargar("abc1")
+    recuperada = SessionStore(JsonSesionesTutoriaRepo())._cargar("abc1")
     assert recuperada is not None and recuperada.historial == sesion.historial

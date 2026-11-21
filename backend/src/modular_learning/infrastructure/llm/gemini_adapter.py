@@ -14,7 +14,7 @@ from google import genai
 from google.genai import types
 
 from modular_learning.core.domain.json_llm import limpiar_claves_json, parsear_json_tolerante
-from modular_learning.core.ports.llm import LLMAdapterBase, LLMNoDisponible
+from modular_learning.core.ports.llm import LLMAdapterBase, LLMNoDisponible, MensajeHistorial
 
 warnings.simplefilter("ignore")
 warnings.filterwarnings("ignore", category=FutureWarning)
@@ -151,7 +151,10 @@ class LLM_GeminiAdapter(LLMAdapterBase):
 
     # ------------------------------------------------------------------ generación
     def generar_texto(
-        self, prompt: str, contexto_previo: list[dict] | None = None, formato_json: bool = False
+        self,
+        prompt: str,
+        contexto_previo: list[MensajeHistorial] | None = None,
+        formato_json: bool = False,
     ) -> str:
         config = (
             types.GenerateContentConfig(response_mime_type="application/json")
@@ -213,7 +216,9 @@ class LLM_GeminiAdapter(LLMAdapterBase):
         except Exception as e:
             raise RuntimeError(f"Error al obtener JSON estructurado de Gemini: {e}") from e
 
-    def generar_respuesta_stream(self, prompt: str, contexto_previo: list[dict] | None = None):
+    def generar_respuesta_stream(
+        self, prompt: str, contexto_previo: list[MensajeHistorial] | None = None
+    ):
         """
         Texto en streaming. Si Gemini falla ANTES de emitir nada se reintenta con espera creciente
         (y con el modelo de respaldo); si falla a mitad no se puede reintentar sin repetir texto,

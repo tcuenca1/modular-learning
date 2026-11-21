@@ -133,7 +133,11 @@ def create_app(
 
     # Inyección del contenedor IoC y almacén de sesiones en el estado de la aplicación
     app.state.container = container
-    app.state.session_store = session_store or SessionStore()
+    # Las tutorías en curso se guardan con el repositorio del contenedor (se resuelve al usarlo:
+    # el contenedor puede crearse después que la aplicación)
+    app.state.session_store = session_store or SessionStore(
+        repo=lambda: (app.state.container or bootstrap.get_container()).sesiones_tutoria_repo
+    )
 
     # Con login activo (ML_REQUIERE_ACCESO) `/api/` exige sesión por cuenta (ver autenticacion.py)
     if cuentas_activas():

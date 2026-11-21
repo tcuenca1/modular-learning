@@ -1,5 +1,21 @@
+from __future__ import annotations
+
 from abc import ABC, abstractmethod
-from typing import Any
+from collections.abc import Iterator
+from typing import Any, Literal, TypedDict
+
+
+class MensajeHistorial(TypedDict):
+    """
+    Un mensaje de la conversación que se reenvía al modelo como contexto (`contexto_previo`).
+
+    `role` es quién habla: «user» (el estudiante o la aplicación) o «model» (la IA). `parts` son
+    los trozos de texto del mensaje, en orden; hoy siempre es uno. Es el formato de Gemini: los
+    adaptadores de otros proveedores lo traducen (el de OpenAI, «model» → «assistant»).
+    """
+
+    role: Literal["user", "model"]
+    parts: list[str]
 
 
 class LLMNoDisponible(RuntimeError):
@@ -30,7 +46,10 @@ class LLMAdapterBase(ABC):
 
     @abstractmethod
     def generar_texto(
-        self, prompt: str, contexto_previo: list[dict] | None = None, formato_json: bool = False
+        self,
+        prompt: str,
+        contexto_previo: list[MensajeHistorial] | None = None,
+        formato_json: bool = False,
     ) -> str:
         """
         Envía un prompt de texto y retorna la respuesta, con historial opcional. `formato_json`
@@ -50,10 +69,18 @@ class LLMAdapterBase(ABC):
         """Envía un prompt exigiendo un Structured Output en formato JSON y retorna el diccionario parseado."""
 
     @abstractmethod
-    def generar_respuesta_stream(self, prompt: str, contexto_previo: list[dict] | None = None):
+    def generar_respuesta_stream(
+        self, prompt: str, contexto_previo: list[MensajeHistorial] | None = None
+    ) -> Iterator[str]:
         """Envía un prompt y retorna un generador que produce chunks de texto en tiempo real (streaming)."""
 
 
 LLMPort = LLMAdapterBase
 
-__all__ = ["CuotaIAAgotada", "LLMAdapterBase", "LLMNoDisponible", "LLMPort"]
+__all__ = [
+    "CuotaIAAgotada",
+    "LLMAdapterBase",
+    "LLMNoDisponible",
+    "LLMPort",
+    "MensajeHistorial",
+]

@@ -12,7 +12,7 @@ from collections.abc import Callable, Iterator
 from datetime import datetime, timezone
 from typing import Any
 
-from modular_learning.core.ports.llm import CuotaIAAgotada, LLMAdapterBase
+from modular_learning.core.ports.llm import CuotaIAAgotada, LLMAdapterBase, MensajeHistorial
 from modular_learning.infrastructure.persistence.almacen import (
     AlmacenDocumentos,
     almacen_por_defecto,
@@ -99,7 +99,7 @@ class LLMConCuota(LLMAdapterBase):
         self.contador = contador or ContadorUsoIA()
 
     def generar_texto(
-        self, prompt: str, contexto_previo: list[dict] | None = None, **opciones: Any
+        self, prompt: str, contexto_previo: list[MensajeHistorial] | None = None, **opciones: Any
     ) -> str:
         self.contador.consumir()
         return self._llm.generar_texto(prompt, contexto_previo, **opciones)
@@ -113,7 +113,7 @@ class LLMConCuota(LLMAdapterBase):
         return self._llm.generar_json_estructurado(prompt)
 
     def generar_respuesta_stream(
-        self, prompt: str, contexto_previo: list[dict] | None = None
+        self, prompt: str, contexto_previo: list[MensajeHistorial] | None = None
     ) -> Iterator[str]:
         # Generador: la cuota se comprueba al empezar a leer, dentro del manejo de errores del flujo
         self.contador.consumir()

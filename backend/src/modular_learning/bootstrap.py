@@ -32,6 +32,7 @@ from modular_learning.core.ports.repositorios import (
     MateriaRepo,
     RegistroMaterialesRepo,
 )
+from modular_learning.core.ports.tutoria import SesionesTutoriaRepo
 from modular_learning.infrastructure.documents.conversor_libreoffice import ConversorLibreOffice
 from modular_learning.infrastructure.documents.lector_documentos import LectorDocumentosLocal
 from modular_learning.infrastructure.llm.cuota import ContadorUsoIA, LLMConCuota
@@ -57,6 +58,7 @@ from modular_learning.infrastructure.persistence.json_repositorios import (
     JsonProyectosRepo,
     JsonRegistroMaterialesRepo,
 )
+from modular_learning.infrastructure.persistence.json_tutoria import JsonSesionesTutoriaRepo
 from modular_learning.infrastructure.persistence.json_usuarios import JsonUsuariosRepo
 from modular_learning.infrastructure.plugins.cisco import CiscoPlugin
 from modular_learning.infrastructure.plugins.nodered import NodeRedPlugin
@@ -82,6 +84,7 @@ class Container:
     tarjetas_repo: TarjetasRepo
     historial_repo: HistorialRepo
     guias_repo: GuiasRepo
+    sesiones_tutoria_repo: SesionesTutoriaRepo
     plugins_dict: dict[str, PluginPracticoBase]
 
     # Servicios de aplicación
@@ -156,6 +159,7 @@ def build_container(settings: Any | None = None) -> Container:
     tarjetas_repo = JsonTarjetasRepo()
     historial_repo = JsonHistorialRepo()
     guias_repo = JsonGuiasRepo()
+    sesiones_tutoria_repo = JsonSesionesTutoriaRepo()
     plugin_config_repo = JsonPluginConfigRepo()
     proyectos_repo = JsonProyectosRepo()
 
@@ -268,6 +272,7 @@ def build_container(settings: Any | None = None) -> Container:
         tarjetas_repo=tarjetas_repo,
         historial_repo=historial_repo,
         guias_repo=guias_repo,
+        sesiones_tutoria_repo=sesiones_tutoria_repo,
         plugins_dict=plugins_dict,
         tutoria_service=tutoria_service,
         evaluacion_service=evaluacion_service,

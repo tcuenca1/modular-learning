@@ -90,7 +90,7 @@ def explicar_paso(
         raise HTTPException(status_code=404, detail="Paso inexistente en la sesión.")
 
     def fuente() -> Iterator[str]:
-        guardada = sesion.explicaciones.get(indice)
+        guardada = sesion.explicacion(indice)
         if guardada is not None:  # ya explicado (p. ej. antes de un reinicio): sin IA
             yield guardada
             return

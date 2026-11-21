@@ -14,7 +14,7 @@ from modular_learning.core.domain.materias import resolver_materia
 from modular_learning.core.ports.boveda import BovedaNotasPort
 from modular_learning.core.ports.config import AjustesPort
 from modular_learning.core.ports.documentos import LectorDocumentosPort
-from modular_learning.core.ports.llm import LLMPort
+from modular_learning.core.ports.llm import LLMPort, MensajeHistorial
 from modular_learning.core.ports.repositorios import CronogramaRepo, MateriaRepo
 
 NIVELES_PROFUNDIDAD = {
@@ -29,6 +29,11 @@ class PasoNoExiste(NoEncontrado, IndexError):
     """El índice de paso no existe en la sesión (404; sigue siendo un IndexError)."""
 
 
+# Versión del formato de `SesionTutoria.a_dict()`. 1: cada explicación se guardaba dos veces (en
+# el historial y en `explicaciones`, como texto). 2: `explicadas` apunta al mensaje del historial.
+VERSION_SESION = 2
+
+
 @dataclass
 class SesionTutoria:
     """Estado de una sesión de tutoría en curso."""
@@ -40,7 +45,8 @@ class SesionTutoria:
     pasos: list[dict[str, str]]
     materiales_asociados: list[str] = field(default_factory=list)
     subtemas_adicionales: list[str] = field(default_factory=list)
-    historial: list[dict[str, Any]] = field(default_factory=list)
+    # Conversación con la IA (roadmap, explicaciones y dudas): se reenvía como contexto
+    historial: list[MensajeHistorial] = field(default_factory=list)
     pasos_completados: set[int] = field(default_factory=set)
     # Pregunta de repaso fallada que motivó la sesión (modo refuerzo)
     enfoque: str | None = None
@@ -48,26 +54,82 @@ class SesionTutoria:
     fallos_previos: list[str] = field(default_factory=list)
     # Identificador único de la clase en el cronograma
     clase_id: str | None = None
-    # Texto ya generado de cada paso explicado: se reenvía sin otra consulta a la IA
-    explicaciones: dict[int, str] = field(default_factory=dict)
+    # Paso explicado → posición de su explicación en `historial`: se reenvía sin otra consulta
+    # a la IA y el texto no se guarda dos veces
+    explicadas: dict[int, int] = field(default_factory=dict)
+
+    def explicacion(self, indice_paso: int) -> str | None:
+        """El texto ya generado del paso, o None si aún no se explicó."""
+        posicion = self.explicadas.get(indice_paso)
+        if posicion is None or not 0 <= posicion < len(self.historial):
+            return None
+        mensaje = self.historial[posicion]
+        return "".join(mensaje.get("parts", [])) if mensaje.get("role") == "model" else None
+
+    def registrar_intercambio(self, prompt: str, respuesta: str) -> int:
+        """
+        Añade al historial la pregunta y la respuesta, juntas, y devuelve la posición de la
+        respuesta. Si otro hilo añade a la vez (una duda mientras se genera un paso), la posición
+        sigue siendo la de esta respuesta.
+        """
+        respuesta_modelo: MensajeHistorial = {"role": "model", "parts": [respuesta]}
+        self.historial.extend([{"role": "user", "parts": [prompt]}, respuesta_modelo])
+        for posicion in range(len(self.historial) - 1, -1, -1):
+            if self.historial[posicion] is respuesta_modelo:
+                return posicion
+        raise AssertionError("inalcanzable")
 
     def a_dict(self) -> dict[str, Any]:
         """Forma serializable en JSON (para guardarla y retomarla tras un reinicio)."""
         datos = asdict(self)
+        datos["version"] = VERSION_SESION
         datos["pasos_completados"] = sorted(self.pasos_completados)
-        datos["explicaciones"] = {str(k): v for k, v in self.explicaciones.items()}
+        datos["explicadas"] = {str(k): v for k, v in self.explicadas.items()}
         return datos
 
     @classmethod
     def desde_dict(cls, datos: dict[str, Any]) -> SesionTutoria:
-        """Inversa de `a_dict`; ignora campos desconocidos de versiones futuras."""
+        """
+        Inversa de `a_dict`; ignora campos desconocidos de versiones futuras y convierte las
+        sesiones guardadas con la versión 1 (sin `version`).
+        """
         conocidos = {f.name for f in fields(cls)}
         valores = {k: v for k, v in datos.items() if k in conocidos}
+        historial = [
+            {"role": m.get("role"), "parts": [str(p) for p in m.get("parts") or []]}
+            for m in valores.get("historial") or []
+            if isinstance(m, dict) and m.get("role") in ("user", "model")
+        ]
+        valores["historial"] = historial
         valores["pasos_completados"] = {int(i) for i in valores.get("pasos_completados", [])}
-        valores["explicaciones"] = {
-            int(k): str(v) for k, v in (valores.get("explicaciones") or {}).items()
+        if int(datos.get("version") or 1) < 2:
+            explicadas = _posiciones_de_explicaciones(historial, datos.get("explicaciones") or {})
+        else:
+            explicadas = {int(k): int(v) for k, v in (valores.get("explicadas") or {}).items()}
+        valores["explicadas"] = {
+            paso: posicion
+            for paso, posicion in explicadas.items()
+            if 0 <= posicion < len(historial) and historial[posicion]["role"] == "model"
         }
         return cls(**valores)
+
+
+def _posiciones_de_explicaciones(
+    historial: list[dict[str, Any]], explicaciones: dict[Any, Any]
+) -> dict[int, int]:
+    """
+    Versión 1 → 2: cada texto de `explicaciones` estaba también en el historial; se busca el
+    mensaje del modelo con ese texto (el último, si se explicó dos veces). Si no está, el paso se
+    olvida y se vuelve a explicar al pedirlo.
+    """
+    posiciones: dict[int, int] = {}
+    for paso, texto in explicaciones.items():
+        for posicion in range(len(historial) - 1, -1, -1):
+            mensaje = historial[posicion]
+            if mensaje["role"] == "model" and "".join(mensaje["parts"]) == str(texto):
+                posiciones[int(paso)] = posicion
+                break
+    return posiciones
 
 
 def normalizar_nivel(nivel: str | None) -> str:
@@ -249,10 +311,8 @@ conceptual o la duda, sin limitarte a dar la respuesta.
             raise PasoNoExiste(f"El paso {indice_paso} no existe en la sesión.")
         prompt = self.construir_prompt_explicacion(sesion, indice_paso)
         respuesta = self.llm.generar_texto(prompt, contexto_previo=sesion.historial)
-        sesion.historial.append({"role": "user", "parts": [prompt]})
-        sesion.historial.append({"role": "model", "parts": [respuesta]})
+        sesion.explicadas[indice_paso] = sesion.registrar_intercambio(prompt, respuesta)
         sesion.pasos_completados.add(indice_paso)
-        sesion.explicaciones[indice_paso] = respuesta
         return respuesta
 
     def explicar_paso_stream(self, sesion: SesionTutoria, indice_paso: int) -> Iterator[str]:
@@ -266,10 +326,8 @@ conceptual o la duda, sin limitarte a dar la respuesta.
             chunks.append(chunk)
             yield chunk
 
-        sesion.historial.append({"role": "user", "parts": [prompt]})
-        sesion.historial.append({"role": "model", "parts": ["".join(chunks)]})
+        sesion.explicadas[indice_paso] = sesion.registrar_intercambio(prompt, "".join(chunks))
         sesion.pasos_completados.add(indice_paso)
-        sesion.explicaciones[indice_paso] = "".join(chunks)
 
     def responder_duda(self, sesion: SesionTutoria, indice_paso: int, duda: str) -> str:
         """Resuelve una duda del estudiante sobre un paso manteniendo el contexto de la sesión."""
@@ -282,8 +340,7 @@ conceptual o la duda, sin limitarte a dar la respuesta.
             "entre signos de dólar."
         )
         respuesta = self.llm.generar_texto(prompt, contexto_previo=sesion.historial)
-        sesion.historial.append({"role": "user", "parts": [prompt]})
-        sesion.historial.append({"role": "model", "parts": [respuesta]})
+        sesion.registrar_intercambio(prompt, respuesta)
         return respuesta
 
     def finalizar_sesion(self, sesion: SesionTutoria) -> dict[str, Any]:
@@ -317,6 +374,7 @@ conceptual o la duda, sin limitarte a dar la respuesta.
 
 __all__ = [
     "NIVELES_PROFUNDIDAD",
+    "VERSION_SESION",
     "PasoNoExiste",
     "SesionTutoria",
     "TutoriaService",

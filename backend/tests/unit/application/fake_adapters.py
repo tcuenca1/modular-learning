@@ -17,7 +17,7 @@ from modular_learning.core.ports.config import AjustesPort
 from modular_learning.core.ports.conversor_pdf import ConversorPdfPort
 from modular_learning.core.ports.documentos import LectorDocumentosPort
 from modular_learning.core.ports.guias import ExportadorPdfPort, GuiasRepo
-from modular_learning.core.ports.llm import LLMPort
+from modular_learning.core.ports.llm import LLMPort, MensajeHistorial
 from modular_learning.core.ports.plugin_practico import (
     PluginConfigRepoPort,
     PluginMetadatos,
@@ -30,6 +30,7 @@ from modular_learning.core.ports.repositorios import (
     MateriaRepo,
     RegistroMaterialesRepo,
 )
+from modular_learning.core.ports.tutoria import SesionesTutoriaRepo, id_de_sesion_valido
 from modular_learning.core.ports.usuarios import HasheadorContrasenaPort, UsuariosRepo
 
 
@@ -52,7 +53,10 @@ class FakeLLM(LLMPort):
         self.llamadas_stream: list[dict[str, Any]] = []
 
     def generar_texto(
-        self, prompt: str, contexto_previo: list[dict] | None = None, formato_json: bool = False
+        self,
+        prompt: str,
+        contexto_previo: list[MensajeHistorial] | None = None,
+        formato_json: bool = False,
     ) -> str:
         self.llamadas_texto.append({"prompt": prompt, "contexto": contexto_previo})
         return self.texto_default
@@ -66,7 +70,7 @@ class FakeLLM(LLMPort):
         return self.json_default
 
     def generar_respuesta_stream(
-        self, prompt: str, contexto_previo: list[dict] | None = None
+        self, prompt: str, contexto_previo: list[MensajeHistorial] | None = None
     ) -> Iterator[str]:
         self.llamadas_stream.append({"prompt": prompt, "contexto": contexto_previo})
         yield from self.stream_chunks
@@ -441,6 +445,27 @@ class InMemoryHistorialRepo(HistorialRepo):
         quitados = len(self.eventos) - len(restantes)
         self.eventos = restantes
         return quitados
+
+
+class InMemorySesionesTutoriaRepo(SesionesTutoriaRepo):
+    """Sesiones de tutoría guardadas en memoria (copias, como si fueran a disco)."""
+
+    def __init__(self) -> None:
+        self.sesiones: dict[str, tuple[dict[str, Any], float]] = {}
+
+    def guardar(self, sesion_id: str, datos: dict[str, Any], actualizada: float) -> None:
+        if id_de_sesion_valido(sesion_id):
+            self.sesiones[sesion_id] = (copy.deepcopy(datos), actualizada)
+
+    def cargar(self, sesion_id: str) -> tuple[dict[str, Any], float] | None:
+        guardada = self.sesiones.get(sesion_id)
+        return (copy.deepcopy(guardada[0]), guardada[1]) if guardada else None
+
+    def eliminar(self, sesion_id: str) -> None:
+        self.sesiones.pop(sesion_id, None)
+
+    def listar(self) -> list[tuple[str, float]]:
+        return [(sid, actualizada) for sid, (_, actualizada) in self.sesiones.items()]
 
 
 class InMemoryGuiasRepo(GuiasRepo):

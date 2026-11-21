@@ -270,8 +270,9 @@ def test_los_datos_se_guardan_bajo_el_prefijo_de_la_cuenta(entorno):
 def test_la_sesion_de_tutoria_de_una_cuenta_no_la_usa_otra(entorno):
     from modular_learning.apps.api.session_store import SessionStore
     from modular_learning.infrastructure.persistence.almacen import en_cuenta
+    from modular_learning.infrastructure.persistence.json_tutoria import JsonSesionesTutoriaRepo
 
-    store = SessionStore()
+    store = SessionStore(JsonSesionesTutoriaRepo())
     with en_cuenta("aaaa"):
         store.guardar_sesion("s1", object())  # type: ignore[arg-type]
         store.guardar_quiz("q1", [{"p": 1}])

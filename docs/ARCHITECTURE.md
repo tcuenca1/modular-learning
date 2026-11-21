@@ -83,7 +83,8 @@ Contiene las entidades, estructuras de valor y algoritmos puros de negocio (sin 
 
 ### 2. Puertos (`modular_learning.core.ports`)
 Contratos (`typing.Protocol` y clases base abstractas) que definen cómo se comunica el núcleo con el exterior:
-- **`llm.py` (`LLMPort`, `LLMAdapterBase`)**: Generación de texto, análisis multimodal con archivo adjunto, respuestas en *streaming* y parseo resiliente de JSON.
+- **`llm.py` (`LLMPort`, `LLMAdapterBase`, `MensajeHistorial`)**: Generación de texto, análisis multimodal con archivo adjunto, respuestas en *streaming* y parseo resiliente de JSON. `MensajeHistorial` describe cada mensaje del contexto que se reenvía al modelo (`role` «user» o «model» y `parts`).
+- **`tutoria.py` (`SesionesTutoriaRepo`)**: Guarda las tutorías en curso de la cuenta (su forma serializable y la hora de última actividad) para retomarlas tras un reinicio.
 - **`repositorios.py`**: `MateriaRepo`, `CronogramaRepo` y `RegistroMaterialesRepo`.
 - **`boveda.py` (`BovedaNotasPort`)**: Escritura, lectura, listado y borrado de notas Markdown e índices (`MOC`) en la bóveda de Obsidian.
 - **`documentos.py` (`LectorDocumentosPort`)**: Extracción de texto y metadatos desde archivos locales y exploración de directorios sin usar `os` en el núcleo.
@@ -127,6 +128,7 @@ Implementaciones concretas de los puertos secundarios:
 - **`infrastructure/persistence/json_ajustes.py` (`JsonAjustesRepo`)**: Persistencia en `data/config/ajustes.json` y actualización en memoria de `settings`.
 - **`infrastructure/persistence/json_repaso.py`**: `JsonTarjetasRepo` (`data/repaso/tarjetas.json`) y `JsonHistorialRepo` (`data/repaso/historial.json`).
 - **`infrastructure/persistence/json_guias.py` (`JsonGuiasRepo`)**: Persistencia de cuadernos en `data/guias/guias.json`.
+- **`infrastructure/persistence/json_tutoria.py` (`JsonSesionesTutoriaRepo`)**: Un documento por tutoría en curso en `tutoria/sesiones/<id>.json` del almacén de la cuenta.
 - **`infrastructure/persistence/json_usuarios.py`**: Repositorio de cuentas (`usuarios/usuarios.json` del almacén global, nunca dentro de una cuenta).
 - **`infrastructure/persistence/actividad.py` (`RegistroActividad`)**: Registro diario para el administrador (`actividad/<fecha>.json`, 30 días): accesos con IP y navegador, acciones por cuenta y número de visitas sin sesión.
 - **`infrastructure/persistence/semilla.py` (`sembrar_cuenta`)**: Carga los datos de ejemplo en una cuenta nueva (`ML_SEMBRAR_EJEMPLOS`).
@@ -152,7 +154,7 @@ Implementaciones concretas de los puertos secundarios:
   - `errores.py`: manejador central de los errores del dominio (`registrar_manejadores`), `error_cliente`/`error_interno` y `sin_rutas`, que tapa rutas absolutas (Windows, UNC y POSIX) enteras aunque tengan espacios y conserva el resto del mensaje.
   - `actividad.py`: middleware `RegistroUso` que anota en `RegistroActividad` las acciones de `ACCIONES` y las visitas sin sesión.
   - `generacion.py` (`RegistroGeneraciones`): la explicación de un paso de tutoría se genera en un hilo propio, trozo a trozo; si el navegador se va, termina igual y al volver se reenvía sin otra consulta a la IA.
-  - `session_store.py` (`SessionStore`): tutorías y cuestionarios en curso por cuenta. Las tutorías se guardan además en `tutoria/sesiones/<id>.json` del almacén de la cuenta, así que sobreviven a un reinicio (caducan a los 7 días sin actividad).
+  - `session_store.py` (`SessionStore`): tutorías y cuestionarios en curso por cuenta. Las tutorías se guardan además con el puerto `SesionesTutoriaRepo` que da el contenedor (`tutoria/sesiones/<id>.json` del almacén de la cuenta), así que sobreviven a un reinicio (caducan a los 7 días sin actividad). El documento lleva versión (`SesionTutoria.a_dict`, hoy la 2): cada paso explicado apunta a su respuesta en el historial, sin guardar el texto dos veces, y las sesiones de la versión 1 se convierten al leerlas.
   - `tiempos.py`: cabecera `Server-Timing` y aviso de peticiones lentas (`ML_UMBRAL_LENTA_MS`).
 - **`frontend/` (SPA en React 19 + TypeScript + Tailwind CSS v4 + Vite)**:
   - **Menú lateral de 5 entradas (`frontend/src/components/layout/Sidebar.tsx` y `frontend/src/App.tsx`)**:

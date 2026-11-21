@@ -82,7 +82,7 @@ docs/                     ARCHITECTURE.md, DESPLIEGUE.md, manual/, PENDIENTES.md
 - El contenedor (`bootstrap.build_container`) es el único sitio que instancia adaptadores.
   El LLM va envuelto en `LLMConCuota` (cuota diaria por cuenta).
 - Estado en memoria del proceso (asume **un solo proceso**): sesiones de tutoría
-  (`SessionStore`, que además las guarda en `tutoria/sesiones/` del almacén para sobrevivir a un
+  (`SessionStore`, que además las guarda con el puerto `SesionesTutoriaRepo` para sobrevivir a un
   reinicio), generaciones de pasos en segundo plano (`apps/api/generacion.py`),
   limitadores de intentos de login y la caché de PostgreSQL (30 s).
 

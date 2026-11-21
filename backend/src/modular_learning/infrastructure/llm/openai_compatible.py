@@ -22,7 +22,7 @@ from collections.abc import Callable, Iterator
 from typing import Any, TypeVar
 
 from modular_learning.core.domain.json_llm import parsear_json_tolerante
-from modular_learning.core.ports.llm import LLMAdapterBase, LLMNoDisponible
+from modular_learning.core.ports.llm import LLMAdapterBase, LLMNoDisponible, MensajeHistorial
 
 T = TypeVar("T")
 
@@ -229,7 +229,10 @@ class LLMOpenAICompatible(LLMAdapterBase):
 
     # ------------------------------------------------------------------ LLMPort
     def generar_texto(
-        self, prompt: str, contexto_previo: list[dict] | None = None, formato_json: bool = False
+        self,
+        prompt: str,
+        contexto_previo: list[MensajeHistorial] | None = None,
+        formato_json: bool = False,
     ) -> str:
         mensajes = mensajes_chat(prompt, contexto_previo)
         return self._llamar(lambda modelo: self._completar(modelo, mensajes, formato_json))
@@ -268,7 +271,7 @@ class LLMOpenAICompatible(LLMAdapterBase):
         return self._llamar(lambda modelo: self._completar(modelo, mensajes, False))
 
     def generar_respuesta_stream(
-        self, prompt: str, contexto_previo: list[dict] | None = None
+        self, prompt: str, contexto_previo: list[MensajeHistorial] | None = None
     ) -> Iterator[str]:
         """
         Texto en streaming (SSE). Como en Gemini: si falla antes de emitir nada se reintenta (y

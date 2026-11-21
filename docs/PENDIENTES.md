@@ -21,14 +21,8 @@ antes de arreglarlo**; si no se reproduce, anótalo y no cambies nada.
 
 ## 2. Diseño (mejoras, no fallos)
 
-- `SessionStore` usa `DocumentoJson` directamente: un puerto `SesionesTutoriaRepo` inyectado
-  desde `bootstrap` (con fake) dejaría la persistencia de tutorías en un solo sitio.
-- El formato del historial de tutoría (`role`/`parts`) se guarda sin estar descrito en
-  `LLMPort`: describirlo con un `TypedDict` y versionar el documento.
 - `routers/config.py` decide el proveedor por el entorno y crea `ContadorUsoIA` por su cuenta;
   `load_dotenv()` se llama en tres sitios.
-- Cada explicación de un paso se guarda dos veces en la sesión de tutoría (historial y
-  `explicaciones`).
 
 ## Hallazgos
 

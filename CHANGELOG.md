@@ -53,6 +53,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   «/» o comillas se aceptan.
 
 ### Cambiado
+- Tutorías en curso: se guardan con un puerto propio (`SesionesTutoriaRepo`, con su fake y su
+  implementación en el almacén) que da el contenedor, en lugar de que `SessionStore` escriba los
+  documentos. El historial que se reenvía a la IA tiene su tipo descrito en `LLMPort`
+  (`MensajeHistorial`) y el documento guardado lleva versión (la 2). Cada explicación de un paso
+  se guarda una sola vez: el paso apunta a su respuesta en el historial (antes el texto estaba
+  también en `explicaciones`). Las tutorías guardadas con la versión anterior se retoman igual.
 - Cronogramas y sílabos: el estado de la vista se reparte en tres hooks
   (`useCatalogoAsignaturas`, `useCronogramaAsignatura` y `useSubidaSilabo`) y cada panel recibe
   su grupo de estado o acciones con nombre en lugar de unas 75 claves con `{...s}`. En
