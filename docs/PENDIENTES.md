@@ -35,10 +35,6 @@ Ejecutar `python scripts/evaluar_ia.py` (unas 8 consultas). Si falla la lectura 
 
 ## 2. Robustez de datos (verificar y, si aplica, corregir)
 
-- **Claves del almacén con `..`:** `AlmacenArchivos._ruta` une la clave sin rechazar `..`,
-  segmentos vacíos ni rutas absolutas. Hoy no hay un camino explotable (las claves salen de
-  slugs validados), pero falta la defensa: rechazar esas claves en `_ruta` y en
-  `AlmacenPorCuenta`, con un test de claves hostiles.
 - **JSON corrupto:** `DocumentoJson.leer` devuelve el valor por defecto y la siguiente escritura
   destruye el original. Registrar el error y guardar una copia `.bak` antes de sobrescribir.
 - **Caché de PostgreSQL:** la escritura muta el diccionario compartido sin candado mientras

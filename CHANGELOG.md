@@ -45,6 +45,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   navegador, por pestaña y por cuenta) y se puede retomar o descartar.
 
 ### Corregido
+- El almacén rechaza claves con `..`, segmentos vacíos, rutas absolutas o `\` (antes una clave
+  `../x` leía fuera de la carpeta de datos); con login, una cuenta no puede salir de la suya.
 - Actualizar KaTeX a 0.19.1 en todo el árbol corrige GHSA-238p-pmpm-9mq7.
 - Procesar un material ya no pisa una edición del cronograma hecha mientras responde la IA.
 - Las estadísticas ya no cuentan cronogramas de asignaturas borradas o renombradas.

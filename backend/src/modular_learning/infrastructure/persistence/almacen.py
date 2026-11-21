@@ -35,6 +35,40 @@ _GUARDA_CANDADOS = threading.Lock()
 _REINTENTOS_REEMPLAZO = 8
 
 
+class ClaveInvalida(ValueError):
+    """La clave no es una ruta relativa limpia (`..`, segmentos vacíos, absoluta, `\\`…)."""
+
+
+def _segmentos_validos(segmentos: list[str]) -> bool:
+    return all(s and s not in (".", "..") and "\x00" not in s for s in segmentos)
+
+
+def validar_clave(clave: str) -> str:
+    """
+    Devuelve la clave si es una ruta relativa limpia con `/`; si no, lanza ClaveInvalida.
+
+    Hoy todas las claves salen de slugs validados, pero el almacén se defiende por su cuenta:
+    una clave con `..` o absoluta podría leer fuera de la carpeta de datos o, con login, los
+    datos de otra cuenta.
+    """
+    if (
+        not clave
+        or clave.startswith("/")
+        or "\\" in clave
+        or (len(clave) >= 2 and clave[1] == ":")  # unidad de Windows (C:...)
+        or not _segmentos_validos(clave.split("/"))
+    ):
+        raise ClaveInvalida(f"Clave de documento no válida: {clave!r}")
+    return clave
+
+
+def validar_prefijo(prefijo: str) -> str:
+    """Como `validar_clave`, pero admite el prefijo vacío y una `/` final (`schedules/`)."""
+    if prefijo:
+        validar_clave(prefijo.removesuffix("/"))
+    return prefijo
+
+
 class AlmacenDocumentos(ABC):
     """Documentos de texto identificados por una clave con forma de ruta relativa."""
 
@@ -80,7 +114,7 @@ class AlmacenArchivos(AlmacenDocumentos):
         return self._raiz if self._raiz is not None else settings.ruta_data()
 
     def _ruta(self, clave: str) -> str:
-        return os.path.join(self.raiz, *clave.split("/"))
+        return os.path.join(self.raiz, *validar_clave(clave).split("/"))
 
     def _identidad_candado(self, clave: str) -> str:
         return os.path.normcase(os.path.abspath(self._ruta(clave)))
@@ -117,6 +151,7 @@ class AlmacenArchivos(AlmacenDocumentos):
 
     def listar(self, prefijo: str = "") -> list[str]:
         """Claves que empiezan por `prefijo`, también en subcarpetas (igual que en Postgres)."""
+        validar_prefijo(prefijo)
         carpeta = prefijo.rpartition("/")[0]
         base = os.path.join(self.raiz, *carpeta.split("/")) if carpeta else str(self.raiz)
         if not os.path.isdir(base):
@@ -202,9 +237,10 @@ class AlmacenPostgres(AlmacenDocumentos):
         self._vigente()
 
     def leer(self, clave: str) -> str | None:
-        return self._vigente().get(clave)
+        return self._vigente().get(validar_clave(clave))
 
     def escribir(self, clave: str, contenido: str) -> None:
+        validar_clave(clave)
         with self._pool.connection() as conn:
             conn.execute(
                 f"INSERT INTO {TABLA} (clave, contenido) VALUES (%s, %s) "
@@ -215,9 +251,11 @@ class AlmacenPostgres(AlmacenDocumentos):
         self._vigente()[clave] = contenido
 
     def listar(self, prefijo: str = "") -> list[str]:
+        validar_prefijo(prefijo)
         return sorted(c for c in self._vigente() if c.startswith(prefijo))
 
     def eliminar(self, clave: str) -> bool:
+        validar_clave(clave)
         with self._pool.connection() as conn:
             cursor = conn.execute(f"DELETE FROM {TABLA} WHERE clave = %s", (clave,))
         self._vigente().pop(clave, None)
@@ -282,19 +320,20 @@ class AlmacenPorCuenta(AlmacenDocumentos):
         self.prefijo = f"cuentas/{cuenta_id}/"
 
     def leer(self, clave: str) -> str | None:
-        return self._base.leer(self.prefijo + clave)
+        return self._base.leer(self.prefijo + validar_clave(clave))
 
     def escribir(self, clave: str, contenido: str) -> None:
-        self._base.escribir(self.prefijo + clave, contenido)
+        self._base.escribir(self.prefijo + validar_clave(clave), contenido)
 
     def listar(self, prefijo: str = "") -> list[str]:
+        validar_prefijo(prefijo)
         return [c[len(self.prefijo) :] for c in self._base.listar(self.prefijo + prefijo)]
 
     def eliminar(self, clave: str) -> bool:
-        return self._base.eliminar(self.prefijo + clave)
+        return self._base.eliminar(self.prefijo + validar_clave(clave))
 
     def bloquear(self, clave: str) -> AbstractContextManager[Any]:
-        return self._base.bloquear(self.prefijo + clave)
+        return self._base.bloquear(self.prefijo + validar_clave(clave))
 
 
 def almacen_por_defecto() -> AlmacenDocumentos:
@@ -356,6 +395,7 @@ __all__ = [
     "AlmacenDocumentos",
     "AlmacenPorCuenta",
     "AlmacenPostgres",
+    "ClaveInvalida",
     "DocumentoJson",
     "almacen_en",
     "almacen_global",
@@ -363,4 +403,6 @@ __all__ = [
     "cuenta_actual",
     "cuentas_activas",
     "en_cuenta",
+    "validar_clave",
+    "validar_prefijo",
 ]
