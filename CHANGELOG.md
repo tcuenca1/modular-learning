@@ -67,6 +67,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   navegador, por pestaña y por cuenta) y se puede retomar o descartar.
 
 ### Corregido
+- `GET /api/repaso/historial?materia=!!!` devolvía todo el historial; ahora responde 422, y
+  `materia` y `tema` tienen longitud máxima.
 - En Asignaturas › Material y › Proyectos, el filtro por asignatura no encontraba nada en las
   asignaturas de varias palabras (el registro guarda el slug y la vista comparaba el nombre).
 - Los mensajes de error con una ruta en medio quedan legibles: antes una ruta de Windows se

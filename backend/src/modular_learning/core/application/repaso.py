@@ -7,7 +7,7 @@ from collections import defaultdict
 from datetime import date, datetime
 from typing import Any
 
-from modular_learning.core.domain.materias import filtro_materia
+from modular_learning.core.domain.materias import filtro_materia, slug_de_filtro
 from modular_learning.core.domain.repaso_espaciado import Tarjeta, id_tarjeta, programar
 from modular_learning.core.domain.tipos import Pregunta
 from modular_learning.core.ports.repaso import HistorialRepo, TarjetasRepo
@@ -180,6 +180,8 @@ class RepasoService:
     def historial(
         self, materia: str | None = None, tema: str | None = None
     ) -> list[dict[str, Any]]:
+        """Eventos de estudio, del más reciente al más antiguo; «!!!» como materia es un error."""
+        slug_de_filtro(materia)  # valida: una materia sin letras ni números no es «todas»
         return self.historial_repo.listar(materia, tema)
 
     def eliminar_tarjeta(self, tarjeta_id: str) -> bool:

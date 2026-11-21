@@ -694,3 +694,12 @@ def test_si_la_ia_esta_saturada_el_cliente_recibe_un_mensaje_claro(app, client):
         texto = "".join(s.iter_text())
     assert 'data: {"chunk": "Primera parte "}' in texto
     assert "event: error" in texto and "Pulsa «Reintentar»" in texto and "event: fin" not in texto
+
+
+def test_historial_de_repaso_valida_la_materia(client):
+    for hostil in ("!!!", "???", "../../"):
+        assert client.get(f"/api/repaso/historial?materia={hostil}").status_code == 422, hostil
+    assert client.get("/api/repaso/historial?materia=" + "x" * 81).status_code == 422
+    assert client.get("/api/repaso/historial?tema=" + "x" * 301).status_code == 422
+    assert client.get("/api/repaso/historial?materia=Redes").json() == {"eventos": []}
+    assert client.get("/api/repaso/historial").status_code == 200

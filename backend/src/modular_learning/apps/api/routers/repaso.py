@@ -47,8 +47,8 @@ def repaso_pendiente(
 @router.get("/historial")
 def historial(
     servicio: Annotated[RepasoService, Depends(get_repaso_service)],
-    materia: str | None = None,
-    tema: str | None = None,
+    materia: MateriaFiltro = None,
+    tema: Annotated[str | None, Query(max_length=300)] = None,
 ) -> dict[str, list[dict[str, Any]]]:
     return {"eventos": servicio.historial(materia, tema)}
 

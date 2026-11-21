@@ -22,9 +22,12 @@ def _infracciones(ruta: Path) -> list[str]:
     arbol = ast.parse(ruta.read_text(encoding="utf-8"), filename=str(ruta))
     halladas = []
     for nodo in ast.walk(arbol):
-        if isinstance(nodo, ast.Call) and isinstance(nodo.func, ast.Name):
-            if nodo.func.id in LLAMADAS_PROHIBIDAS:
-                halladas.append(f"{nodo.func.id}() en la línea {nodo.lineno}")
+        if (
+            isinstance(nodo, ast.Call)
+            and isinstance(nodo.func, ast.Name)
+            and nodo.func.id in LLAMADAS_PROHIBIDAS
+        ):
+            halladas.append(f"{nodo.func.id}() en la línea {nodo.lineno}")
         if isinstance(nodo, ast.Attribute):
             base = nodo.value
             if isinstance(base, ast.Name) and base.id == "os" and nodo.attr in ATRIBUTOS_OS:
