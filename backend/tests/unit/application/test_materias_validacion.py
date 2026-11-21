@@ -129,3 +129,24 @@ def test_no_se_crea_otra_asignatura_con_el_nombre_de_una_renombrada():
     with pytest.raises(MateriaDuplicada):
         servicio.renombrar_materia("biologia", "fisica")
     servicio.renombrar_materia("quimica", "Física I")  # la propia asignatura sí puede
+
+
+def test_los_parciales_deben_terminar_en_una_clase_del_cronograma():
+    # Hallazgo QA-13 de la ronda 3 (ya pasaba en main)
+    from modular_learning.core.application.materias import MateriasService
+    from modular_learning.core.domain.errores import DatoInvalido
+    from tests.unit.application.fake_adapters import InMemoryCronogramaRepo, InMemoryMateriaRepo
+
+    servicio = MateriasService(
+        materia_repo=InMemoryMateriaRepo(["Redes"]),
+        cronograma_repo=InMemoryCronogramaRepo({"redes": [{"id": "c1", "tema": "OSI"}]}),
+    )
+    assert servicio.guardar_parciales("redes", [{"nombre": "P1", "hasta": "c1"}])
+    # Un corte antiguo, guardado con la fecha de la clase, se sigue aceptando
+    servicio.guardar_parciales(
+        "redes", [{"nombre": "P1", "hasta": "c1"}, {"nombre": "P0", "hasta": "05/03/2026"}]
+    )
+    with pytest.raises(DatoInvalido, match="no está en el cronograma"):
+        servicio.guardar_parciales("redes", [{"nombre": "P1", "hasta": "zzz"}])
+    with pytest.raises(DatoInvalido, match="nombre"):
+        servicio.guardar_parciales("redes", [{"nombre": " ", "hasta": "c1"}])

@@ -82,6 +82,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   navegador (por pestaña y por cuenta) y se puede retomar o descartar.
 
 ### Corregido
+- El cuestionario devuelve como mucho las preguntas pedidas, y una pregunta sin asignatura la
+  toma de su clase (antes no creaba tarjeta de repaso).
+- Un parcial que termina en una clase que no está en el cronograma, o sin nombre, se rechaza
+  con 422 (los cortes antiguos guardados con fecha se siguen aceptando).
 - Proveedor compatible con OpenAI: un `Retry-After` raro (negativo, NaN) ya no rompe la
   llamada; la clave se borra de los mensajes de error aunque el proveedor la repita; un
   servidor de IA apagado se anuncia como «No se puede conectar…» y no como «saturado», y las

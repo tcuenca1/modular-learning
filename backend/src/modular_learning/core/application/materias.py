@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from modular_learning.core.domain.cronograma import buscar_clase, nuevo_id_clase
-from modular_learning.core.domain.errores import NoEncontrado
+from modular_learning.core.domain.errores import DatoInvalido, NoEncontrado
 from modular_learning.core.domain.materias import (
     Materia,
     MateriaDuplicada,
@@ -220,8 +221,22 @@ class MateriasService:
         if not self.cronograma_repo:
             raise ValueError("No hay repositorio de cronogramas.")
         self._exigir_materia(materia)
+        ids = {str(c.get("id")) for c in self.cronograma_repo.obtener_cronograma(materia) or []}
+        for parcial in parciales:
+            nombre = str(parcial.get("nombre") or "").strip()
+            hasta = str(parcial.get("hasta") or "").strip()
+            if not nombre:
+                raise DatoInvalido("Cada parcial necesita un nombre.")
+            # El id de una clase del cronograma; los cortes antiguos guardaban una fecha
+            if hasta not in ids and not _FECHA_ANTIGUA.fullmatch(hasta):
+                raise DatoInvalido(
+                    f"«{nombre[:40]}» termina en una clase que no está en el cronograma."
+                )
         self.cronograma_repo.guardar_parciales(materia, parciales)
         return parciales
 
+
+# Formato de los cortes de parcial antiguos (`hasta` era la fecha de la clase)
+_FECHA_ANTIGUA = re.compile(r"\d{1,2}/\d{1,2}/\d{2,4}|\d{4}-\d{2}-\d{2}")
 
 __all__ = ["MateriasService"]
