@@ -35,8 +35,7 @@ Ejecutar `python scripts/evaluar_ia.py` (unas 8 consultas). Si falla la lectura 
 
 ## 2. Robustez de datos (verificar y, si aplica, corregir)
 
-- **Tutoría al reiniciar el servidor:** la sesión vive en memoria y se pierde (Render duerme el
-  servicio). Valorar guardarla en el almacén de la cuenta.
+*(Sin pendientes: lo de esta sección se hizo en la noche del 21-11-2026; ver CHANGELOG.)*
 
 ## 3. Antes de compartir con más gente (aplazado por decisión del autor)
 

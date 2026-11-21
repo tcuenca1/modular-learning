@@ -89,11 +89,15 @@ def explicar_paso(
     if not 0 <= indice < len(sesion.pasos):
         raise HTTPException(status_code=404, detail="Paso inexistente en la sesión.")
 
-    generacion = store.generaciones.obtener_o_iniciar(
-        store.clave_sesion(sesion_id),
-        indice,
-        lambda: servicio.explicar_paso_stream(sesion, indice),
-    )
+    def fuente() -> Iterator[str]:
+        guardada = sesion.explicaciones.get(indice)
+        if guardada is not None:  # ya explicado (p. ej. antes de un reinicio): sin IA
+            yield guardada
+            return
+        yield from servicio.explicar_paso_stream(sesion, indice)
+        store.persistir_sesion(sesion_id)
+
+    generacion = store.generaciones.obtener_o_iniciar(store.clave_sesion(sesion_id), indice, fuente)
 
     def eventos() -> Iterator[str]:
         try:
@@ -124,6 +128,7 @@ def resolver_duda(
         raise error_cliente(e, 404) from e
     except Exception as e:
         raise error_interno(e) from e
+    store.persistir_sesion(sesion_id)
     return {"respuesta": respuesta}
 
 

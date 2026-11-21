@@ -35,6 +35,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   con símbolos responde 422 en vez de tomarse como «todas».
 
 ### Cambiado
+- La tutoría en curso se guarda en el almacén de la cuenta y sobrevive a un reinicio del
+  servidor (Render lo duerme); los pasos ya explicados se reenvían sin consultar a la IA.
 - Un tercero que conozca el correo ya no bloquea la cuenta con 20 fallos: con la cuenta atacada,
   los orígenes que fallaron esperan 2ⁿ segundos entre intentos y la dueña entra desde el suyo.
 - Las fuentes se sirven desde la propia app: la web ya no pide nada a Google.
