@@ -51,7 +51,9 @@ class FakeLLM(LLMPort):
         self.llamadas_json: list[str] = []
         self.llamadas_stream: list[dict[str, Any]] = []
 
-    def generar_texto(self, prompt: str, contexto_previo: list[dict] | None = None) -> str:
+    def generar_texto(
+        self, prompt: str, contexto_previo: list[dict] | None = None, formato_json: bool = False
+    ) -> str:
         self.llamadas_texto.append({"prompt": prompt, "contexto": contexto_previo})
         return self.texto_default
 

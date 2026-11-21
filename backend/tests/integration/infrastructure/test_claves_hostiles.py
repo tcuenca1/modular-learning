@@ -23,6 +23,8 @@ HOSTILES = [
     "C:/Windows/x.json",
     "c:fuera.json",
     "a/b\x00.json",
+    "a/C:x.json",  # AT-08 de la ronda 3: en Windows saldría a la unidad C:
+    "a:b/c.json",
 ]
 
 

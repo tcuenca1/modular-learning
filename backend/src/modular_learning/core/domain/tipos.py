@@ -44,6 +44,7 @@ class Pregunta(TypedDict, total=False):
     explicacion: str
     materia: str
     tema: str
+    tarjeta_id: str  # solo en las preguntas de un repaso: la tarjeta que se reprograma
 
 
 Cronograma = list[Clase]
