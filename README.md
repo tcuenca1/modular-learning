@@ -29,7 +29,7 @@ Tiene dos interfaces sobre el mismo núcleo: una **web** (`ml-web`) y una **lín
 - **Clave de API de Google Gemini.** Se obtiene en [Google AI Studio](https://aistudio.google.com/), que ofrece un nivel gratuito con límites de uso. Sin clave la aplicación arranca y puedes ver asignaturas, cronogramas y progreso, pero la tutoría, los cuestionarios, la ingesta de material y la lectura de sílabos no funcionan (la web lo avisa en Ajustes).
 - **LibreOffice** (opcional): mejora la lectura de presentaciones `.pptx`. Sin él se extrae solo el texto.
 
-Gemini es por ahora el único modelo soportado.
+Gemini es el proveedor por defecto. También puedes usar cualquier API compatible con la de OpenAI (OpenAI, Groq, OpenRouter, DeepSeek o un modelo local con Ollama o LM Studio) con `ML_PROVEEDOR_IA=openai`; ver [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md#proveedor-de-ia). Esa vía está probada contra un servidor simulado; la calidad de las respuestas depende del modelo que elijas.
 
 ---
 
@@ -108,9 +108,9 @@ ml --help         # lista todos los subcomandos
 ml init           # tutoría guiada en la terminal
 ml es             # extrae las clases de un sílabo y genera su cronograma
 ml im             # ingesta interactiva de documentos
-ml quiz           # cuestionario sobre temas completados
+ml quiz           # cuestionario sobre temas completados (--materia, --cantidad)
 ml stats          # progreso por asignatura y plugins activos
-ml up             # actualiza la memoria de un plugin práctico
+ml up             # actualiza la memoria de un plugin práctico (--carpeta)
 ```
 
 En Windows usa PowerShell, cmd o Windows Terminal: los menús interactivos no funcionan en Git Bash.

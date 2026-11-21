@@ -22,14 +22,11 @@ from modular_learning.apps.api.seguridad import (
 )
 from modular_learning.bootstrap import Container
 from modular_learning.core.application.autenticacion import AutenticacionService
+from modular_learning.core.domain.errores import ErrorDominio
 from modular_learning.core.domain.usuarios import (
     CredencialesInvalidas,
     DemasiadosIntentos,
-    RegistroNoDisponible,
     Usuario,
-    UsuarioDuplicado,
-    UsuarioInvalido,
-    UsuarioNoEncontrado,
 )
 from modular_learning.infrastructure.persistence.actividad import RegistroActividad
 from modular_learning.infrastructure.persistence.almacen import cuentas_activas
@@ -161,9 +158,7 @@ def iniciar_sesion(
         raise HTTPException(status_code=401, detail=str(e)) from e
     except DemasiadosIntentos as e:
         _anotar(actividad, "acceso_bloqueado", correo=body.correo, origen=_origen(request))
-        raise HTTPException(
-            status_code=429, detail=str(e), headers={"Retry-After": str(e.espera_segundos)}
-        ) from e
+        raise error_cliente(e) from e  # 429 con Retry-After
     _anotar(
         actividad,
         "acceso",
@@ -199,16 +194,8 @@ def registrarse(
         usuario, token = servicio.registrar(
             body.correo, body.nombre, body.contrasena, max_cuentas(), _agente(request)
         )
-    except DemasiadosIntentos as e:
-        raise HTTPException(
-            status_code=429, detail=str(e), headers={"Retry-After": str(e.espera_segundos)}
-        ) from e
-    except RegistroNoDisponible as e:
-        raise HTTPException(status_code=403, detail=str(e)) from e
-    except UsuarioDuplicado as e:
-        raise error_cliente(e, 409) from e
-    except UsuarioInvalido as e:
-        raise error_cliente(e, 422) from e
+    except ErrorDominio as e:  # 429, 403, 409 o 422 según la familia
+        raise error_cliente(e) from e
     _anotar(
         actividad,
         "registro",
@@ -312,8 +299,6 @@ def cambiar_contrasena(
         token = servicio.cambiar_contrasena(usuario.id, body.actual, body.nueva, _agente(request))
     except CredencialesInvalidas as e:
         raise HTTPException(status_code=401, detail=str(e)) from e
-    except UsuarioInvalido as e:
-        raise error_cliente(e, 422) from e
     _anotar(_actividad_de(request), "contrasena", cuenta_id=usuario.id, correo=usuario.correo)
     # Las demás sesiones quedan cerradas; esta recibe un token nuevo
     _poner_cookie(request, respuesta, token, servicio.duracion)
@@ -334,14 +319,8 @@ def crear_usuario(
     _: Annotated[Usuario, Depends(_admin)],
     servicio: Annotated[AutenticacionService, Depends(_servicio)],
 ) -> dict[str, Any]:
-    try:
-        return {
-            "usuario": servicio.crear_usuario(body.correo, body.nombre, body.contrasena).publico()
-        }
-    except UsuarioDuplicado as e:
-        raise error_cliente(e, 409) from e
-    except UsuarioInvalido as e:
-        raise error_cliente(e, 422) from e
+    # Duplicado → 409, datos inválidos → 422 (manejador central)
+    return {"usuario": servicio.crear_usuario(body.correo, body.nombre, body.contrasena).publico()}
 
 
 @router.patch("/usuarios/{usuario_id}")
@@ -351,16 +330,10 @@ def actualizar_usuario(
     _: Annotated[Usuario, Depends(_admin)],
     servicio: Annotated[AutenticacionService, Depends(_servicio)],
 ) -> dict[str, Any]:
-    try:
-        return {
-            "usuario": servicio.actualizar_usuario(
-                usuario_id, body.activo, body.contrasena
-            ).publico()
-        }
-    except UsuarioNoEncontrado as e:
-        raise error_cliente(e, 404) from e
-    except UsuarioInvalido as e:
-        raise error_cliente(e, 422) from e
+    # No existe → 404, datos inválidos → 422 (manejador central)
+    return {
+        "usuario": servicio.actualizar_usuario(usuario_id, body.activo, body.contrasena).publico()
+    }
 
 
 __all__ = ["router"]

@@ -6,6 +6,13 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 ## [Sin publicar]
 
 ### Añadido
+- Test de arquitectura que comprueba que `core/` no hace E/S (`open`, `print`, `os.walk`…,
+  `settings`); la documentación ya lo daba por hecho.
+- Proveedor de IA compatible con OpenAI (OpenAI, Groq, OpenRouter, DeepSeek, Ollama, LM Studio)
+  con `ML_PROVEEDOR_IA=openai` y `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `OPENAI_MODEL` y
+  `OPENAI_MODELO_RESPALDO`. Gemini sigue siendo el valor por defecto; un valor desconocido en
+  `ML_PROVEEDOR_IA` detiene el arranque con el motivo. No sigue redirecciones, para no reenviar
+  la clave a otro host.
 - Registro de cuenta desde la pantalla de acceso, desactivado por defecto: con código de
   invitación (`ML_CODIGO_REGISTRO`) o abierto (`ML_REGISTRO_ABIERTO=1`), con límite de intentos
   por origen y tope de cuentas (`ML_MAX_CUENTAS`).
@@ -30,8 +37,31 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   sesiones abiertas y tutoría retomada.
 - `ML_PROXIES_CONFIABLES` para obtener la IP real del visitante detrás de proxies.
 - Límite global de intentos de inicio de sesión (antes de calcular el hash) y por origen.
+- Cuestionario y repaso por asignatura y con número de preguntas (3, 5 o 10) en Estudiar ›
+  Repaso; en la CLI, `ml quiz --materia "Redes I" --cantidad 5`. Una asignatura escrita solo
+  con símbolos responde 422 en vez de tomarse como «todas»; los nombres del catálogo con «–»,
+  «/» o comillas se aceptan.
 
 ### Cambiado
+- `ML_EN_NUBE` se lee en un solo sitio (`seguridad.en_nube`) y acepta `1`, `true` o `si`.
+- `docs/ARCHITECTURE.md` al día: doce servicios, doce routers, cuentas, cuota, actividad,
+  generación en segundo plano, tutoría persistente, proveedor OpenAI y vistas partidas.
+- La imagen Docker corre sin root (usuario `app`, uid 10001). Un volumen creado por una versión
+  anterior se pasa a ese usuario una vez; ver `docs/DESPLIEGUE.md`.
+- `MaterialView` y `SilabosView` (unas 1300 líneas cada una) se parten en paneles y hooks
+  (`views/material/`, `views/silabos/`) sin cambiar lo que se ve; ambas tienen tests de vista.
+- Tipos del dominio (`core/domain/tipos.py`: `Clase`, `Cronograma`, `Parcial`, `Pregunta`)
+  en las firmas del puerto de cronogramas y de los servicios de materias, cuestionario y
+  repaso. Son `TypedDict`: lo guardado no cambia.
+- Manejador central de errores del dominio (`core/domain/errores.py`): cada familia
+  (dato inválido, no encontrado, conflicto, no permitido, demasiadas solicitudes) se traduce a
+  422/404/409/403/429 en un solo sitio; los routers ya no repiten esos `try/except`.
+- La tutoría en curso se guarda en el almacén de la cuenta y sobrevive a un reinicio del
+  servidor (Render lo duerme); los pasos ya explicados se reenvían sin consultar a la IA. Las
+  abandonadas caducan a los 7 días y se borran al empezar otra.
+- Un tercero que conozca el correo ya no bloquea la cuenta con 20 fallos: con la cuenta atacada,
+  la dueña entra desde un origen donde ya había entrado; los orígenes desconocidos comparten un
+  intento cada 45 s (el mismo ritmo máximo que antes) y los que fallaron esperan 2ⁿ segundos.
 - Las fuentes se sirven desde la propia app: la web ya no pide nada a Google.
 - En el menú móvil el foco del teclado no sale del menú mientras está abierto.
 - La CLI valida los nombres de asignatura nuevos con las mismas reglas que la web.
@@ -39,15 +69,32 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 - La tutoría en curso se conserva al cambiar de pantalla o recargar la página. El paso que se
   estaba explicando termina de generarse en el servidor y al volver se recibe sin otra consulta
   a la IA. La tutoría se guarda en el
-  navegador, por pestaña y por cuenta) y se puede retomar o descartar.
+  navegador (por pestaña y por cuenta) y se puede retomar o descartar.
 
 ### Corregido
+- `GET /api/repaso/historial?materia=!!!` devolvía todo el historial; ahora responde 422, y
+  `materia` y `tema` tienen longitud máxima.
+- En Asignaturas › Material y › Proyectos, el filtro por asignatura no encontraba nada en las
+  asignaturas de varias palabras (el registro guarda el slug y la vista comparaba el nombre).
+- Los mensajes de error con una ruta en medio quedan legibles y la ruta se tapa entera: llega
+  hasta la última palabra con separador de la línea (o hasta la comilla), así que una carpeta
+  con espacios («Nombre Segundo Apellido») no queda a la vista. También se tapan las rutas UNC y
+  las URL (`https://…`) ya no se rompen.
+- PostgreSQL: escribir mientras otro hilo lista ya no rompe con «dictionary changed size during
+  iteration»; la instantánea en memoria se reemplaza entera en vez de modificarse.
+- Un documento JSON corrupto ya no se pierde: se registra el error y, antes de sobrescribirlo,
+  se guarda una copia en `respaldos/<clave>.<fecha>.bak` (en la cuenta, si hay login). Uno que
+  ni siquiera es texto UTF-8 se sobrescribe (sin copia) en lugar de bloquear el guardado.
+- El almacén rechaza claves con `..`, segmentos vacíos, rutas absolutas o `\` (antes una clave
+  `../x` leía fuera de la carpeta de datos); con login, una cuenta no puede salir de la suya.
 - Actualizar KaTeX a 0.19.1 en todo el árbol corrige GHSA-238p-pmpm-9mq7.
 - Procesar un material ya no pisa una edición del cronograma hecha mientras responde la IA.
 - Las estadísticas ya no cuentan cronogramas de asignaturas borradas o renombradas.
 
 ### Eliminado
 - `sincronizador.py`, que no se usaba.
+- `apps/cli/commands/snapshot.py`, que no estaba registrado en la CLI y volcaba el código
+  completo de un proyecto (sin excluir `.env`). Lo sustituye `ml up --carpeta <ruta>`.
 
 ## [1.0.0] - 2026-11-16
 

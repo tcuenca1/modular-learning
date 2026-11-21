@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from modular_learning.apps.api.dependencies import (
     get_evaluacion_service,
@@ -14,7 +14,12 @@ from modular_learning.apps.api.dependencies import (
 from modular_learning.apps.api.errores import error_cliente, error_interno
 from modular_learning.apps.api.schemas import RespuestaQuiz
 from modular_learning.apps.api.session_store import SessionStore
-from modular_learning.core.application.evaluacion import EvaluacionService
+from modular_learning.core.application.evaluacion import (
+    MAX_PREGUNTAS,
+    PREGUNTAS_POR_DEFECTO,
+    EvaluacionService,
+)
+from modular_learning.core.domain.materias import LONGITUD_MAXIMA_NOMBRE
 
 router = APIRouter(prefix="/api/quiz", tags=["quiz"])
 
@@ -33,9 +38,11 @@ def publicar_quiz(store: SessionStore, preguntas: list[dict[str, Any]]) -> dict[
 def generar_quiz(
     servicio: Annotated[EvaluacionService, Depends(get_evaluacion_service)],
     store: Annotated[SessionStore, Depends(get_session_store)],
+    materia: Annotated[str | None, Query(max_length=LONGITUD_MAXIMA_NOMBRE)] = None,
+    cantidad: Annotated[int, Query(ge=1, le=MAX_PREGUNTAS)] = PREGUNTAS_POR_DEFECTO,
 ) -> dict[str, Any]:
     try:
-        preguntas = servicio.generar_quiz()
+        preguntas = servicio.generar_quiz(materia=materia, cantidad=cantidad)
     except (FileNotFoundError, ValueError) as e:
         raise error_cliente(e) from e
     except Exception as e:

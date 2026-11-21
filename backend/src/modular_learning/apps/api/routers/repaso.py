@@ -4,40 +4,51 @@ from __future__ import annotations
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from modular_learning.apps.api.dependencies import get_repaso_service, get_session_store
 from modular_learning.apps.api.routers.quiz import publicar_quiz
 from modular_learning.apps.api.session_store import SessionStore
 from modular_learning.core.application.repaso import RepasoService
+from modular_learning.core.domain.materias import LONGITUD_MAXIMA_NOMBRE
 
 router = APIRouter(prefix="/api/repaso", tags=["repaso"])
+
+
+MateriaFiltro = Annotated[str | None, Query(max_length=LONGITUD_MAXIMA_NOMBRE)]
 
 
 @router.get("/resumen")
 def resumen(
     servicio: Annotated[RepasoService, Depends(get_repaso_service)],
+    materia: MateriaFiltro = None,
 ) -> dict[str, Any]:
-    return servicio.resumen()
+    return servicio.resumen(materia=materia)  # materia inválida → 422 (manejador central)
 
 
 @router.get("/pendientes")
 def repaso_pendiente(
     servicio: Annotated[RepasoService, Depends(get_repaso_service)],
     store: Annotated[SessionStore, Depends(get_session_store)],
+    materia: MateriaFiltro = None,
 ) -> dict[str, Any]:
     """Crea un quiz con las preguntas cuya fecha de repaso ya llegó (sin llamar al LLM)."""
-    preguntas = servicio.preguntas_pendientes()
+    preguntas = servicio.preguntas_pendientes(materia=materia)
     if not preguntas:
-        raise HTTPException(status_code=404, detail="No tienes preguntas pendientes de repaso hoy.")
+        detalle = (
+            f"No tienes preguntas pendientes de repaso hoy en «{materia.strip()}»."
+            if materia and materia.strip()
+            else "No tienes preguntas pendientes de repaso hoy."
+        )
+        raise HTTPException(status_code=404, detail=detalle)
     return publicar_quiz(store, preguntas)
 
 
 @router.get("/historial")
 def historial(
     servicio: Annotated[RepasoService, Depends(get_repaso_service)],
-    materia: str | None = None,
-    tema: str | None = None,
+    materia: MateriaFiltro = None,
+    tema: Annotated[str | None, Query(max_length=300)] = None,
 ) -> dict[str, list[dict[str, Any]]]:
     return {"eventos": servicio.historial(materia, tema)}
 

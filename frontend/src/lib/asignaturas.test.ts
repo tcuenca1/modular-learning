@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   buscarMateriaPorClave,
   clave,
+  esDeLaMateria,
   clasesConFecha,
   describirFecha,
   enlaceTutoria,
@@ -209,3 +210,13 @@ describe('resolverMateriaSubida (P23)', () => {
 })
 
 
+
+describe('esDeLaMateria', () => {
+  it('compara slug con nombre ignorando tildes, mayúsculas y separadores', () => {
+    expect(esDeLaMateria('arquitectura-de-software', 'Arquitectura de Software')).toBe(true)
+    expect(esDeLaMateria('ingenieria_de_software_ii', 'Ingeniería de Software II')).toBe(true)
+    expect(esDeLaMateria('redes', 'Redes II')).toBe(false)
+    expect(esDeLaMateria(undefined, 'Redes')).toBe(false)
+    expect(esDeLaMateria('', 'Redes')).toBe(false)
+  })
+})

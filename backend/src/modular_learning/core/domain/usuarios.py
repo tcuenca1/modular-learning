@@ -7,11 +7,20 @@ import binascii
 import hashlib
 import hmac
 import json
+import math
 import re
 import secrets
 import threading
 from dataclasses import asdict, dataclass, field
 from typing import Any
+
+from modular_learning.core.domain.errores import (
+    Conflicto,
+    DatoInvalido,
+    DemasiadasSolicitudes,
+    NoEncontrado,
+    NoPermitido,
+)
 
 LONGITUD_MINIMA_CONTRASENA = 10
 LONGITUD_MAXIMA_CONTRASENA = 128
@@ -20,19 +29,19 @@ MAXIMO_SESIONES = 10
 _FORMATO_CORREO = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
-class UsuarioInvalido(ValueError):
+class UsuarioInvalido(DatoInvalido):
     """Los datos de la cuenta no cumplen las reglas (correo, nombre o contraseña)."""
 
 
-class UsuarioDuplicado(ValueError):
+class UsuarioDuplicado(Conflicto):
     """Ya existe una cuenta con ese correo."""
 
 
-class RegistroNoDisponible(Exception):
+class RegistroNoDisponible(NoPermitido):
     """El servidor ya alcanzó el máximo de cuentas que admite el registro."""
 
 
-class UsuarioNoEncontrado(LookupError):
+class UsuarioNoEncontrado(NoEncontrado):
     """No existe la cuenta."""
 
 
@@ -40,12 +49,15 @@ class CredencialesInvalidas(Exception):
     """Correo o contraseña incorrectos, o cuenta desactivada. El mensaje no dice cuál."""
 
 
-class DemasiadosIntentos(Exception):
+class DemasiadosIntentos(DemasiadasSolicitudes):
     """Demasiados intentos fallidos: hay que esperar `espera_segundos`."""
 
     def __init__(self, espera_segundos: int):
-        super().__init__(f"Demasiados intentos. Espera {max(1, espera_segundos // 60)} min.")
-        self.espera_segundos = espera_segundos
+        if espera_segundos < 60:
+            texto = f"{max(1, espera_segundos)} s"
+        else:
+            texto = f"{math.ceil(espera_segundos / 60)} min"
+        super().__init__(f"Demasiados intentos. Espera {texto}.", espera_segundos)
 
 
 def normalizar_identificador(texto: str) -> str:
@@ -215,6 +227,25 @@ class LimitadorIntentos:
     def limpiar(self, clave: str) -> None:
         with self._candado:
             self._fallos.pop(clave, None)
+
+    def excedida(self, clave: str, ahora: float) -> bool:
+        """True si la clave ya llegó al máximo de fallos en la ventana (sin lanzar)."""
+        with self._candado:
+            return len(self._vigentes(clave, ahora)) >= self.maximo
+
+    def exigir_espera_progresiva(self, clave: str, ahora: float, tope: float) -> None:
+        """
+        Tras n fallos vigentes de la clave, el siguiente intento debe esperar 2**n segundos
+        (hasta `tope`) desde el último fallo; si no, lanza DemasiadosIntentos.
+        """
+        with self._candado:
+            vigentes = self._vigentes(clave, ahora)
+            if not vigentes:
+                return
+            espera = min(2.0 ** len(vigentes), tope)
+            transcurrido = ahora - vigentes[-1]
+            if transcurrido < espera:
+                raise DemasiadosIntentos(max(1, math.ceil(espera - transcurrido)))
 
 
 __all__ = [

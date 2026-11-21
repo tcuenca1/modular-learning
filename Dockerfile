@@ -23,6 +23,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
+# Usuario sin privilegios que ejecuta el servidor (uid/gid fijos: 10001). Si alguien aprovechara
+# un fallo de la app, no tendría permisos de root dentro del contenedor.
+RUN groupadd --system --gid 10001 app \
+    && useradd --system --uid 10001 --gid app --home-dir /home/app --create-home \
+       --shell /usr/sbin/nologin app
+
 # Capa de dependencias: solo depende de pyproject.toml, así que un cambio de código no vuelve a
 # instalarlas (es lo más lento del build). Se extraen del propio manifiesto para no duplicarlas.
 COPY backend/pyproject.toml backend/README.md ./backend/
@@ -44,6 +50,12 @@ COPY data/examples/ ./semilla/
 COPY deploy/arranque.sh /usr/local/bin/arranque
 RUN sed -i 's/\r$//' /usr/local/bin/arranque && chmod +x /usr/local/bin/arranque
 
+# Carpetas en las que escribe la app, del usuario `app`. Un volumen con nombre nuevo hereda estos
+# permisos al montarse; uno creado por una versión anterior (como root) hay que pasarlo a 10001
+# una vez (ver docs/DESPLIEGUE.md). El código y los ejemplos quedan de root: la app no los cambia.
+RUN mkdir -p /app/data/boveda /app/data/material /app/boveda \
+    && chown -R app:app /app/data /app/boveda
+
 # Variables de entorno para despliegue en la nube; ML_REQUIERE_ACCESO activa el usuario y
 # la contraseña (ML_USUARIO, ML_CONTRASENA), que se definen en la plataforma
 ENV PYTHONUNBUFFERED=1 \
@@ -58,6 +70,9 @@ EXPOSE 8000
 # Comprobación de salud HTTP automática
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
     CMD curl -f http://127.0.0.1:${PORT:-8000}/api/salud || exit 1
+
+# Sin root a partir de aquí (numérico para que los orquestadores puedan comprobarlo)
+USER 10001:10001
 
 # Preparar la carpeta de datos y lanzar el servidor FastAPI
 CMD ["arranque"]

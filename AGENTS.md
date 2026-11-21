@@ -10,7 +10,7 @@ Modular Learning es un tutor académico autoalojado: lee el sílabo de una asign
 convierte en un cronograma por clases. De cada clase cuelga todo lo demás: material
 procesado en Markdown, tutoría con IA por pasos, cuestionarios, repaso espaciado (SM-2) y guías
 offline en PDF. Dos interfaces sobre el mismo núcleo: la web `ml-web` (FastAPI + React) y la
-CLI `ml` (Typer). La IA es Google Gemini.
+CLI `ml` (Typer). La IA es Google Gemini por defecto (o una API compatible con OpenAI).
 
 - Repositorio público: `github.com/tcuenca1/modular-learning`, licencia **AGPL-3.0-or-later**
   (PyMuPDF, una dependencia, también es AGPL).
@@ -78,7 +78,8 @@ docs/                     ARCHITECTURE.md, DESPLIEGUE.md, manual/, PENDIENTES.md
 - El contenedor (`bootstrap.build_container`) es el único sitio que instancia adaptadores.
   El LLM va envuelto en `LLMConCuota` (cuota diaria por cuenta).
 - Estado en memoria del proceso (asume **un solo proceso**): sesiones de tutoría
-  (`SessionStore`), generaciones de pasos en segundo plano (`apps/api/generacion.py`),
+  (`SessionStore`, que además las guarda en `tutoria/sesiones/` del almacén para sobrevivir a un
+  reinicio), generaciones de pasos en segundo plano (`apps/api/generacion.py`),
   limitadores de intentos de login y la caché de PostgreSQL (30 s).
 
 ## Convenciones
@@ -89,8 +90,11 @@ docs/                     ARCHITECTURE.md, DESPLIEGUE.md, manual/, PENDIENTES.md
   `feat(cuentas): ...`). Cuerpo con el porqué y el nombre del test que lo cubre. Un commit por
   cambio lógico.
 - **Python:** ≥ 3.10, líneas de 100, `from __future__ import annotations`, `__all__` explícito,
-  `ruff` (lint y formato). Los routers traducen excepciones a HTTP con `error_cliente` /
-  `error_interno` (`apps/api/errores.py`), que no filtran rutas del servidor.
+  `ruff` (lint y formato). Los errores previstos del núcleo heredan de una familia de
+  `core/domain/errores.py` (`DatoInvalido` 422, `NoEncontrado` 404, `Conflicto` 409,
+  `NoPermitido` 403, `DemasiadasSolicitudes` 429) y el manejador central los traduce: no hace
+  falta capturarlos en el router. El resto se traduce con `error_cliente` / `error_interno`
+  (`apps/api/errores.py`), que no filtran rutas del servidor.
 - **Frontend:** componentes de función, Tailwind, iconos de `lucide-react`, avisos con
   `sonner`. Animaciones solo con `transform`/`opacity` y dentro de
   `@media (prefers-reduced-motion: no-preference)` (lo comprueba `lib/movimiento.test.ts`).
@@ -150,7 +154,8 @@ compilación, sin corrección publicada).
 - Middlewares (`apps/api/seguridad.py`): hosts permitidos, mismo origen para `/api/`, tope de
   cuerpo (2 MB JSON, `ML_MAX_SUBIDA_MB` en subidas), CSP sin dominios externos, HSTS en la nube.
 - Cuentas: scrypt; sesiones firmadas **y registradas en el servidor** (se pueden cerrar una a
-  una); freno global de 60 intentos/min antes del hash, 5 por origen+usuario, 20 por cuenta,
+  una); freno global de 60 intentos/min antes del hash, 5 por origen+usuario; con 20 fallos en una cuenta, un intento cada 45 s para orígenes
+  desconocidos (los conocidos entran) y espera progresiva por origen,
   20 por origen. IP real con `ML_PROXIES_CONFIABLES`.
 - Registro propio desactivado por defecto (`ML_CODIGO_REGISTRO` o `ML_REGISTRO_ABIERTO`),
   `ML_MAX_CUENTAS`, cuota diaria de IA por cuenta (`ML_CUOTA_IA_DIARIA`, 100).
@@ -168,9 +173,11 @@ Todas las variables de entorno están en la tabla de `docs/DESPLIEGUE.md` y en `
 - Fuentes servidas desde la app (`@fontsource`), sin peticiones a Google.
 - Portada pública en `/` cuando hay login y no hay sesión; acceso en `/entrar`.
 - KaTeX forzado a una sola versión con `overrides` en `package.json` (seguridad).
-- Partir `MaterialView`/`SilabosView` y tipar el dominio: aplazado hasta tocarlas.
-- Gemini es el único proveedor de IA por ahora; el segundo modelo es
-  `GEMINI_MODELO_RESPALDO` (se usa si el principal sigue saturado).
+- `MaterialView` y `SilabosView` ya están partidas en paneles y hooks (`views/material/`,
+  `views/silabos/`); el dominio se tipa con los `TypedDict` de `core/domain/tipos.py`.
+- Gemini es el proveedor de IA por defecto; el segundo modelo es `GEMINI_MODELO_RESPALDO` (se
+  usa si el principal sigue saturado). Con `ML_PROVEEDOR_IA=openai` se usa
+  `infrastructure/llm/openai_compatible.py` (cualquier API compatible con la de OpenAI).
 
 ## Cómo trabajar con el autor
 

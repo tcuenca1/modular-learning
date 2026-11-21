@@ -7,12 +7,21 @@ from rich.console import Console
 
 from modular_learning import bootstrap
 from modular_learning.apps.cli.ui.spinner import spinner
+from modular_learning.core.application.evaluacion import PREGUNTAS_POR_DEFECTO
 
 console = Console()
 
 
-def run(container: bootstrap.Container | None = None) -> None:
-    """Ejecuta el quiz interactivo de recuerdo activo como adaptador fino."""
+def run(
+    container: bootstrap.Container | None = None,
+    materia: str | None = None,
+    cantidad: int = PREGUNTAS_POR_DEFECTO,
+) -> None:
+    """
+    Ejecuta el quiz interactivo de recuerdo activo como adaptador fino.
+
+    `materia` limita las preguntas a una asignatura; `cantidad` va de 1 a MAX_PREGUNTAS.
+    """
     cont = container or bootstrap.get_container()
     evaluacion_service = cont.evaluacion_service
 
@@ -20,7 +29,7 @@ def run(container: bootstrap.Container | None = None) -> None:
 
     try:
         with spinner("Generando preguntas de repaso activo basadas en tus avances..."):
-            preguntas = evaluacion_service.generar_quiz()
+            preguntas = evaluacion_service.generar_quiz(materia=materia, cantidad=cantidad)
     except Exception as e:
         console.print(f"[red]❌ Error al generar el quiz: {e}[/red]")
         return

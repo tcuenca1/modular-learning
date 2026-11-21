@@ -76,7 +76,7 @@ def test_quiz_no_expone_respuesta_correcta_y_evalua(app, client):
     ]
 
     class EvaluacionFija(EvaluacionService):
-        def generar_quiz(self):
+        def generar_quiz(self, materia=None, cantidad=3):
             return preguntas
 
     servicio = EvaluacionFija(llm=None, cronograma_repo=None)  # type: ignore[arg-type]
@@ -278,6 +278,61 @@ def test_motor_evaluacion_mezclar_opciones():
     assert any("Esta es la opcion super larga" in o for o in mezclada["opciones"])
 
 
+def test_quiz_y_repaso_por_materia_en_la_api(app, client):
+    recibido: list[tuple[str | None, int]] = []
+
+    class EvaluacionRegistra(EvaluacionService):
+        def generar_quiz(self, materia=None, cantidad=3):
+            recibido.append((materia, cantidad))
+            if materia == "Vacía":
+                raise ValueError("«Vacía» aún no tiene clases completadas.")
+            return [
+                {
+                    "enunciado": "P",
+                    "opciones": ["A) x", "B) y"],
+                    "respuesta_correcta": "A) x",
+                    "materia": materia or "Redes",
+                    "tema": "T",
+                }
+            ]
+
+    contenedor = app.state.container
+    servicio = EvaluacionRegistra(
+        llm=None,  # type: ignore[arg-type]
+        cronograma_repo=contenedor.cronograma_repo,
+        repaso=contenedor.repaso_service,
+    )
+    app.dependency_overrides[get_evaluacion_service] = lambda: servicio
+
+    assert client.get("/api/quiz/generar?materia=Redes&cantidad=5").status_code == 200
+    assert recibido[-1] == ("Redes", 5)
+
+    assert client.get("/api/quiz/generar").status_code == 200
+    assert client.get("/api/quiz/generar?cantidad=0").status_code == 422
+    assert client.get("/api/quiz/generar?cantidad=11").status_code == 422
+
+    sin_clases = client.get("/api/quiz/generar?materia=Vacía")
+    assert sin_clases.status_code == 400
+    assert "aún no tiene clases completadas" in sin_clases.json()["detail"]
+
+    # Una materia sin letras ni números no se trata como «todas»: es un error 422
+    for hostil in ("!!!", "???", "日本語", "../../"):
+        assert client.get(f"/api/repaso/resumen?materia={hostil}").status_code == 422, hostil
+        assert client.get(f"/api/repaso/pendientes?materia={hostil}").status_code == 422, hostil
+    assert client.get("/api/repaso/resumen?materia=" + "x" * 81).status_code == 422
+    app.dependency_overrides[get_evaluacion_service] = lambda: EvaluacionService(
+        llm=None,  # type: ignore[arg-type]
+        cronograma_repo=contenedor.cronograma_repo,
+    )
+    for hostil in ("???", "日本語", "../../"):
+        assert client.get(f"/api/quiz/generar?materia={hostil}").status_code == 422, hostil
+    assert client.get("/api/quiz/generar?materia=" + "x" * 81).status_code == 422
+    assert client.get("/api/repaso/resumen?materia=Redes").json()["total"] == 0
+    vacio = client.get("/api/repaso/pendientes?materia=Redes")
+    assert vacio.status_code == 404
+    assert "«Redes»" in vacio.json()["detail"]
+
+
 def test_repaso_espaciado_por_api(app, client):
     preguntas = [
         {
@@ -291,7 +346,7 @@ def test_repaso_espaciado_por_api(app, client):
     ]
 
     class EvaluacionFija(EvaluacionService):
-        def generar_quiz(self):
+        def generar_quiz(self, materia=None, cantidad=3):
             return preguntas
 
     contenedor = app.state.container
@@ -639,3 +694,12 @@ def test_si_la_ia_esta_saturada_el_cliente_recibe_un_mensaje_claro(app, client):
         texto = "".join(s.iter_text())
     assert 'data: {"chunk": "Primera parte "}' in texto
     assert "event: error" in texto and "Pulsa «Reintentar»" in texto and "event: fin" not in texto
+
+
+def test_historial_de_repaso_valida_la_materia(client):
+    for hostil in ("!!!", "???", "../../"):
+        assert client.get(f"/api/repaso/historial?materia={hostil}").status_code == 422, hostil
+    assert client.get("/api/repaso/historial?materia=" + "x" * 81).status_code == 422
+    assert client.get("/api/repaso/historial?tema=" + "x" * 301).status_code == 422
+    assert client.get("/api/repaso/historial?materia=Redes").json() == {"eventos": []}
+    assert client.get("/api/repaso/historial").status_code == 200

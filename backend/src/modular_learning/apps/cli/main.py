@@ -42,11 +42,18 @@ def cmd_im() -> None:
 
 
 @app.command("quiz")
-def cmd_quiz() -> None:
+def cmd_quiz(
+    materia: str | None = typer.Option(
+        None, "--materia", "-m", help="Solo preguntas de esta asignatura (por defecto, todas)."
+    ),
+    cantidad: int = typer.Option(
+        3, "--cantidad", "-n", min=1, max=10, help="Número de preguntas nuevas (1 a 10)."
+    ),
+) -> None:
     """Motor de Recuerdo Activo (Quiz interactivo de temas completados)."""
     from modular_learning.apps.cli.commands import quiz
 
-    quiz.run()
+    quiz.run(materia=materia, cantidad=cantidad)
 
 
 @app.command("stats")
@@ -58,11 +65,18 @@ def cmd_stats() -> None:
 
 
 @app.command("up")
-def cmd_up() -> None:
+def cmd_up(
+    carpeta: str | None = typer.Option(
+        None,
+        "--carpeta",
+        "-c",
+        help="Analiza esta carpeta (dentro de la de material) en vez de la configurada.",
+    ),
+) -> None:
     """Actualiza e inspecciona los plugins prácticos y flujos (Cisco, Web, Node-RED, Todos)."""
     from modular_learning.apps.cli.commands import up
 
-    up.run()
+    up.run(carpeta=carpeta)
 
 
 @app.callback(invoke_without_command=True)

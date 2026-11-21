@@ -16,11 +16,7 @@ from modular_learning.apps.api.schemas import (
     RenombrarMateria,
 )
 from modular_learning.core.application.materias import MateriasService
-from modular_learning.core.domain.materias import (
-    MateriaDuplicada,
-    MateriaNoEncontrada,
-    NombreMateriaInvalido,
-)
+from modular_learning.core.domain.errores import ErrorDominio
 
 router = APIRouter(prefix="/api/materias", tags=["materias"])
 
@@ -40,12 +36,7 @@ def crear_materia(
     body: NuevaMateria,
     servicio: Annotated[MateriasService, Depends(get_materias_service)],
 ) -> dict[str, Any]:
-    try:
-        servicio.crear_materia(body.nombre)
-    except NombreMateriaInvalido as e:
-        raise error_cliente(e, 422) from e
-    except MateriaDuplicada as e:
-        raise error_cliente(e, 409) from e
+    servicio.crear_materia(body.nombre)  # inválido → 422, duplicada → 409 (manejador central)
     return {"materias": servicio.listar_materias(), "catalogo": servicio.listar_catalogo()}
 
 
@@ -55,15 +46,8 @@ def renombrar_materia(
     body: RenombrarMateria,
     servicio: Annotated[MateriasService, Depends(get_materias_service)],
 ) -> dict[str, Any]:
-    try:
-        materia = servicio.renombrar_materia(slug, body.nombre)
-        return {"materia": materia.a_dict(), "catalogo": servicio.listar_catalogo()}
-    except MateriaNoEncontrada as e:
-        raise error_cliente(e, 404) from e
-    except NombreMateriaInvalido as e:
-        raise error_cliente(e, 422) from e
-    except MateriaDuplicada as e:
-        raise error_cliente(e, 409) from e
+    materia = servicio.renombrar_materia(slug, body.nombre)
+    return {"materia": materia.a_dict(), "catalogo": servicio.listar_catalogo()}
 
 
 @router.delete("/{slug}")
@@ -121,8 +105,8 @@ def agregar_clase(
     try:
         nueva = servicio.agregar_clase(materia, body.model_dump())
         return {"clase": nueva}
-    except MateriaNoEncontrada as e:
-        raise error_cliente(e, 404) from e
+    except ErrorDominio:
+        raise  # lo traduce el manejador central
     except Exception as e:
         raise error_cliente(e) from e
 
@@ -137,8 +121,8 @@ def editar_clase(
     try:
         clase = servicio.editar_clase(materia, clase_id, body.campos)
         return {"clase": clase}
-    except LookupError as e:
-        raise error_cliente(e, 404) from e
+    except ErrorDominio:
+        raise  # lo traduce el manejador central
     except Exception as e:
         raise error_cliente(e) from e
 
@@ -185,8 +169,8 @@ def guardar_parciales(
     try:
         parciales = servicio.guardar_parciales(materia, body.parciales)
         return {"parciales": parciales}
-    except MateriaNoEncontrada as e:
-        raise error_cliente(e, 404) from e
+    except ErrorDominio:
+        raise  # lo traduce el manejador central
     except Exception as e:
         raise error_cliente(e) from e
 

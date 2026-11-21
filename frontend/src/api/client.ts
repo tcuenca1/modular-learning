@@ -482,8 +482,14 @@ export const api = {
   },
 
   // Quiz
-  async generarQuiz(): Promise<GenerarQuizResponse> {
-    const res = await fetch(`${BASE_URL}/api/quiz/generar`)
+  /** Quiz con preguntas nuevas; `materia` lo limita a una asignatura, `cantidad` va de 1 a 10. */
+  async generarQuiz(opciones: { materia?: string; cantidad?: number } = {}): Promise<GenerarQuizResponse> {
+    const q = new URLSearchParams()
+    if (opciones.materia) q.set('materia', opciones.materia)
+    if (opciones.cantidad) q.set('cantidad', String(opciones.cantidad))
+    const consulta = q.toString()
+    const sufijo = consulta ? `?${consulta}` : ''
+    const res = await fetch(`${BASE_URL}/api/quiz/generar${sufijo}`)
     return handleResponse<GenerarQuizResponse>(res)
   },
 
@@ -497,14 +503,16 @@ export const api = {
   },
 
   // Repaso espaciado
-  async getResumenRepaso(): Promise<ResumenRepaso> {
-    const res = await fetch(`${BASE_URL}/api/repaso/resumen`)
+  async getResumenRepaso(materia?: string): Promise<ResumenRepaso> {
+    const sufijo = materia ? `?materia=${encodeURIComponent(materia)}` : ''
+    const res = await fetch(`${BASE_URL}/api/repaso/resumen${sufijo}`)
     return handleResponse<ResumenRepaso>(res)
   },
 
-  /** Quiz con las preguntas vencidas; se corrige con `evaluarQuiz`. */
-  async repasoPendiente(): Promise<GenerarQuizResponse> {
-    const res = await fetch(`${BASE_URL}/api/repaso/pendientes`)
+  /** Quiz con las preguntas vencidas (de una asignatura si se indica); se corrige con `evaluarQuiz`. */
+  async repasoPendiente(materia?: string): Promise<GenerarQuizResponse> {
+    const sufijo = materia ? `?materia=${encodeURIComponent(materia)}` : ''
+    const res = await fetch(`${BASE_URL}/api/repaso/pendientes${sufijo}`)
     return handleResponse<GenerarQuizResponse>(res)
   },
 

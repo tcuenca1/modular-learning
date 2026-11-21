@@ -57,6 +57,18 @@ Límites conocidos: el bloqueo por intentos fallidos vive en memoria (se reinici
 
 Las notas generadas quedan en el volumen `app_boveda`, y los datos de la aplicación en la base (`db_data`).
 
+La imagen corre **sin root**, con el usuario `app` (uid y gid `10001`). Los volúmenes nuevos ya
+nacen con ese dueño. Si tus volúmenes `app_data` o `app_boveda` vienen de una versión anterior
+(que corría como root), el contenedor se detiene al arrancar con un mensaje que lo explica; pásalos
+al usuario 10001 una sola vez:
+
+```bash
+docker compose run --rm --no-deps -u 0 --entrypoint chown app -R 10001:10001 /app/data /app/boveda
+```
+
+Si montas una carpeta del equipo (`-v ./datos:/app/data`) en lugar de un volumen, dale el mismo
+dueño (`sudo chown -R 10001:10001 ./datos`) o arranca con `--user "$(id -u):$(id -g)"`.
+
 ## Render + Neon
 
 La web corre en Render con el `Dockerfile` y los datos viven en PostgreSQL en Neon. El disco del plan gratuito de Render se borra en cada reinicio; por eso, cuando existe `DATABASE_URL`, el backend guarda todo en la tabla `documentos` en lugar de en archivos.
@@ -107,7 +119,7 @@ La cuenta debe existir (la de administrador se crea al arrancar el servidor). `-
 - **Documentos `.docx`:** sin LibreOffice se envía el texto con sus tablas y la IA describe cada imagen por separado (hasta 6 por documento; cada una cuenta como una consulta).
 - **Presentaciones `.pptx`:** la imagen no incluye LibreOffice, así que se extrae solo el texto, las tablas y las notas del orador.
 - **Notas en Markdown:** se escriben en el disco temporal del contenedor y se pierden al reiniciar en el plan gratuito. Las clases y las tarjetas de repaso sí quedan en la base.
-- **Tutoría en curso:** vive en la memoria del servidor; si el servicio se duerme o reinicia, esa sesión se pierde.
+- **Tutoría en curso:** se guarda en la base de la cuenta (`tutoria/sesiones/`) tras cada paso y cada duda; si el servicio se duerme o reinicia, se retoma donde estaba y los pasos ya explicados no vuelven a consultar a la IA. Una tutoría sin actividad en 7 días caduca y se borra al empezar la siguiente. Lo que estuviera generándose justo en el reinicio se pide de nuevo.
 
 ## Cuentas y login
 
@@ -119,7 +131,7 @@ Con `ML_REQUIERE_ACCESO=1` (lo fijan el `Dockerfile` y el `docker-compose.yml`) 
 - **Administrador:** se crea al arrancar con `ML_USUARIO` (por defecto `estudiante`) y `ML_CONTRASENA`. La contraseña que cambies en la web se conserva entre reinicios. Si la olvidas, pon un valor distinto en `ML_CONTRASENA` y reinicia: se restablece y se cierran las sesiones anteriores.
 - **Portada:** sin sesión, `/` muestra una página de bienvenida y el acceso está en `/entrar`; cualquier otra ruta lleva al acceso y vuelve a ella tras entrar. En modo local sin login no hay portada.
 - **Sesión:** cookie `HttpOnly`, `SameSite=Lax`, firmada y válida 14 días; `Secure` por HTTPS. Cada sesión queda registrada en el servidor: **Salir** la anula aunque alguien haya copiado la cookie, y en **Ajustes › Cuenta** se ven las sesiones abiertas para cerrarlas una a una o todas las demás. Cambiar o restablecer la contraseña, o desactivar la cuenta, cierra las demás sesiones. Al actualizar desde la 1.0.0 hay que volver a iniciar sesión una vez. `ML_SECRETO_SESION` firma las sesiones; si falta, el servidor genera un secreto aleatorio y lo guarda.
-- **Bloqueo:** cinco fallos por origen y usuario, 20 por cuenta o 20 por origen bloquean 15 minutos. Además, el servidor acepta como mucho 60 intentos de inicio de sesión por minuto en total, y los rechaza antes de calcular el hash de la contraseña: una avalancha de intentos no agota la CPU.
+- **Bloqueo:** cinco fallos por origen y usuario, o 20 por origen, bloquean 15 minutos. Con 20 fallos en una cuenta desde varios orígenes, la cuenta no se bloquea para todos (quien conozca el correo podría dejarla inutilizable): desde los orígenes donde la cuenta ya entró se sigue entrando sin esperar; los demás comparten un intento cada 45 s (unos 80 por hora, como el bloqueo anterior, por muchas direcciones que use el atacante), y cada origen que ya falló espera además 2ⁿ segundos. Los orígenes conocidos se recuerdan en memoria y se olvidan al reiniciar. Además, el servidor acepta como mucho 60 intentos de inicio de sesión por minuto en total, y los rechaza antes de calcular el hash de la contraseña: una avalancha de intentos no agota la CPU.
 - **Actividad (administrador):** **Usuarios** muestra los últimos 7 días: inicios de sesión, intentos fallidos y salidas (con hora, navegador y dirección IP), qué hizo cada cuenta en resumen (tutorías, guías, cuestionarios, consultas de IA…) y cuántas visitas sin sesión recibió la web. De las visitas solo se cuenta el número. Se guarda 30 días. Si lo publicas para otras personas, avísalo en tu política de privacidad.
 - **Datos por cuenta:** cada cuenta ve solo sus asignaturas, cronogramas, repasos, guías y notas.
 - **Sin `ML_REQUIERE_ACCESO`:** no hay login y todo se guarda en `data/`. Es el modo local.
@@ -128,7 +140,9 @@ Con `ML_REQUIERE_ACCESO=1` (lo fijan el `Dockerfile` y el `docker-compose.yml`) 
 
 | Variable | Para qué |
 |---|---|
-| `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_MODELO_RESPALDO` | Clave y modelos de IA |
+| `ML_PROVEEDOR_IA` | `gemini` (por defecto) u `openai` (cualquier API compatible con la de OpenAI); otro valor detiene el arranque |
+| `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_MODELO_RESPALDO` | Clave y modelos de Gemini |
+| `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_MODELO_RESPALDO` | URL base, clave y modelos del proveedor compatible con OpenAI (solo con `ML_PROVEEDOR_IA=openai`) |
 | `ML_DATA_DIR` | Carpeta de datos (modo archivos) |
 | `RUTA_MATERIAL`, `RUTA_OBSIDIAN` | Carpetas de material y de notas |
 | `WEB_HOST`, `WEB_PORT` | Dirección y puerto de `ml-web` |
@@ -138,7 +152,7 @@ Con `ML_REQUIERE_ACCESO=1` (lo fijan el `Dockerfile` y el `docker-compose.yml`) 
 | `ML_CUOTA_IA_DIARIA` | Consultas de IA por cuenta y día (100; `0` sin límite) |
 | `ML_PROXIES_CONFIABLES` | Proxies propios delante del servidor, para ver la IP real (1 en la nube) |
 | `ML_HOSTS_PERMITIDOS` | Hosts aceptados |
-| `ML_EN_NUBE` | Modo servidor remoto (HSTS, sin carpetas locales) |
+| `ML_EN_NUBE` | Modo servidor remoto (HSTS, sin carpetas locales); `1`, `true` o `si` |
 | `ML_MAX_SUBIDA_MB` | Tamaño máximo de un archivo subido (25) |
 | `ML_SEMBRAR_EJEMPLOS` | Carga los datos de ejemplo en el administrador |
 | `ML_ACEPTO_SIN_LOGIN` | Permite escuchar en la red sin login (no recomendado) |
@@ -147,3 +161,38 @@ Con `ML_REQUIERE_ACCESO=1` (lo fijan el `Dockerfile` y el `docker-compose.yml`) 
 ## Rendimiento
 
 Con PostgreSQL, el servidor carga la tabla `documentos` en memoria y atiende las lecturas desde ahí; la copia caduca a los 30 segundos (`ML_CACHE_SEGUNDOS`). Está pensado para un solo proceso y pocos datos. Cada respuesta lleva `Server-Timing`, y las peticiones de más de 700 ms (`ML_UMBRAL_LENTA_MS`) quedan en el log como `Petición lenta`.
+
+## Proveedor de IA
+
+Por defecto la IA es Google Gemini (`GEMINI_API_KEY`). Para usar otra API compatible con la de
+OpenAI (`POST /chat/completions`), define:
+
+```bash
+ML_PROVEEDOR_IA=openai
+OPENAI_BASE_URL=https://api.openai.com/v1   # por defecto
+OPENAI_API_KEY=tu_clave
+OPENAI_MODEL=gpt-4o-mini                    # por defecto
+# OPENAI_MODELO_RESPALDO=otro-modelo        # si el principal sigue saturado
+```
+
+| Proveedor | `OPENAI_BASE_URL` | Clave |
+|---|---|---|
+| OpenAI | `https://api.openai.com/v1` | sí |
+| Groq | `https://api.groq.com/openai/v1` | sí |
+| OpenRouter | `https://openrouter.ai/api/v1` | sí |
+| DeepSeek | `https://api.deepseek.com/v1` | sí |
+| Ollama (local) | `http://localhost:11434/v1` | no |
+| LM Studio (local) | `http://localhost:1234/v1` | no |
+
+Igual que con Gemini: los fallos pasajeros (5xx, red) se reintentan con espera creciente, un 429
+respeta `Retry-After`, después se prueba el modelo de respaldo y, si nada responde, la web muestra
+«El servicio de IA está saturado». La cuota diaria por cuenta (`ML_CUOTA_IA_DIARIA`) se aplica
+igual. Diferencias:
+
+- **Imágenes** (figuras de un `.docx`, material con fotos): el modelo debe admitir visión.
+- **PDF:** se envía su texto (no todos los proveedores aceptan archivos), así que un PDF
+  escaneado sin capa de texto llega vacío.
+- **JSON:** se pide `response_format: json_object`; algunos modelos locales lo ignoran, pero la
+  respuesta se interpreta igual si trae el JSON en un bloque de código.
+
+Este adaptador está probado contra un servidor simulado, no contra cada proveedor real.

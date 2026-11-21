@@ -8,9 +8,17 @@ import re
 from typing import Any
 
 from modular_learning.core.application.repaso import RepasoService
-from modular_learning.core.domain.materias import resolver_materia
+from modular_learning.core.domain.materias import (
+    filtro_materia,
+    resolver_materia,
+    slug_de_filtro,
+)
+from modular_learning.core.domain.tipos import Pregunta
 from modular_learning.core.ports.llm import LLMPort
 from modular_learning.core.ports.repositorios import CronogramaRepo, MateriaRepo
+
+PREGUNTAS_POR_DEFECTO = 3
+MAX_PREGUNTAS = 10
 
 LETRAS = "ABCD"
 _PREFIJO_OPCION = re.compile(r"^\s*[A-Da-d][\)\.\-:]\s*")
@@ -70,8 +78,13 @@ class EvaluacionService:
                 return m_obj.nombre
         return nombre_cronograma
 
-    def obtener_temas_completados(self) -> list[dict[str, str]]:
-        """Obtiene las clases completadas como [{materia, tema}] a través de los cronogramas."""
+    def obtener_temas_completados(self, materia: str | None = None) -> list[dict[str, str]]:
+        """
+        Obtiene las clases completadas como [{materia, tema}] a través de los cronogramas.
+        Con `materia` solo devuelve las de esa asignatura (se compara por slug).
+        """
+        es_de = filtro_materia(materia)  # valida antes de tocar nada: «!!!» no es «todas»
+        buscada = slug_de_filtro(materia)
         cronogramas = self.cronograma_repo.listar_cronogramas()
         if not cronogramas:
             raise FileNotFoundError(
@@ -79,20 +92,43 @@ class EvaluacionService:
             )
 
         temas_completados: list[dict[str, str]] = []
-        for materia, clases in cronogramas.items():
-            nombre = self._nombre_materia(materia)
+        con_cronograma = False
+        for clave_cronograma, clases in cronogramas.items():
+            nombre = self._nombre_materia(clave_cronograma)
+            if not es_de(nombre, clave_cronograma):
+                continue
+            con_cronograma = True
             for clase in clases:
                 if str(clase.get("estado", "")).lower() == "completado":
                     tema = clase.get("tema")
                     item = {"materia": nombre, "tema": str(tema)}
                     if tema and item not in temas_completados:
                         temas_completados.append(item)
+        if buscada and not con_cronograma and not self._en_catalogo(buscada):
+            raise ValueError(f"No encuentro la asignatura «{(materia or '').strip()[:80]}».")
         return temas_completados
 
-    def generar_quiz(self) -> list[dict[str, Any]]:
-        """Genera un quiz de 3 preguntas de opción múltiple usando temas completados."""
-        temas_completados = self.obtener_temas_completados()
+    def _en_catalogo(self, slug: str) -> bool:
+        """La asignatura existe aunque todavía no tenga cronograma."""
+        if self.materia_repo is None:
+            return False
+        return resolver_materia(self.materia_repo.listar(), slug) is not None
+
+    def generar_quiz(
+        self, materia: str | None = None, cantidad: int = PREGUNTAS_POR_DEFECTO
+    ) -> list[Pregunta]:
+        """
+        Genera un quiz de opción múltiple usando temas completados, de todas las asignaturas
+        o solo de `materia`. `cantidad` se limita a MAX_PREGUNTAS.
+        """
+        cantidad = max(1, min(int(cantidad), MAX_PREGUNTAS))
+        temas_completados = self.obtener_temas_completados(materia)
         if not temas_completados:
+            if materia and materia.strip():
+                raise ValueError(
+                    f"«{materia.strip()[:80]}» aún no tiene clases completadas. Estudia una clase "
+                    "de esa asignatura para desbloquear su repaso."
+                )
             raise ValueError(
                 "No hay temas marcados con estado 'completado' en los cronogramas. "
                 "Completa sesiones de estudio con 'ml init' para desbloquear el quiz de repaso activo."
@@ -102,7 +138,7 @@ class EvaluacionService:
 Actúa como un profesor experto y evaluador académico riguroso. Basándote exclusivamente en las siguientes clases que el estudiante ya ha completado (materia y tema):
 {json.dumps(temas_completados, ensure_ascii=False)}
 
-Genera exactamente 3 preguntas de opción múltiple de nivel técnico avanzado basadas en dichas clases.
+Genera exactamente {cantidad} preguntas de opción múltiple de nivel técnico avanzado basadas en dichas clases.
 
 REGLAS ANTI-PATRÓN (obligatorias, el quiz no debe ser adivinable por su forma):
 - Las 4 opciones de cada pregunta deben tener una LONGITUD y nivel de detalle similares (diferencia máxima de ~20% en caracteres). La opción correcta NO debe ser la más larga ni la más detallada.
@@ -136,7 +172,7 @@ Devuelve ÚNICAMENTE el JSON válido, sin bloques markdown de código adicionale
         else:
             preguntas_brutas = respuesta_json.get("preguntas", [])
 
-        preguntas: list[dict[str, Any]] = []
+        preguntas: list[Pregunta] = []
         for p in preguntas_brutas:
             try:
                 mezclada = mezclar_opciones(p)
@@ -156,7 +192,7 @@ Devuelve ÚNICAMENTE el JSON válido, sin bloques markdown de código adicionale
         return preguntas
 
     def evaluar_respuestas(
-        self, preguntas: list[dict[str, Any]], respuestas: list[str]
+        self, preguntas: list[Pregunta], respuestas: list[str]
     ) -> dict[str, Any]:
         """Evalúa las respuestas y, si hay repaso espaciado, reprograma cada pregunta."""
         detalle = []
@@ -190,6 +226,8 @@ Devuelve ÚNICAMENTE el JSON válido, sin bloques markdown de código adicionale
 
 
 __all__ = [
+    "MAX_PREGUNTAS",
+    "PREGUNTAS_POR_DEFECTO",
     "EvaluacionService",
     "mezclar_opciones",
 ]

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   AlertCircle,
@@ -26,9 +26,14 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
-import { enlaceTutoria } from '@/lib/asignaturas'
+import { clave, enlaceTutoria } from '@/lib/asignaturas'
 
 type Modo = 'nuevas' | 'vencidas'
+
+const CANTIDADES = [3, 5, 10] as const
+
+const CLASE_SELECTOR =
+  'h-10 w-full cursor-pointer rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100'
 
 export function QuizView() {
   const navigate = useNavigate()
@@ -51,14 +56,55 @@ export function QuizView() {
   // Preguntas vencidas según el repaso espaciado
   const [resumen, setResumen] = useState<ResumenRepaso | null>(null)
 
+  // Alcance del repaso: una asignatura ('' = todas) y cuántas preguntas nuevas pedir
+  const [materia, setMateria] = useState('')
+  const [cantidad, setCantidad] = useState<(typeof CANTIDADES)[number]>(3)
+  const [materias, setMaterias] = useState<string[]>([])
+  const [completadasPorMateria, setCompletadasPorMateria] = useState<Map<string, number>>(new Map())
+
+  // Cada carga del resumen lleva un número: si cambias de asignatura antes de que llegue la
+  // respuesta anterior, esa respuesta vieja se descarta y no pisa la de la asignatura nueva
+  const cargaResumen = useRef(0)
   const cargarResumen = () => {
+    const numero = ++cargaResumen.current
     api
-      .getResumenRepaso()
-      .then(setResumen)
-      .catch(() => setResumen(null))
+      .getResumenRepaso(materia || undefined)
+      .then((r) => {
+        if (numero === cargaResumen.current) setResumen(r)
+      })
+      .catch(() => {
+        if (numero === cargaResumen.current) setResumen(null)
+      })
   }
 
-  useEffect(cargarResumen, [])
+  useEffect(cargarResumen, [materia])
+
+  useEffect(() => {
+    let activo = true
+    Promise.all([api.getMaterias(), api.getStats()])
+      .then(([{ materias: lista }, stats]) => {
+        if (!activo) return
+        setMaterias(lista)
+        setCompletadasPorMateria(
+          new Map(Object.entries(stats.materias).map(([n, s]) => [clave(n), s.completados]))
+        )
+      })
+      .catch((err: unknown) => {
+        if (!activo) return
+        toast.error('No pude cargar tus asignaturas', {
+          description: `${err instanceof Error ? err.message : String(err)} Puedes repasar todas a la vez.`,
+        })
+      })
+    return () => {
+      activo = false
+    }
+  }, [])
+
+  const completadasDeLaMateria = materia ? (completadasPorMateria.get(clave(materia)) ?? 0) : null
+  const totalCompletadas = [...completadasPorMateria.values()].reduce((n, c) => n + c, 0)
+  const sinClasesCompletadas =
+    completadasPorMateria.size > 0 &&
+    (materia ? completadasDeLaMateria === 0 : totalCompletadas === 0)
 
   const handleGenerarQuiz = async (modo: Modo = 'nuevas') => {
     try {
@@ -68,14 +114,17 @@ export function QuizView() {
       setRespuestasUsuario({})
       setPreguntaActual(0)
 
-      const res = modo === 'vencidas' ? await api.repasoPendiente() : await api.generarQuiz()
+      const res =
+        modo === 'vencidas'
+          ? await api.repasoPendiente(materia || undefined)
+          : await api.generarQuiz({ materia: materia || undefined, cantidad })
       setQuizId(res.quiz_id)
       setPreguntas(res.preguntas)
       toast.success('Repaso listo', {
         description:
           modo === 'vencidas'
             ? `${res.preguntas.length} preguntas que tocaba volver a ver hoy.`
-            : `${res.preguntas.length} preguntas sobre lo que ya estudiaste.`,
+            : `${res.preguntas.length} preguntas sobre ${materia || 'lo que ya estudiaste'}.`,
       })
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
@@ -498,6 +547,60 @@ export function QuizView() {
         </p>
       </div>
 
+      <section aria-label="Alcance del repaso" className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
+        <div className="space-y-1.5">
+          <label htmlFor="repaso-materia" className="text-sm font-medium text-slate-800 dark:text-slate-200">
+            Asignatura
+          </label>
+          <select
+            id="repaso-materia"
+            value={materia}
+            onChange={(e) => setMateria(e.target.value)}
+            className={CLASE_SELECTOR}
+          >
+            <option value="">Todas</option>
+            {materias.map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="space-y-1.5">
+          <label htmlFor="repaso-cantidad" className="text-sm font-medium text-slate-800 dark:text-slate-200">
+            Cantidad
+          </label>
+          <select
+            id="repaso-cantidad"
+            value={cantidad}
+            onChange={(e) => setCantidad(Number(e.target.value) as (typeof CANTIDADES)[number])}
+            className={CLASE_SELECTOR}
+          >
+            {CANTIDADES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </div>
+      </section>
+      {/* Siempre montado para que los lectores de pantalla anuncien el cambio de contenido */}
+      <div id="aviso-sin-clases" role="status" className="-mt-4 text-sm text-slate-500 dark:text-slate-400">
+        {sinClasesCompletadas && (
+          <p>
+            {materia ? `${materia} aún no tiene clases completadas` : 'Aún no hay clases completadas'}
+            : estudia una en{' '}
+            <Link
+              to="/estudiar?tab=tutoria"
+              className="text-indigo-700 underline underline-offset-4 dark:text-indigo-300"
+            >
+              Tutoría
+            </Link>{' '}
+            para desbloquear las preguntas nuevas.
+          </p>
+        )}
+      </div>
+
       {resumen && resumen.pendientes_hoy > 0 && (
         <section className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800 dark:bg-slate-900">
           <div>
@@ -538,9 +641,13 @@ export function QuizView() {
       <div className="flex flex-wrap items-center gap-4">
         <Button
           variant={resumen?.pendientes_hoy ? 'outline' : 'default'}
-          onClick={() => handleGenerarQuiz('nuevas')}
+          onClick={() => {
+            if (!sinClasesCompletadas) void handleGenerarQuiz('nuevas')
+          }}
           disabled={generando !== null}
-          className="gap-2 px-5"
+          aria-disabled={sinClasesCompletadas || undefined}
+          aria-describedby={sinClasesCompletadas ? 'aviso-sin-clases' : undefined}
+          className="gap-2 px-5 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
         >
           {generando === 'nuevas' ? (
             <>
@@ -551,9 +658,12 @@ export function QuizView() {
             (<>Preguntas nuevas <AvisoIA /></>)
           )}
         </Button>
-        <span className="text-sm text-slate-500">
-          Tres preguntas nuevas de tus clases. Al terminar verás qué fallaste y por qué.
-        </span>
+        {!sinClasesCompletadas && (
+          <span className="text-sm text-slate-500">
+            {cantidad} preguntas nuevas de {materia ? materia : 'tus clases'}. Al terminar verás qué
+            fallaste y por qué.
+          </span>
+        )}
       </div>
     </div>
   )
