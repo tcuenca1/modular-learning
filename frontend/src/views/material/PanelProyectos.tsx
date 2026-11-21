@@ -275,7 +275,7 @@ export function PanelProyectos({
                               title="Re-analizar archivos y actualizar ficha en Obsidian"
                               className={cn(
                                 'h-7 px-2 text-xs gap-1',
-                                tieneCambios ? 'bg-amber-600 hover:bg-amber-500 text-white' : ''
+                                tieneCambios ? 'bg-amber-700 hover:bg-amber-800 text-white' : ''
                               )}
                             >
                               <RefreshCw className={`h-3 w-3 ${estaActualizando ? 'animate-spin' : ''}`} />

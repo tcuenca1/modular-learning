@@ -387,7 +387,7 @@ export function QuizView() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200/80 pb-4 dark:border-slate-800">
           <div>
             <div className="flex items-center gap-2">
-              <Badge variant="secondary" className="gap-1.5 text-indigo-600 font-semibold">
+              <Badge variant="secondary" className="gap-1.5 text-indigo-600 dark:text-indigo-400 font-semibold">
                 <Brain className="h-3.5 w-3.5" /> Repaso
               </Badge>
               <span className="text-slate-300">•</span>
@@ -430,7 +430,7 @@ export function QuizView() {
         {/* Tarjeta de Pregunta Interactiva */}
         <Card className="shadow-sm border-slate-200/80 dark:border-slate-800">
           <CardHeader className="p-6 pb-4 border-b border-slate-100 dark:border-slate-800/60">
-            <div className="flex items-center gap-2 text-xs font-semibold text-indigo-600 uppercase tracking-wider">
+            <div className="flex items-center gap-2 text-xs font-semibold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
               <HelpCircle className="h-4 w-4" /> Enunciado
             </div>
             <CardTitle className="text-lg font-semibold leading-relaxed mt-1 text-slate-900 dark:text-white">
@@ -451,6 +451,7 @@ export function QuizView() {
                     key={idx}
                     type="button"
                     onClick={() => handleSeleccionarOpcion(opcion)}
+                    aria-pressed={isSelected}
                     className={`w-full text-left p-4 rounded-xl border text-xs font-medium transition-all cursor-pointer flex items-center justify-between gap-3 ${
                       isSelected
                         ? 'border-indigo-600 bg-indigo-50/80 text-indigo-950 dark:border-indigo-500 dark:bg-indigo-950/40 dark:text-indigo-200 shadow-sm ring-1 ring-indigo-500'
@@ -473,18 +474,22 @@ export function QuizView() {
             </div>
 
             {/* Controles de Navegación entre Preguntas */}
-            <div className="mt-8 flex items-center justify-between border-t border-slate-100 pt-5 dark:border-slate-800">
+            <div className="mt-8 flex items-center justify-between gap-3 border-t border-slate-100 pt-5 dark:border-slate-800">
               <Button
                 variant="outline"
                 size="sm"
                 disabled={preguntaActual === 0}
                 onClick={() => setPreguntaActual((p) => p - 1)}
-                className="gap-1.5 text-xs"
+                className="shrink-0 gap-1.5 text-xs"
               >
                 <ArrowLeft className="h-3.5 w-3.5" /> Anterior
               </Button>
 
-              <div className="flex items-center gap-1.5">
+              {/* En móvil, «3 de 10»; los puntos (44 px cada uno en pantallas táctiles) no caben */}
+              <p className="text-xs font-medium text-slate-500 sm:hidden" aria-live="polite">
+                Pregunta {preguntaActual + 1} de {totalPreguntas}
+              </p>
+              <div className="hidden min-w-0 flex-wrap items-center justify-center gap-1.5 sm:flex">
                 {preguntas.map((_, idx) => (
                   <button
                     key={idx}
@@ -498,6 +503,10 @@ export function QuizView() {
                         : 'w-2.5 bg-slate-300 dark:bg-slate-700'
                     }`}
                     title={`Pregunta ${idx + 1}`}
+                    aria-label={`Pregunta ${idx + 1}${
+                      respuestasUsuario[idx] ? ', respondida' : ''
+                    }`}
+                    aria-current={idx === preguntaActual ? 'step' : undefined}
                   />
                 ))}
               </div>
@@ -506,7 +515,7 @@ export function QuizView() {
                 <Button
                   size="sm"
                   onClick={() => setPreguntaActual((p) => p + 1)}
-                  className="gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs"
+                  className="shrink-0 gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs"
                 >
                   Siguiente <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
@@ -515,7 +524,7 @@ export function QuizView() {
                   size="sm"
                   onClick={handleEnviarQuiz}
                   disabled={evaluando}
-                  className="gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs shadow-sm"
+                  className="shrink-0 gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs shadow-sm"
                 >
                   {evaluando ? (
                     <>

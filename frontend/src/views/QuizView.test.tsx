@@ -91,4 +91,31 @@ describe('QuizView', () => {
     )
     expect(screen.getByRole('option', { name: 'Todas' })).toBeInTheDocument()
   })
+
+  it('la opción elegida y la pregunta actual se anuncian, no solo con color', async () => {
+    const pregunta = (n: number) => ({
+      enunciado: `Enunciado ${n}`,
+      opciones: ['uno', 'dos', 'tres', 'cuatro'],
+      materia: 'Redes',
+      tema: 'OSI',
+    })
+    vi.mocked(api.generarQuiz).mockResolvedValue({
+      quiz_id: 'q',
+      preguntas: [pregunta(1), pregunta(2), pregunta(3)],
+    })
+    const usuario = mostrar()
+    await screen.findByRole('option', { name: 'Redes' })
+    await usuario.click(screen.getByRole('button', { name: /Preguntas nuevas/ }))
+    const dos = await screen.findByRole('button', { name: 'dos' })
+    expect(dos).toHaveAttribute('aria-pressed', 'false')
+    await usuario.click(dos)
+    expect(dos).toHaveAttribute('aria-pressed', 'true')
+    // En móvil se ve «Pregunta 1 de 3»; en pantallas anchas, los puntos con su nombre
+    expect(screen.getByText('Pregunta 1 de 3')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Pregunta 1, respondida' })).toHaveAttribute(
+      'aria-current',
+      'step'
+    )
+    expect(screen.getByRole('button', { name: 'Pregunta 2' })).not.toHaveAttribute('aria-current')
+  })
 })

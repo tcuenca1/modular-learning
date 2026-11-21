@@ -168,10 +168,11 @@ export function FormularioSubida({
       <form onSubmit={handleUploadIndividual} className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
-            <label className="text-xs font-medium text-slate-600 dark:text-slate-400">
+            <label htmlFor="subida-asignatura" className="text-xs font-medium text-slate-600 dark:text-slate-400">
               Asignatura
             </label>
             <select
+              id="subida-asignatura"
               value={uploadMateria}
               onChange={(e) => setUploadMateria(e.target.value)}
               className="mt-1 h-9 w-full rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-900 shadow-sm focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200"
@@ -190,10 +191,11 @@ export function FormularioSubida({
           </div>
 
           <div>
-            <label className="text-xs font-medium text-slate-600 dark:text-slate-400">
+            <label htmlFor="subida-tipo" className="text-xs font-medium text-slate-600 dark:text-slate-400">
               Tipo
             </label>
             <select
+              id="subida-tipo"
               value={uploadTipo}
               onChange={(e) => setUploadTipo(e.target.value)}
               className="mt-1 h-9 w-full rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-900 shadow-sm focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200"
@@ -206,10 +208,11 @@ export function FormularioSubida({
           </div>
 
           <div>
-            <label className="text-xs font-medium text-slate-600 dark:text-slate-400">
+            <label htmlFor="subida-archivo" className="text-xs font-medium text-slate-600 dark:text-slate-400">
               Archivo (.pdf, .docx, .pptx, .txt, .md)
             </label>
             <Input
+              id="subida-archivo"
               type="file"
               accept=".pdf,.docx,.pptx,.txt,.md"
               onChange={(e) => {

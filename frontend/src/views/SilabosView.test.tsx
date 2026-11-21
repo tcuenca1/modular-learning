@@ -246,4 +246,39 @@ describe('SilabosView · sílabos', () => {
     expect(await screen.findByText('No hay clases registradas en este cronograma')).toBeInTheDocument()
     expect(screen.queryByText(/Editar Clase:/)).not.toBeInTheDocument()
   })
+
+  it('los campos y botones de solo icono tienen nombre accesible', async () => {
+    vi.mocked(api.extraerSilabo).mockResolvedValue({
+      materia: 'Redes',
+      datos: { clases: [{ clase: 1, tema: 'OSI', semana: '1' }] },
+    } as never)
+    const { usuario, container } = await mostrar()
+
+    await usuario.click(screen.getByRole('button', { name: /Nueva asignatura/ }))
+    expect(screen.getByLabelText('Nombre de la nueva asignatura')).toBeInTheDocument()
+    await usuario.click(screen.getByRole('button', { name: 'Cancelar la nueva asignatura' }))
+
+    await usuario.click(screen.getByRole('button', { name: /Añadir \/ editar parciales/ }))
+    expect(screen.getByLabelText('Nombre del parcial')).toBeInTheDocument()
+    expect(screen.getByLabelText('Última clase del parcial')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Quitar Parcial 1' })).toBeInTheDocument()
+
+    await usuario.click(screen.getAllByRole('button', { name: /Añadir clase/ })[0])
+    expect(screen.getByLabelText('Tema de la clase')).toBeInTheDocument()
+
+    const fila = screen.getByText('Modelo OSI').closest('tr') as HTMLElement
+    await usuario.click(within(fila).getByTitle('Editar clase'))
+    expect(screen.getByLabelText('Tema')).toHaveValue('Modelo OSI')
+    expect(screen.getByLabelText('Fecha')).toHaveValue('01/03/2026')
+    expect(screen.getByLabelText('Contenido o Resumen')).toHaveValue('Capas')
+
+    fireEvent.click(screen.getByRole('button', { name: /Subir e Importar Sílabo/ }))
+    const archivo = screen.getByLabelText(/Archivo del sílabo/)
+    expect(archivo).toBe(container.querySelector('#file-upload'))
+    fireEvent.change(archivo, { target: { files: [new File(['x'], 'redes.md')] } })
+    await usuario.click(screen.getByRole('button', { name: /Extraer clases/ }))
+    expect(await screen.findByLabelText('Tema de la clase 1')).toHaveValue('OSI')
+    expect(screen.getByLabelText('Semana de la clase 1')).toHaveValue('1')
+    expect(screen.getByRole('button', { name: 'Quitar la clase 1' })).toBeInTheDocument()
+  })
 })

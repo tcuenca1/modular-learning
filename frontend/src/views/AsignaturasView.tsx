@@ -213,6 +213,7 @@ export function AsignaturasView() {
                       variant="ghost"
                       onClick={() => setRenombrando(false)}
                       className="h-8 px-2"
+                      aria-label="Cancelar el cambio de nombre"
                     >
                       <X className="h-3.5 w-3.5" />
                     </Button>
@@ -268,6 +269,7 @@ export function AsignaturasView() {
                   variant="ghost"
                   onClick={() => setCreando(false)}
                   className="h-8 px-2"
+                  aria-label="Cancelar la nueva asignatura"
                 >
                   <X className="h-3.5 w-3.5" />
                 </Button>

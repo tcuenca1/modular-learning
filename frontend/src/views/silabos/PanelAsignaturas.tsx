@@ -28,6 +28,7 @@ export function PanelAsignaturas({
                 value={creacion.nombre}
                 onChange={(e) => creacion.setNombre(e.target.value)}
                 placeholder="Nombre de la nueva asignatura"
+                aria-label="Nombre de la nueva asignatura"
                 className="h-8 text-xs w-56"
               />
               <Button size="sm" onClick={creacion.crear} className="h-8 px-2 text-xs">
@@ -38,6 +39,7 @@ export function PanelAsignaturas({
                 variant="ghost"
                 onClick={creacion.cerrar}
                 className="h-8 px-2"
+                aria-label="Cancelar la nueva asignatura"
               >
                 <X className="h-4 w-4" />
               </Button>

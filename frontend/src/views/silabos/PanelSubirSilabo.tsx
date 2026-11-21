@@ -40,7 +40,7 @@ export function PanelSubirSilabo({
           onDragOver={archivo.onDragOver}
           onDragLeave={archivo.onDragLeave}
           onDrop={archivo.onDrop}
-          className={`relative flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-8 text-center transition-all ${
+          className={`relative flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-8 text-center transition-all focus-within:ring-2 focus-within:ring-indigo-500 focus-within:ring-offset-2 dark:focus-within:ring-offset-slate-950 ${
             archivo.arrastrando
               ? 'border-indigo-600 bg-indigo-50/50 dark:border-indigo-400 dark:bg-indigo-950/20'
               : 'border-slate-200 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700'
@@ -52,6 +52,7 @@ export function PanelSubirSilabo({
             onChange={archivo.onFileInput}
             className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
             id="file-upload"
+            aria-label="Archivo del sílabo (PDF, Word, Markdown o texto)"
           />
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400">
             <UploadCloud className="h-6 w-6" />
@@ -147,7 +148,7 @@ export function RevisionClasesExtraidas({ revision }: Pick<SubidaSilabo, 'revisi
             size="sm"
             onClick={revision.guardar}
             disabled={revision.guardando}
-            className="gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white"
+            className="gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white"
           >
             {revision.guardando ? (
               <>
@@ -184,6 +185,7 @@ export function RevisionClasesExtraidas({ revision }: Pick<SubidaSilabo, 'revisi
                     <Input
                       value={clase.semana ?? ''}
                       onChange={(e) => revision.actualizarClase(idx, { semana: e.target.value })}
+                      aria-label={`Semana de la clase ${clase.clase ?? idx + 1}`}
                       className="h-8 text-xs"
                       placeholder="1"
                     />
@@ -192,6 +194,7 @@ export function RevisionClasesExtraidas({ revision }: Pick<SubidaSilabo, 'revisi
                     <Input
                       value={clase.tema}
                       onChange={(e) => revision.actualizarClase(idx, { tema: e.target.value })}
+                      aria-label={`Tema de la clase ${clase.clase ?? idx + 1}`}
                       className="h-8 text-sm"
                     />
                     {typeof clase.fin_parcial === 'string' && clase.fin_parcial.trim() && (
@@ -221,6 +224,7 @@ export function RevisionClasesExtraidas({ revision }: Pick<SubidaSilabo, 'revisi
                       variant="ghost"
                       size="icon"
                       onClick={() => revision.quitarClase(idx)}
+                      aria-label={`Quitar la clase ${clase.clase ?? idx + 1}`}
                       className="h-8 w-8 text-slate-400 hover:text-red-600"
                     >
                       <Trash2 className="h-4 w-4" />

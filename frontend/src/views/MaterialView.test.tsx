@@ -128,6 +128,10 @@ describe('MaterialView · materiales', () => {
     await usuario.click(screen.getByRole('button', { name: /Subir un archivo/ }))
     const formulario = container.querySelector('form') as HTMLFormElement
     const [selectMateria, selectTipo] = within(formulario).getAllByRole('combobox')
+    // Cada campo tiene su etiqueta asociada (lector de pantalla)
+    expect(within(formulario).getByLabelText('Asignatura')).toBe(selectMateria)
+    expect(within(formulario).getByLabelText('Tipo')).toBe(selectTipo)
+    expect(within(formulario).getByLabelText(/Archivo/)).toHaveAttribute('type', 'file')
     await usuario.selectOptions(selectMateria, 'Redes')
     await usuario.selectOptions(selectTipo, 'actividad')
     const archivo = new File(['x'], 'nuevo.pdf', { type: 'application/pdf' })

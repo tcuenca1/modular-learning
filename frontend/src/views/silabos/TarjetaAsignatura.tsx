@@ -43,6 +43,7 @@ export function CabeceraAsignatura({
               <Input
                 value={renombre.nombre}
                 onChange={(e) => renombre.setNombre(e.target.value)}
+                aria-label="Nuevo nombre de la asignatura"
                 className="h-8 text-sm font-semibold max-w-sm"
               />
               <Button size="sm" onClick={renombre.renombrar} className="h-8 gap-1">
@@ -53,6 +54,7 @@ export function CabeceraAsignatura({
                 variant="ghost"
                 onClick={renombre.cancelar}
                 className="h-8"
+                aria-label="Cancelar el cambio de nombre"
               >
                 <X className="h-3.5 w-3.5" />
               </Button>
@@ -143,6 +145,7 @@ export function PanelParciales({
                 type="button"
                 onClick={() => parciales.eliminar(p.nombre)}
                 className="ml-1 text-slate-400 hover:text-red-600"
+                aria-label={`Quitar ${p.nombre}`}
               >
                 <X className="h-3 w-3" />
               </button>
@@ -157,12 +160,14 @@ export function PanelParciales({
             value={parciales.nombre}
             onChange={(e) => parciales.setNombre(e.target.value)}
             placeholder="Ej. Parcial 1"
+            aria-label="Nombre del parcial"
             className="h-8 text-xs w-36"
           />
           <select
             value={parciales.hasta}
             onChange={(e) => parciales.setHasta(e.target.value)}
-            className="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs font-medium text-slate-900 shadow-sm focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200 max-w-xs"
+            aria-label="Última clase del parcial"
+            className="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs font-medium text-slate-900 shadow-sm focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200 w-full min-w-0 sm:w-auto sm:max-w-xs"
           >
             <option value="">Selecciona clase límite…</option>
             {clasesCronograma.map((c, i) => (
@@ -197,6 +202,7 @@ export function FormularioNuevaClase({
         <div className="sm:col-span-2">
           <Input
             placeholder="Tema de la clase"
+            aria-label="Tema de la clase"
             value={nuevaClase.tema}
             onChange={(e) => nuevaClase.setTema(e.target.value)}
             className="h-8 text-xs"
@@ -205,6 +211,7 @@ export function FormularioNuevaClase({
         <div>
           <Input
             placeholder="Fecha (dd/mm/aaaa)"
+            aria-label="Fecha (dd/mm/aaaa)"
             value={nuevaClase.fecha}
             onChange={(e) => nuevaClase.setFecha(e.target.value)}
             className="h-8 text-xs"
@@ -213,6 +220,7 @@ export function FormularioNuevaClase({
         <div>
           <Input
             placeholder="Semana (ej. 1)"
+            aria-label="Semana (ej. 1)"
             value={nuevaClase.semana}
             onChange={(e) => nuevaClase.setSemana(e.target.value)}
             className="h-8 text-xs"
@@ -256,8 +264,9 @@ export function FormularioEditarClase({
       </h4>
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="sm:col-span-2">
-          <label className="text-[11px] text-slate-500">Tema</label>
+          <label htmlFor="editar-clase-tema" className="text-[11px] text-slate-500">Tema</label>
           <Input
+            id="editar-clase-tema"
             value={claseEnEdicion.tema}
             onChange={(e) =>
               edicion.actualizar({ tema: e.target.value })
@@ -266,8 +275,9 @@ export function FormularioEditarClase({
           />
         </div>
         <div>
-          <label className="text-[11px] text-slate-500">Fecha</label>
+          <label htmlFor="editar-clase-fecha" className="text-[11px] text-slate-500">Fecha</label>
           <Input
+            id="editar-clase-fecha"
             value={claseEnEdicion.fecha || ''}
             onChange={(e) =>
               edicion.actualizar({ fecha: e.target.value })
@@ -277,8 +287,9 @@ export function FormularioEditarClase({
         </div>
       </div>
       <div>
-        <label className="text-[11px] text-slate-500">Contenido o Resumen</label>
+        <label htmlFor="editar-clase-contenido" className="text-[11px] text-slate-500">Contenido o Resumen</label>
         <Input
+          id="editar-clase-contenido"
           value={claseEnEdicion.contenido || ''}
           onChange={(e) =>
             edicion.actualizar({ contenido: e.target.value })
@@ -300,7 +311,7 @@ export function FormularioEditarClase({
           size="sm"
           onClick={edicion.guardar}
           disabled={edicion.guardando}
-          className="h-8 text-xs bg-amber-600 hover:bg-amber-500 text-white"
+          className="h-8 text-xs bg-amber-700 hover:bg-amber-800 text-white"
         >
           Actualizar
         </Button>

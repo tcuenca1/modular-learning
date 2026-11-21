@@ -89,17 +89,17 @@ function Generacion({
           <p className="text-sm text-slate-600 dark:text-slate-400">
             Lista. Guárdala en PDF o imprímela; al volver te preguntaré cómo te fue.
           </p>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {/* Abre la vista de impresión y su diálogo: el PDF sale con el mismo diseño */}
             <Link
               to={enlaceGuardarPdf(guia.id)}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-md bg-indigo-700 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-800 dark:bg-indigo-400 dark:text-slate-950 dark:hover:bg-indigo-300"
+              className="toque inline-flex shrink-0 items-center justify-center gap-2 rounded-md bg-indigo-700 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-800 dark:bg-indigo-400 dark:text-slate-950 dark:hover:bg-indigo-300"
             >
               <Download className="h-4 w-4" /> Descargar PDF
             </Link>
             <Link
               to={`/guia/${guia.id}/imprimir`}
-              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="toque inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               <FileDown className="h-4 w-4" /> Vista previa
             </Link>
@@ -154,7 +154,7 @@ function ListaGuias({
                     {g.pendiente_de_confirmar && (
                       <Link
                         to={`/guia/${g.id}/revision`}
-                        className="font-medium text-slate-900 underline decoration-marcador decoration-2 underline-offset-4 dark:text-slate-100"
+                        className="toque inline-flex items-center font-medium text-slate-900 underline decoration-marcador decoration-2 underline-offset-4 dark:text-slate-100"
                       >
                         ¿Cómo te fue?
                       </Link>
@@ -162,13 +162,13 @@ function ListaGuias({
                     <Link
                       to={enlaceGuardarPdf(g.id)}
                       title="Guardar como PDF"
-                      className="inline-flex items-center gap-1 font-medium text-indigo-700 hover:underline hover:underline-offset-4 dark:text-indigo-300"
+                      className="toque inline-flex items-center gap-1 font-medium text-indigo-700 hover:underline hover:underline-offset-4 dark:text-indigo-300"
                     >
                       <Download className="h-3 w-3" /> PDF
                     </Link>
                     <Link
                       to={`/guia/${g.id}/imprimir`}
-                      className="text-slate-500 hover:underline hover:underline-offset-4 dark:text-slate-400 text-xs"
+                      className="toque inline-flex items-center text-slate-500 hover:underline hover:underline-offset-4 dark:text-slate-400 text-xs"
                     >
                       Ver
                     </Link>

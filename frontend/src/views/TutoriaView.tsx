@@ -312,7 +312,7 @@ export function TutoriaView() {
             <CardTitle className="mt-4 text-2xl font-bold">Clase terminada</CardTitle>
             <CardDescription className="text-sm">
               Terminaste <strong className="text-slate-800 dark:text-slate-200">{sesion.tema}</strong> en{' '}
-              <span className="text-indigo-600">{sesion.materia}</span>.
+              <span className="text-indigo-600 dark:text-indigo-400">{sesion.materia}</span>.
             </CardDescription>
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               <Badge variant="success">Marcada como completada</Badge>
@@ -362,7 +362,7 @@ export function TutoriaView() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200/80 pb-4 dark:border-slate-800">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
+              <span className="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
                 {sesion.materia}
               </span>
               <span className="text-slate-300">•</span>
@@ -396,7 +396,7 @@ export function TutoriaView() {
               size="sm"
               onClick={handleFinalizar}
               disabled={finalizando}
-              className="bg-emerald-600 hover:bg-emerald-500 text-white gap-1.5 text-xs shadow-sm"
+              className="bg-emerald-700 hover:bg-emerald-800 text-white gap-1.5 text-xs shadow-sm"
             >
               {finalizando ? (
                 <>
@@ -501,11 +501,11 @@ export function TutoriaView() {
             <Card className="shadow-sm">
               <CardHeader className="border-b border-slate-100 p-6 pb-4 dark:border-slate-800">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-indigo-600 uppercase tracking-wider">
+                  <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
                     Paso {pasoActual + 1} de {sesion.pasos.length}
                   </span>
                   {isStreaming && (
-                    <Badge variant="secondary" className="gap-1.5 text-indigo-600 motion-safe:animate-pulse">
+                    <Badge variant="secondary" className="gap-1.5 text-indigo-600 dark:text-indigo-400 motion-safe:animate-pulse">
                       <RotateCw className="h-3 w-3 animate-spin" /> Escribiendo…
                     </Badge>
                   )}
@@ -572,7 +572,7 @@ export function TutoriaView() {
                       size="sm"
                       onClick={handleFinalizar}
                       disabled={finalizando}
-                      className="gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs"
+                      className="gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs"
                     >
                       Finalizar tutoría <CheckCircle2 className="h-3.5 w-3.5" />
                     </Button>
