@@ -82,6 +82,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   navegador (por pestaña y por cuenta) y se puede retomar o descartar.
 
 ### Corregido
+- Una sola dirección con unos 60 intentos de acceso por minuto ya no deja sin entrar a todos:
+  cada origen tiene un tope de 15 por minuto que se mira antes del freno global.
 - Tras renombrar una asignatura, el repaso y el cuestionario filtrados por el nombre nuevo
   vuelven a ver las tarjetas y clases guardadas con el nombre antiguo.
 - Ya no se puede crear o renombrar una asignatura con el nombre que usa otra renombrada (había

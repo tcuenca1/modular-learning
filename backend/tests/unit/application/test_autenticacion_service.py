@@ -353,11 +353,12 @@ def test_freno_global_antes_de_calcular_el_hash(servicio, reloj):
     servicio.iniciar_sesion("ana@correo.com", CLAVE, origen="9.9.9.9")
 
 
-def test_freno_por_origen_aunque_cambie_el_usuario(servicio):
+def test_freno_por_origen_aunque_cambie_el_usuario(servicio, reloj):
     servicio.crear_usuario("ana@correo.com", "Ana", CLAVE)
     for i in range(20):
         with pytest.raises(CredencialesInvalidas):
             servicio.iniciar_sesion(f"u{i}@correo.com", "mala-clave-123", origen="6.6.6.6")
+        reloj.t += 5  # por debajo del ritmo por minuto: aquí se prueba el tope de 20 fallos
     with pytest.raises(DemasiadosIntentos):
         servicio.iniciar_sesion("ana@correo.com", CLAVE, origen="6.6.6.6")
     servicio.iniciar_sesion("ana@correo.com", CLAVE, origen="7.7.7.7")
@@ -419,3 +420,27 @@ def test_fuerza_bruta_distribuida_no_supera_el_ritmo_de_antes(servicio, reloj):
 )
 def test_el_aviso_de_espera_usa_segundos_o_minutos(segundos, texto):
     assert str(DemasiadosIntentos(segundos)) == f"Demasiados intentos. Espera {texto}."
+
+
+def test_un_solo_origen_no_agota_el_freno_global(servicio, reloj):
+    # Hallazgo AT-02 de la ronda 3: ~60 intentos/min desde una IP dejaban sin acceso a todos
+    servicio.crear_usuario("ana@correo.com", "Ana", CLAVE)
+    for i in range(80):
+        try:
+            servicio.iniciar_sesion(f"u{i}@correo.com", "mala-clave-123", origen="6.6.6.6")
+        except (CredencialesInvalidas, DemasiadosIntentos):
+            pass
+        reloj.t += 0.5  # 80 intentos en 40 s
+    servicio.iniciar_sesion("ana@correo.com", CLAVE, origen="1.1.1.1")
+
+
+def test_ritmo_por_origen(servicio, reloj):
+    servicio.crear_usuario("ana@correo.com", "Ana", CLAVE)
+    for i in range(15):
+        with pytest.raises(CredencialesInvalidas):
+            servicio.iniciar_sesion(f"u{i}@correo.com", "mala-clave-123", origen="6.6.6.6")
+    with pytest.raises(DemasiadosIntentos):
+        servicio.iniciar_sesion("ana@correo.com", CLAVE, origen="6.6.6.6")
+    reloj.t += 61
+    with pytest.raises(CredencialesInvalidas):
+        servicio.iniciar_sesion("u99@correo.com", "mala-clave-123", origen="6.6.6.6")

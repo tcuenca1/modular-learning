@@ -154,7 +154,7 @@ compilación, sin corrección publicada).
 - Middlewares (`apps/api/seguridad.py`): hosts permitidos, mismo origen para `/api/`, tope de
   cuerpo (2 MB JSON, `ML_MAX_SUBIDA_MB` en subidas), CSP sin dominios externos, HSTS en la nube.
 - Cuentas: scrypt; sesiones firmadas **y registradas en el servidor** (se pueden cerrar una a
-  una); freno global de 60 intentos/min antes del hash, 5 por origen+usuario; con 20 fallos en una cuenta, un intento cada 45 s para orígenes
+  una); 15 intentos/min por origen y freno global de 60/min, ambos antes del hash, 5 por origen+usuario; con 20 fallos en una cuenta, un intento cada 45 s para orígenes
   desconocidos (los conocidos entran) y espera progresiva por origen,
   20 por origen. IP real con `ML_PROXIES_CONFIABLES`.
 - Registro propio desactivado por defecto (`ML_CODIGO_REGISTRO` o `ML_REGISTRO_ABIERTO`),
