@@ -35,6 +35,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   con símbolos responde 422 en vez de tomarse como «todas».
 
 ### Cambiado
+- Tipos del dominio (`core/domain/tipos.py`: `Clase`, `Cronograma`, `Parcial`, `Pregunta`)
+  en las firmas del puerto de cronogramas y de los servicios de materias, cuestionario y
+  repaso. Son `TypedDict`: lo guardado no cambia.
 - Manejador central de errores del dominio (`core/domain/errores.py`): cada familia
   (dato inválido, no encontrado, conflicto, no permitido, demasiadas solicitudes) se traduce a
   422/404/409/403/429 en un solo sitio; los routers ya no repiten esos `try/except`.

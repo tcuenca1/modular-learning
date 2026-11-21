@@ -9,6 +9,7 @@ from typing import Any
 
 from modular_learning.core.domain.materias import filtro_materia
 from modular_learning.core.domain.repaso_espaciado import Tarjeta, id_tarjeta, programar
+from modular_learning.core.domain.tipos import Pregunta
 from modular_learning.core.ports.repaso import HistorialRepo, TarjetasRepo
 
 LIMITE_REPASO_DIARIO = 10
@@ -43,7 +44,7 @@ class RepasoService:
     # ------------------------------------------------------------------ registro
     def registrar_resultados(
         self,
-        preguntas: list[dict[str, Any]],
+        preguntas: list[Pregunta],
         detalle: list[dict[str, Any]],
         hoy: date | None = None,
     ) -> None:
@@ -132,7 +133,7 @@ class RepasoService:
         hoy: date | None = None,
         limite: int = LIMITE_REPASO_DIARIO,
         materia: str | None = None,
-    ) -> list[dict[str, Any]]:
+    ) -> list[Pregunta]:
         """Arma un repaso con las tarjetas vencidas, barajando de nuevo sus opciones."""
         from modular_learning.core.application.evaluacion import mezclar_opciones
 

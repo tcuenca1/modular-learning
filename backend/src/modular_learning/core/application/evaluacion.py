@@ -13,6 +13,7 @@ from modular_learning.core.domain.materias import (
     resolver_materia,
     slug_de_filtro,
 )
+from modular_learning.core.domain.tipos import Pregunta
 from modular_learning.core.ports.llm import LLMPort
 from modular_learning.core.ports.repositorios import CronogramaRepo, MateriaRepo
 
@@ -115,7 +116,7 @@ class EvaluacionService:
 
     def generar_quiz(
         self, materia: str | None = None, cantidad: int = PREGUNTAS_POR_DEFECTO
-    ) -> list[dict[str, Any]]:
+    ) -> list[Pregunta]:
         """
         Genera un quiz de opción múltiple usando temas completados, de todas las asignaturas
         o solo de `materia`. `cantidad` se limita a MAX_PREGUNTAS.
@@ -171,7 +172,7 @@ Devuelve ÚNICAMENTE el JSON válido, sin bloques markdown de código adicionale
         else:
             preguntas_brutas = respuesta_json.get("preguntas", [])
 
-        preguntas: list[dict[str, Any]] = []
+        preguntas: list[Pregunta] = []
         for p in preguntas_brutas:
             try:
                 mezclada = mezclar_opciones(p)
@@ -191,7 +192,7 @@ Devuelve ÚNICAMENTE el JSON válido, sin bloques markdown de código adicionale
         return preguntas
 
     def evaluar_respuestas(
-        self, preguntas: list[dict[str, Any]], respuestas: list[str]
+        self, preguntas: list[Pregunta], respuestas: list[str]
     ) -> dict[str, Any]:
         """Evalúa las respuestas y, si hay repaso espaciado, reprograma cada pregunta."""
         detalle = []

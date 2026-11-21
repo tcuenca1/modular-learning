@@ -58,8 +58,6 @@ Ejecutar `python scripts/evaluar_ia.py` (unas 8 consultas). Si falla la lectura 
   siendo el valor por defecto. Probar con un servidor simulado; el autor prueba con claves reales.
 - **Partir `MaterialView` y `SilabosView`** en paneles y hooks, sin cambiar lo que se ve
   (los tests de vistas sirven de red; añadir los que falten antes de partir).
-- **Tipos del dominio sin cambiar datos:** `TypedDict` para cronograma, clase, parcial y
-  pregunta, usados en firmas de puertos y servicios. Lo guardado no cambia.
 - **Imagen Docker sin usuario root**, cuidando los permisos de los volúmenes de datos (el CI
   construye y arranca la imagen).
 - **Ronda de agentes-usuario al terminar todo:** QA, auditoría técnica y arquitectura (sin

@@ -7,6 +7,7 @@ from collections.abc import Callable
 from typing import Any
 
 from modular_learning.core.domain.materias import Materia
+from modular_learning.core.domain.tipos import Clase, Cronograma, Parcial
 
 
 class CronogramaRepo(ABC):
@@ -16,19 +17,19 @@ class CronogramaRepo(ABC):
     """
 
     @abstractmethod
-    def obtener_cronograma(self, materia: str) -> list[dict[str, Any]] | None:
+    def obtener_cronograma(self, materia: str) -> Cronograma | None:
         """Retorna la lista completa de clases del cronograma de la materia."""
 
     @abstractmethod
-    def guardar_cronograma(self, materia: str, clases: list[dict[str, Any]]) -> str:
+    def guardar_cronograma(self, materia: str, clases: Cronograma) -> str:
         """Guarda o actualiza la lista completa de clases y retorna la ubicación persistida."""
 
     @abstractmethod
     def actualizar_cronograma(
         self,
         materia: str,
-        transformar: Callable[[list[dict[str, Any]]], list[dict[str, Any]] | None],
-    ) -> list[dict[str, Any]]:
+        transformar: Callable[[Cronograma], Cronograma | None],
+    ) -> Cronograma:
         """
         Lee las clases (lista vacía si no hay cronograma), aplica `transformar` y guarda el
         resultado como una sola operación atómica respecto a otras escrituras del mismo
@@ -42,17 +43,17 @@ class CronogramaRepo(ABC):
         """Elimina el cronograma de la materia; retorna False si no existía."""
 
     @abstractmethod
-    def listar_cronogramas(self) -> dict[str, list[dict[str, Any]]]:
+    def listar_cronogramas(self) -> dict[str, Cronograma]:
         """Retorna todos los cronogramas registrados como {slug_o_nombre: clases}."""
 
     @abstractmethod
-    def obtener_proximas_clases(self, materia: str) -> list[dict[str, Any]]:
+    def obtener_proximas_clases(self, materia: str) -> Cronograma:
         """Retorna las próximas clases pendientes del cronograma de la materia."""
 
     @abstractmethod
     def obtener_detalle_clase(
         self, materia: str, tema: str | None = None, clase_id: str | None = None
-    ) -> dict[str, Any]:
+    ) -> Clase:
         """Obtiene la información detallada de una clase por su id o por su tema."""
 
     @abstractmethod
@@ -84,11 +85,11 @@ class CronogramaRepo(ABC):
         """Elimina todos los materiales de la sección transversal del cronograma."""
 
     @abstractmethod
-    def obtener_parciales(self, materia: str) -> list[dict[str, Any]]:
+    def obtener_parciales(self, materia: str) -> list[Parcial]:
         """Cortes de parcial de la materia: [{nombre, hasta}] con `hasta` = id de la clase."""
 
     @abstractmethod
-    def guardar_parciales(self, materia: str, parciales: list[dict[str, Any]]) -> None:
+    def guardar_parciales(self, materia: str, parciales: list[Parcial]) -> None:
         """Reemplaza los cortes de parcial de la materia."""
 
 
