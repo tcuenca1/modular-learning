@@ -72,6 +72,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   navegador (por pestaña y por cuenta) y se puede retomar o descartar.
 
 ### Corregido
+- Los tests de plugins escribían su memoria en `data/plugins/` del repositorio (los datos
+  reales en el equipo del autor). Ahora cada test usa una carpeta de datos temporal y la
+  sesión falla si alguno escribe en `data/` fuera de `examples/`.
 - `GET /api/repaso/historial?materia=!!!` devolvía todo el historial; ahora responde 422, y
   `materia` y `tema` tienen longitud máxima.
 - En Asignaturas › Material y › Proyectos, el filtro por asignatura no encontraba nada en las
