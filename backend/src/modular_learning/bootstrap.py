@@ -177,6 +177,7 @@ def build_container(settings: Any | None = None) -> Container:
     repaso_service = RepasoService(
         tarjetas_repo=tarjetas_repo,
         historial_repo=historial_repo,
+        materia_repo=materia_repo,
     )
 
     tutoria_service = TutoriaService(

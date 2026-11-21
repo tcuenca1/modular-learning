@@ -65,10 +65,20 @@ class MateriasService:
     def crear_materia(self, nombre: str) -> Materia:
         """Crea una asignatura nueva: valida el nombre y rechaza duplicados."""
         materia = Materia.desde_nombre(validar_nombre_materia(nombre))
-        if any(m.slug == materia.slug for m in self.materia_repo.listar()):
+        if self._nombre_ocupado(materia.slug):
             raise MateriaDuplicada(f"Ya existe una asignatura llamada «{materia.nombre}».")
         self.materia_repo.guardar(materia)
         return materia
+
+    def _nombre_ocupado(self, slug: str, excepto: str | None = None) -> bool:
+        """
+        Otra asignatura ya usa ese slug o ese nombre. Al renombrar se conserva el slug, así que
+        «Química» renombrada a «Física» ocupa los dos: no puede crearse otra «Física».
+        """
+        return any(
+            m.slug != excepto and slug in (m.slug, slug_materia(m.nombre))
+            for m in self.materia_repo.listar()
+        )
 
     def validar_materia_recibida(self, texto: str) -> None:
         """
@@ -89,9 +99,7 @@ class MateriasService:
         nuevo_nombre = validar_nombre_materia(nuevo_nombre)
         existente = self._exigir_materia(slug)
         nuevo_slug = slug_materia(nuevo_nombre)
-        if nuevo_slug != existente.slug and any(
-            m.slug == nuevo_slug for m in self.materia_repo.listar()
-        ):
+        if self._nombre_ocupado(nuevo_slug, excepto=existente.slug):
             raise MateriaDuplicada(f"Ya existe una asignatura llamada «{nuevo_nombre}».")
         materia = Materia(slug=existente.slug, nombre=nuevo_nombre)
         self.materia_repo.guardar(materia)

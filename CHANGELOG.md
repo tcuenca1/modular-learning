@@ -82,6 +82,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   navegador (por pestaña y por cuenta) y se puede retomar o descartar.
 
 ### Corregido
+- Tras renombrar una asignatura, el repaso y el cuestionario filtrados por el nombre nuevo
+  vuelven a ver las tarjetas y clases guardadas con el nombre antiguo.
+- Ya no se puede crear o renombrar una asignatura con el nombre que usa otra renombrada (había
+  dos «Física» con slugs distintos).
 - Móvil: en Tutoría y Repaso el contenido de la IA (bloques de código, tablas, fórmulas,
   direcciones o palabras largas) ensanchaba la página. Ahora las palabras se parten y tablas,
   código y fórmulas se desplazan dentro de su caja (al imprimir se ven enteras).

@@ -83,7 +83,9 @@ class EvaluacionService:
         Obtiene las clases completadas como [{materia, tema}] a través de los cronogramas.
         Con `materia` solo devuelve las de esa asignatura (se compara por slug).
         """
-        es_de = filtro_materia(materia)  # valida antes de tocar nada: «!!!» no es «todas»
+        # Valida antes de tocar nada («!!!» no es «todas») y reconoce nombres antiguos
+        catalogo = self.materia_repo.listar() if self.materia_repo and materia else None
+        es_de = filtro_materia(materia, catalogo)
         buscada = slug_de_filtro(materia)
         cronogramas = self.cronograma_repo.listar_cronogramas()
         if not cronogramas:
