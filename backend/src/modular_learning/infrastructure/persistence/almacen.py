@@ -19,7 +19,7 @@ import threading
 import time
 import uuid
 from abc import ABC, abstractmethod
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager, contextmanager
 from contextvars import ContextVar
 from functools import lru_cache
@@ -238,6 +238,20 @@ class AlmacenPostgres(AlmacenDocumentos):
                 self._cargada_en = time.monotonic()
             return instantanea
 
+    def _aplicar(self, cambio: Callable[[dict[str, str]], Any]) -> None:
+        """
+        Refleja una escritura en la instantánea sin mutar la que otro hilo puede estar leyendo:
+        se copia, se cambia la copia y se reemplaza de una vez (bajo el candado de carga).
+        """
+        self._vigente()
+        with self._candado_carga:
+            actual = self._instantanea
+            if actual is None:  # alguien vació la caché: la próxima lectura recarga la tabla
+                return
+            nueva = dict(actual)
+            cambio(nueva)
+            self._instantanea = nueva
+
     def precalentar(self) -> None:
         """Carga la instantánea (y de paso despierta la base de datos) antes de la primera petición."""
         self._vigente()
@@ -254,7 +268,7 @@ class AlmacenPostgres(AlmacenDocumentos):
                 "SET contenido = EXCLUDED.contenido, actualizado = now()",
                 (clave, contenido),
             )
-        self._vigente()[clave] = contenido
+        self._aplicar(lambda datos: datos.__setitem__(clave, contenido))
 
     def listar(self, prefijo: str = "") -> list[str]:
         validar_prefijo(prefijo)
@@ -264,7 +278,7 @@ class AlmacenPostgres(AlmacenDocumentos):
         validar_clave(clave)
         with self._pool.connection() as conn:
             cursor = conn.execute(f"DELETE FROM {TABLA} WHERE clave = %s", (clave,))
-        self._vigente().pop(clave, None)
+        self._aplicar(lambda datos: datos.pop(clave, None))
         return cursor.rowcount > 0
 
     def vaciar_cache(self) -> None:
