@@ -144,3 +144,36 @@ def test_al_iniciar_una_tutoria_se_borran_las_caducadas(datos):
     assert vieja not in guardadas
     assert reciente in guardadas
     assert len(guardadas) == 2
+
+
+def test_una_escritura_vieja_no_pisa_una_nueva(datos, monkeypatch):
+    # Hallazgo AT-07 de la ronda 3: el final de un paso y una duda guardan a la vez
+    import threading
+    import time
+
+    from modular_learning.core.application.tutoria import SesionTutoria
+    from modular_learning.infrastructure.persistence import almacen
+
+    store = SessionStore()
+    sesion = SesionTutoria("abc1", "Redes", "OSI", "INTERMEDIO", [{"titulo": "P1"}])
+    store.guardar_sesion("abc1", sesion)
+
+    original = almacen.DocumentoJson.escribir
+    primera = threading.Event()
+
+    def escribir_lento(self, datos_doc, sangria=2):
+        if not primera.is_set() and not datos_doc["sesion"]["historial"]:
+            primera.set()
+            time.sleep(0.2)  # la escritura del estado viejo tarda
+        original(self, datos_doc, sangria)
+
+    monkeypatch.setattr(almacen.DocumentoJson, "escribir", escribir_lento)
+    vieja = threading.Thread(target=store.persistir_sesion, args=("abc1",))
+    vieja.start()
+    primera.wait(1)
+    sesion.historial.append({"role": "user", "parts": ["duda"]})
+    store.persistir_sesion("abc1")
+    vieja.join()
+
+    recuperada = SessionStore()._cargar("abc1")
+    assert recuperada is not None and recuperada.historial == sesion.historial

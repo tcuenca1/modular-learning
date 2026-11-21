@@ -8,6 +8,7 @@ rato sin uso) la tutoría en curso se retoma donde estaba. La memoria sigue sien
 from __future__ import annotations
 
 import logging
+import threading
 import time
 from collections.abc import Callable
 from typing import Any
@@ -35,6 +36,20 @@ def _documento(sesion_id: str) -> DocumentoJson | None:
     return DocumentoJson(f"{PREFIJO_SESIONES}{sesion_id}.json")
 
 
+def _serializar(sesion: SesionTutoria, intentos: int = 3) -> dict[str, Any]:
+    """
+    `a_dict()` reintentando si otro hilo cambia la sesión justo mientras se copia (el hilo que
+    genera un paso añade al historial y a las explicaciones).
+    """
+    for intento in range(intentos):
+        try:
+            return sesion.a_dict()
+        except RuntimeError:  # «dictionary changed size during iteration»
+            if intento == intentos - 1:
+                raise
+    raise AssertionError("inalcanzable")
+
+
 class SessionStore:
     """Adaptador de estado de la capa API: memoria y, para las tutorías, el almacén."""
 
@@ -43,6 +58,10 @@ class SessionStore:
         self._quizzes: dict[str, list[dict[str, Any]]] = {}
         self._persistir = persistir
         self._ahora = ahora
+        # Un candado por sesión: serializar y escribir van juntos, así una escritura con el
+        # estado viejo no puede terminar después de otra con el nuevo (paso y duda a la vez)
+        self._candados: dict[str, threading.Lock] = {}
+        self._guarda_candados = threading.Lock()
         # Explicaciones de pasos que siguen generándose aunque el navegador se vaya
         self.generaciones = RegistroGeneraciones()
 
@@ -79,10 +98,14 @@ class SessionStore:
         documento = _documento(sesion_id) if self._persistir else None
         if sesion is None or documento is None:
             return
-        try:
-            documento.escribir({"actualizada": self._ahora(), "sesion": sesion.a_dict()})
-        except Exception as e:  # la tutoría sigue en memoria aunque no se pueda guardar
-            logger.warning("No se pudo guardar la tutoría %s: %s", sesion_id, e)
+        with self._guarda_candados:
+            candado = self._candados.setdefault(_clave(sesion_id), threading.Lock())
+        with candado:
+            try:
+                datos = _serializar(sesion)
+                documento.escribir({"actualizada": self._ahora(), "sesion": datos})
+            except Exception as e:  # la tutoría sigue en memoria aunque no se pueda guardar
+                logger.warning("No se pudo guardar la tutoría %s: %s", sesion_id, e)
 
     def obtener_sesion(self, sesion_id: str) -> SesionTutoria | None:
         sesion = self._sesiones.get(_clave(sesion_id))
@@ -112,6 +135,8 @@ class SessionStore:
     def eliminar_sesion(self, sesion_id: str) -> SesionTutoria | None:
         self.generaciones.descartar_sesion(_clave(sesion_id))
         sesion = self._sesiones.pop(_clave(sesion_id), None)
+        with self._guarda_candados:
+            self._candados.pop(_clave(sesion_id), None)
         documento = _documento(sesion_id) if self._persistir else None
         if documento is not None:
             try:
