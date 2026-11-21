@@ -128,7 +128,7 @@ Implementaciones concretas de los puertos secundarios:
 ### 5. Adaptadores de Entrada (`modular_learning.apps` y `frontend/`)
 - **`apps/cli/` (Interfaz de consola `ml`)**:
   - Construida con `Typer`, `Rich`, `Questionary` y `Halo` (`apps/cli/main.py`).
-  - Subcomandos: `ml init`, `ml es`, `ml im`, `ml quiz`, `ml stats` y `ml up`, más la utilidad `apps/cli/commands/snapshot.py`.
+  - Subcomandos: `ml init`, `ml es`, `ml im`, `ml quiz`, `ml stats` y `ml up` (con `--carpeta` para analizar otra carpeta).
 - **`apps/api/` (Servidor Web `ml-web`)**:
   - Aplicación FastAPI (`apps/api/main.py`) con 11 routers en `apps/api/routers/` (`config`, `materias`, `silabo`, `material`, `proyectos`, `tutoria`, `guias`, `quiz`, `repaso`, `plugins`, `stats`), almacén de sesiones en memoria (`SessionStore`), middleware de sesión por cuentas (`Autenticacion` en `apps/api/autenticacion.py`, solo con `ML_REQUIERE_ACCESO`) y router `auth`, endpoint de healthcheck `GET /api/salud` y servicio de archivos estáticos de la SPA desde `backend/src/modular_learning/apps/api/static/`.
 - **`frontend/` (SPA en React 19 + TypeScript + Tailwind CSS v4 + Vite)**:

@@ -33,11 +33,6 @@ datos de ejemplo y anotar cada fallo aquí:
 Ejecutar `python scripts/evaluar_ia.py` (unas 8 consultas). Si falla la lectura del sílabo
 (sobre todo los parciales), ajustar `core/prompts/04_extraccion_silabo.md` y repetir.
 
-### F5. `apps/cli/commands/snapshot.py`
-No está registrado en la CLI y lee el disco por su cuenta. Comprobar si `ml up` ya cubre lo
-mismo: si sí, borrarlo; si no, integrarlo como `ml snapshot <carpeta>` con la lectura en un
-adaptador.
-
 ## 2. Robustez de datos (verificar y, si aplica, corregir)
 
 - **Claves del almacén con `..`:** `AlmacenArchivos._ruta` une la clave sin rechazar `..`,

@@ -51,6 +51,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ### Eliminado
 - `sincronizador.py`, que no se usaba.
+- `apps/cli/commands/snapshot.py`, que no estaba registrado en la CLI y volcaba el código
+  completo de un proyecto (sin excluir `.env`). Lo sustituye `ml up --carpeta <ruta>`.
 
 ## [1.0.0] - 2026-11-16
 

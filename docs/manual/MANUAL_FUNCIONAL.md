@@ -36,7 +36,7 @@ El núcleo de aplicación (`backend/src/modular_learning/core/`) se expone a tra
      5. **Ajustes** (`/ajustes` → `AjustesView.tsx:14-63`): contenedor con las pestañas **Carpetas y clave** (`?tab=config` → `ConfigView.tsx:23-221`) y **Plugins** (`?tab=plugins` → `PluginsView.tsx:45-345`).
    - **Vistas de guías y redirecciones heredadas:** incluye `/guia/:id/revision` (`RevisionGuiaView.tsx:119-304`) y `/guia/:id/imprimir` (`GuiaImprimirView.tsx:21-157`, sin barra lateral). Las rutas anteriores (`/tutoria`, `/repaso`, `/quiz`, `/guia`, `/progreso`, `/plugins`, `/config`, `/silabos`, `/material`) redirigen automáticamente a su ubicación en el menú de 5 entradas conservando los parámetros de búsqueda (`RedirigirConQuery` en `frontend/src/App.tsx:13-19, 50-59`).
 2. **Interfaz de Línea de Comandos (`ml`):**
-   - **CLI con Typer y Rich:** definida en `backend/src/modular_learning/apps/cli/main.py:10-77` (`backend/pyproject.toml:33`). Ofrece los subcomandos `ml init`, `ml es`, `ml im`, `ml quiz`, `ml stats` y `ml up`, además del módulo ejecutable `apps/cli/commands/snapshot.py` y los scripts operativos `scripts/migrar_datos.py` y `deploy/subir_datos.py`.
+   - **CLI con Typer y Rich:** definida en `backend/src/modular_learning/apps/cli/main.py:10-77` (`backend/pyproject.toml:33`). Ofrece los subcomandos `ml init`, `ml es`, `ml im`, `ml quiz`, `ml stats` y `ml up`, además de los scripts operativos `scripts/migrar_datos.py` y `deploy/subir_datos.py`.
 
 ### 1.4. Modos de operación: Local, Nube e Híbrido
 El comportamiento de persistencia, seguridad y acceso al sistema de archivos depende de las variables de entorno leídas en `infrastructure/persistence/almacen.py:172-182`, `apps/api/routers/config.py:21` y `apps/api/acceso.py:23-73` (además de la opción de contenedor local con PostgreSQL en `docker-compose.yml`, y la caché en memoria de `AlmacenPostgres`):
@@ -648,7 +648,7 @@ A continuación se especifican los **20 casos de uso (`CU-01` a `CU-20`)** que c
 
 ---
 
-### CU-17: Configurar y actualizar plugins prácticos de contexto técnico (Web, CLI `ml up` y `snapshot.py`)
+### CU-17: Configurar y actualizar plugins prácticos de contexto técnico (Web y CLI `ml up`)
 
 - **Actor:** Estudiante (en modo local o híbrido para escanear rutas del disco).
 - **Precondiciones:** Contar con archivos de laboratorio o proyectos (`.pkt`/`.pka` para Cisco, `.json` para Node-RED o carpeta de código para Web).
@@ -658,9 +658,7 @@ A continuación se especifican los **20 casos de uso (`CU-01` a `CU-20`)** que c
   3. **Analizar carpeta o archivo y actualizar la memoria del plugin:** el estudiante pulsa «Sincronizar» en un plugin o «Sincronizar todos» (`handleActualizar`, `PluginsView.tsx:98-117, 167, 303`), invocando `api.actualizarPlugin(seleccion)` (`client.ts:275-282`) → `POST /api/plugins/actualizar` (`routers/plugins.py:42-60`) → `PluginsService.actualizar_plugin(seleccion, carpeta_override)` (`core/application/plugins.py:177-284`):
      - Procesa los archivos de laboratorio con `CiscoPlugin` (`infrastructure/plugins/cisco.py:213-388`), `NodeRedPlugin` (`infrastructure/plugins/nodered.py:31-245`) o `WebPlugin` (`infrastructure/plugins/web.py:304-429`), sintetiza el contexto técnico con Gemini y lo guarda en `plugins/<id>_context.md`.
 - **Flujo alternativo 1 (CLI `ml up`):**
-  1. El estudiante ejecuta `ml up` (`apps/cli/main.py:60-65` → `apps/cli/commands/up.py:15-56`), elige uno de los plugins registrados o todos, introduce opcionalmente una carpeta y se ejecuta `plugins_service.actualizar_plugin(seleccion, carpeta_override)`.
-- **Flujo alternativo 2 (Script CLI `snapshot.py`):**
-  1. El módulo `backend/src/modular_learning/apps/cli/commands/snapshot.py:10-128` permite recorrer una carpeta de código local (`.py`, `.js`, `.ts`, `.html`, `.css`, `.sql`, `.json`, `.md`), concatenar el árbol de directorios y el contenido de los archivos (truncando a 15.000 caracteres) y guardarlo directamente con `plugin.guardar_contexto_extraido(reporte)`. *(Véase **DISC-12**: este módulo no está conectado como comando en `apps/cli/main.py`).*
+  1. El estudiante ejecuta `ml up` (`apps/cli/main.py:60-65` → `apps/cli/commands/up.py:15-56`), elige uno de los plugins registrados o todos y se ejecuta `plugins_service.actualizar_plugin(seleccion, carpeta_override)`. Con `ml up --carpeta <ruta>` se analiza esa carpeta (debe estar dentro de la carpeta de material) en lugar de la configurada; sustituye al antiguo `snapshot.py`, que volcaba el código fuente completo sin excluir archivos secretos.
 - **Errores:**
   - Selección de plugin no válida o carpeta sin archivos compatibles → mensaje de error o `HTTP 400` (`routers/plugins.py:55-58`).
 - **Datos que lee y escribe:**
@@ -669,7 +667,7 @@ A continuación se especifican los **20 casos de uso (`CU-01` a `CU-20`)** que c
 - **Resultado esperado:** Memoria técnica del plugin actualizada en `plugins/<id>_context.md` y lista para inyectarse automáticamente en las sesiones de tutoría y guías offline de la asignatura vinculada.
 - **Dónde está en el código y en la interfaz:**
   - Interfaz web: `frontend/src/views/AjustesView.tsx:14-63`, `frontend/src/views/PluginsView.tsx:45-345`.
-  - CLI: `ml up` (`apps/cli/commands/up.py:15-56`) y `apps/cli/commands/snapshot.py:10-128`.
+  - CLI: `ml up [--carpeta <ruta>]` (`apps/cli/commands/up.py`).
   - Endpoints: `GET /api/plugins`, `POST /api/plugins/config`, `POST /api/plugins/actualizar` (`apps/api/routers/plugins.py:23-60`).
   - Servicio y adaptadores: `PluginsService` (`core/application/plugins.py:44-284`), `CiscoPlugin` (`infrastructure/plugins/cisco.py`), `NodeRedPlugin` (`infrastructure/plugins/nodered.py`), `WebPlugin` (`infrastructure/plugins/web.py`).
 
@@ -879,10 +877,9 @@ Están listados los **55 endpoints** expuestos por FastAPI (1 en `apps/api/main.
 | 1 | `ml init` | `apps/cli/main.py:20-25` | `apps/cli/commands/init.py:13-95` y `apps/cli/ui/interaccion.py:33-126` | `MateriasService`, `TutoriaService` (`iniciar_sesion` con `clase_id`, `explicar_paso_stream`, `responder_duda`, `finalizar_sesion`) | **CU-10** |
 | 2 | `ml es` | `apps/cli/main.py:28-33` | `apps/cli/commands/es.py:12-83` | `SilaboService` (`sugerir_nombre_materia`, `extraer_cronograma`, `guardar_cronograma`) | **CU-02** |
 | 3 | `ml im` | `apps/cli/main.py:36-41` | `apps/cli/commands/im.py:12-106` | `MateriasService.listar_materias`, `IngestaService` (`escanear_materia`, `ingestar_archivo`), `ProyectosService.analizar_e_ingestar_proyecto` | **CU-05**, **CU-08** |
-| 4 | `ml quiz` | `apps/cli/main.py:44-49` | `apps/cli/commands/quiz.py:14-81` | `EvaluacionService` (`generar_quiz`, `evaluar_respuestas`), `RepasoService.registrar_resultados` | **CU-11** |
+| 4 | `ml quiz [--materia] [--cantidad]` | `apps/cli/main.py:44-49` | `apps/cli/commands/quiz.py:14-81` | `EvaluacionService` (`generar_quiz`, `evaluar_respuestas`), `RepasoService.registrar_resultados` | **CU-11** |
 | 5 | `ml stats` | `apps/cli/main.py:52-57` | `apps/cli/commands/stats.py:15-70` | `TelemetriaService.obtener_estadisticas` | **CU-19** |
-| 6 | `ml up` | `apps/cli/main.py:60-65` | `apps/cli/commands/up.py:15-56` | `PluginsService` (`plugins`, `actualizar_plugin`) | **CU-17** |
-| 7 | `python -m modular_learning.apps.cli.commands.snapshot` | `apps/cli/commands/snapshot.py:124-125` (no registrado en `apps/cli/main.py`) | `apps/cli/commands/snapshot.py:10-128` | `MateriasService.listar_materias`, `PluginsService` (`obtener_plugin`, `guardar_contexto_extraido`) | **CU-17** |
-| 8 | `ml-web` | `backend/pyproject.toml:34` | `apps/api/main.py:135-145` | Servidor FastAPI / Uvicorn (expone todos los endpoints HTTP #1 a #55) | **CU-01** a **CU-19** |
-| 9 | `python scripts/migrar_datos.py [--simular]` | `scripts/migrar_datos.py:239-240` | `scripts/migrar_datos.py:23-236` | `almacen_por_defecto` (`AlmacenDocumentos`), `Materia`, `asignar_ids` | **CU-20** |
-| 10 | `python deploy/subir_datos.py [--subir]` | `deploy/subir_datos.py:75-76` | `deploy/subir_datos.py:45-73` | `AlmacenArchivos`, `AlmacenPostgres` | **CU-20** |
+| 6 | `ml up [--carpeta]` | `apps/cli/main.py:60-65` | `apps/cli/commands/up.py:15-56` | `PluginsService` (`plugins`, `actualizar_plugin`) | **CU-17** |
+| 7 | `ml-web` | `backend/pyproject.toml:34` | `apps/api/main.py:135-145` | Servidor FastAPI / Uvicorn (expone todos los endpoints HTTP #1 a #55) | **CU-01** a **CU-19** |
+| 8 | `python scripts/migrar_datos.py [--simular]` | `scripts/migrar_datos.py:239-240` | `scripts/migrar_datos.py:23-236` | `almacen_por_defecto` (`AlmacenDocumentos`), `Materia`, `asignar_ids` | **CU-20** |
+| 9 | `python deploy/subir_datos.py [--subir]` | `deploy/subir_datos.py:75-76` | `deploy/subir_datos.py:45-73` | `AlmacenArchivos`, `AlmacenPostgres` | **CU-20** |

@@ -110,7 +110,7 @@ ml es             # extrae las clases de un sílabo y genera su cronograma
 ml im             # ingesta interactiva de documentos
 ml quiz           # cuestionario sobre temas completados (--materia, --cantidad)
 ml stats          # progreso por asignatura y plugins activos
-ml up             # actualiza la memoria de un plugin práctico
+ml up             # actualiza la memoria de un plugin práctico (--carpeta)
 ```
 
 En Windows usa PowerShell, cmd o Windows Terminal: los menús interactivos no funcionan en Git Bash.
