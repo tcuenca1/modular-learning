@@ -4,6 +4,7 @@ import { ArrowLeft, Printer } from 'lucide-react'
 import { api } from '@/api/client'
 import type { Guia } from '@/api/types'
 import { Markdown } from '@/components/Markdown'
+import { PantallaError } from '@/components/PantallaError'
 import { formatoCorto, parsearFecha } from '@/lib/asignaturas'
 import { NOMBRE_EXTENSION, PARAMETRO_GUARDAR_PDF } from '@/lib/guias'
 
@@ -21,7 +22,7 @@ function fechaCorta(valor: string): string {
 export function GuiaImprimirView() {
   const { id = '' } = useParams()
   const [guia, setGuia] = useState<Guia | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
   const [parametros, setParametros] = useSearchParams()
   const guardarAlCargar = parametros.get(PARAMETRO_GUARDAR_PDF) === '1'
 
@@ -29,7 +30,7 @@ export function GuiaImprimirView() {
     api
       .getGuia(id)
       .then(setGuia)
-      .catch((e) => setError(e instanceof Error ? e.message : String(e)))
+      .catch(setError)
   }, [id])
 
   // El título es el nombre de archivo que propone el diálogo de "Guardar como PDF"
@@ -59,11 +60,15 @@ export function GuiaImprimirView() {
     }
   }, [guardarAlCargar, guia, setParametros])
 
-  if (error || (guia && !guia.completa)) {
+  if (error) {
+    return <PantallaError pantallaCompleta error={error} />
+  }
+
+  if (guia && !guia.completa) {
     return (
       <div className="hoja-fondo flex min-h-screen items-center justify-center p-4">
         <div className="max-w-md space-y-3 rounded-lg bg-white p-6 text-slate-800">
-          <p>{error ?? 'Esta guía todavía no está generada por completo.'}</p>
+          <p>Esta guía todavía no está generada por completo.</p>
           <Link to="/estudiar?tab=guia" className="text-indigo-700 underline underline-offset-4">
             Volver a Guía offline
           </Link>

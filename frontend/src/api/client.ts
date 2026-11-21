@@ -47,8 +47,22 @@ import type {
   SesionTutoriaResponse,
   StatsResponse,
 } from './types'
+import { ErrorAPI } from '@/lib/errores'
 
 const BASE_URL = ''
+
+/**
+ * `fetch` que convierte un fallo de red (servidor caído, dormido o sin conexión) en un
+ * `ErrorAPI` de estado 0, con un mensaje que se entiende. Lo usan todas las llamadas de abajo.
+ */
+async function fetch(entrada: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  try {
+    return await globalThis.fetch(entrada, init)
+  } catch (e) {
+    if (e instanceof DOMException && e.name === 'AbortError') throw e
+    throw new ErrorAPI(0, e instanceof Error ? e.message : String(e))
+  }
+}
 
 /** Evento global: el servidor respondió 401, la sesión terminó y hay que volver al login. */
 export const EVENTO_SESION_EXPIRADA = 'ml:sesion-expirada'
@@ -57,22 +71,33 @@ export function avisarSesionExpirada(): void {
   window.dispatchEvent(new Event(EVENTO_SESION_EXPIRADA))
 }
 
+/** El primer motivo de un 422 de validación de FastAPI ([{loc, msg}]), legible. */
+function detalleDeValidacion(detalle: unknown): string {
+  if (Array.isArray(detalle) && detalle.length > 0) {
+    const primero = detalle[0] as { loc?: unknown[]; msg?: string }
+    const campo = Array.isArray(primero.loc) ? String(primero.loc[primero.loc.length - 1]) : ''
+    return campo ? `${campo}: ${primero.msg ?? 'valor no válido'}` : (primero.msg ?? '')
+  }
+  return JSON.stringify(detalle)
+}
+
 async function handleResponse<T>(
   res: Response,
   opciones: { sinAvisoDeSesion?: boolean } = {}
 ): Promise<T> {
   if (res.status === 401 && !opciones.sinAvisoDeSesion) avisarSesionExpirada()
   if (!res.ok) {
-    let errorMsg = `Error ${res.status}: ${res.statusText}`
+    let detalle = ''
     try {
       const err = await res.json()
       if (err.detail) {
-        errorMsg = typeof err.detail === 'string' ? err.detail : JSON.stringify(err.detail)
+        detalle = typeof err.detail === 'string' ? err.detail : detalleDeValidacion(err.detail)
       }
     } catch {
-      // Usar statusText
+      // Sin cuerpo JSON: el mensaje lo pone ErrorAPI según el código
     }
-    throw new Error(errorMsg)
+    const espera = Number(res.headers.get('Retry-After'))
+    throw new ErrorAPI(res.status, detalle, Number.isFinite(espera) && espera > 0 ? espera : null)
   }
   return res.json()
 }

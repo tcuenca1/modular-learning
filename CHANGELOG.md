@@ -6,6 +6,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 ## [Sin publicar]
 
 ### Añadido
+- Pantallas de error claras para los casos comunes (sin conexión o servidor dormido, sesión
+  terminada, sin permiso, página o elemento no encontrado, cuota de IA agotada, demasiados
+  intentos, IA no disponible, servidor lento o con fallo), con su icono, qué ha pasado y qué
+  hacer. Una dirección que no existe ya no lleva a Hoy sin avisar y un fallo al dibujar una vista
+  muestra esa pantalla en lugar de dejarla en blanco. Los avisos cambian los mensajes genéricos
+  («Error 502», «Failed to fetch», error interno) por una explicación.
 - Test de arquitectura que comprueba que `core/` no hace E/S (`open`, `print`, `os.walk`…,
   `settings`); la documentación ya lo daba por hecho.
 - Proveedor de IA compatible con OpenAI (OpenAI, Groq, OpenRouter, DeepSeek, Ollama, LM Studio)
