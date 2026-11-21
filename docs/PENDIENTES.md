@@ -33,11 +33,6 @@ datos de ejemplo y anotar cada fallo aquí:
 Ejecutar `python scripts/evaluar_ia.py` (unas 8 consultas). Si falla la lectura del sílabo
 (sobre todo los parciales), ajustar `core/prompts/04_extraccion_silabo.md` y repetir.
 
-### F4. Altas de clase concurrentes
-La revisión antigua vio 20 altas de clase simultáneas con 20 respuestas 201 y ninguna guardada.
-Comprobar con un test de hilos sobre `POST /api/materias/{materia}/clases`; si se reproduce,
-usar `actualizar_cronograma` en el alta.
-
 ### F5. `apps/cli/commands/snapshot.py`
 No está registrado en la CLI y lee el disco por su cuenta. Comprobar si `ml up` ya cubre lo
 mismo: si sí, borrarlo; si no, integrarlo como `ml snapshot <carpeta>` con la lectura en un
@@ -111,5 +106,8 @@ adaptador.
 - `ML_EN_NUBE` se lee con `os.getenv` en varios routers; centralizarlo.
 - La auditoría de npm marca `picomatch` (dependencia de Vite y Vitest, solo de compilación):
   sin corrección publicada; revisar cuando Dependabot proponga una.
+- **F4 no se reproduce** (noche del 21-11-2026): 20 altas de clase simultáneas por la API
+  quedan todas guardadas, con y sin cronograma previo, en archivos y en PostgreSQL
+  (`test_concurrencia_clases.py`). El alta ya usaba `actualizar_cronograma`; no se cambió código.
 - Algunos archivos del backend crecen: `json_repositorios.py` (~520 líneas), `ingesta.py`,
   `plugins/web.py`, `plugins/cisco.py`.
