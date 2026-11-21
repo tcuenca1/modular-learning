@@ -15,12 +15,12 @@ estar ya resueltos; si no se reproduce, anótalo y no cambies nada.
 ## 1. Funcionalidad (prioridad alta)
 
 ### F1. Cuestionario y repaso por asignatura y con número de preguntas
-Existe implementado **sin commitear** en la carpeta antigua (`modular-learning`, repositorio
-privado): `EvaluacionService.generar_quiz(materia, cantidad)`, `RepasoService.pendientes/
-preguntas_pendientes/resumen(materia)`, parámetros `materia` y `cantidad` en los routers
-`quiz` y `repaso`, selector en `QuizView.tsx` y tests. El autor debe copiar ese diff a este
-repositorio (o pedírselo al agente indicando la ruta); al portarlo, corregir lo que encontró
-la revisión:
+Está implementado en el parche `docs/parches/F1-cuestionario-y-repaso-por-asignatura.patch`
+(traído de la carpeta antigua; aplica limpio con `git apply`):
+`EvaluacionService.generar_quiz(materia, cantidad)`, `RepasoService.pendientes/
+preguntas_pendientes/resumen(materia)`, parámetros `materia` y `cantidad` en los routers `quiz`
+y `repaso`, selector en `QuizView.tsx` y tests. Aplicarlo, comprobar que pasa todo, borrar el
+parche y corregir lo que encontró la revisión:
 - Una `materia` no vacía cuyo slug queda vacío (`"???"`, `"日本語"`) no debe convertirse en
   «todas las asignaturas»: responder 422 / `ValueError`.
 - Limitar `materia` a la longitud máxima de un nombre y validarla como en `NuevaMateria`.
@@ -88,15 +88,30 @@ adaptador.
 - Google Search Console y metadatos con la URL definitiva (la imagen de vista previa necesita
   URL absoluta).
 
-## 4. Para decidir con el autor (no implementar sin preguntar)
+## 4. Decidido por el autor (implementar)
 
-- Material desde la nube: modo híbrido (la app local procesa y sube) o leer de OneDrive.
-- Medir la caché de PostgreSQL en Render antes de tocarla.
-- Manejador central de errores de dominio (hoy cada router traduce los suyos).
-- Partir `MaterialView` (~1280 líneas) y `SilabosView` (~1300) en paneles y hooks; tipar el
-  dominio (cronogramas, clases y preguntas son `dict`). Aplazado hasta tocarlas.
-- Modo demostración sin clave de IA; adaptador para proveedores compatibles con OpenAI.
-- Imagen Docker sin usuario root (puede afectar a la escritura en el despliegue actual).
+- **Proveedores de IA compatibles con OpenAI:** un adaptador que implemente `LLMPort` contra la
+  API de chat de OpenAI (sirve para OpenAI, Groq, OpenRouter, DeepSeek, Ollama, LM Studio),
+  elegido con variables de entorno (proveedor, URL base, clave, modelo y respaldo). Gemini sigue
+  siendo el valor por defecto. Probar con un servidor simulado; el autor prueba con claves reales.
+- **Partir `MaterialView` y `SilabosView`** en paneles y hooks, sin cambiar lo que se ve
+  (los tests de vistas sirven de red; añadir los que falten antes de partir).
+- **Tipos del dominio sin cambiar datos:** `TypedDict` para cronograma, clase, parcial y
+  pregunta, usados en firmas de puertos y servicios. Lo guardado no cambia.
+- **Manejador central de errores de dominio** (excepciones propias → 400/404/409/422).
+- **Imagen Docker sin usuario root**, cuidando los permisos de los volúmenes de datos (el CI
+  construye y arranca la imagen).
+- **Ronda de agentes-usuario al terminar todo:** QA, auditoría técnica y arquitectura (sin
+  navegador ni IA real), informes en `docs/revision_agentes/ronda3/`, corregir lo grave y
+  anotar el resto aquí. La ronda de novato, móvil y accesibilidad se hace después, en local,
+  con navegador y la clave de Gemini del autor (leída de su `.env`).
+
+## 5. Aplazado por el autor
+
+- Material desde la nube (modo híbrido u OneDrive).
+- Modo demostración (retomar cuando el proyecto se haga público).
+- Medir la caché de PostgreSQL en Render (necesita el despliegue).
+- Modelos completos del dominio (clases propias en lugar de diccionarios).
 - Pruebas con 3 a 5 compañeros reales con tareas fijas y el cuestionario SUS.
 
 ## Hallazgos
