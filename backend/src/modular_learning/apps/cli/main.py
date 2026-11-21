@@ -74,8 +74,15 @@ def cmd_up(
     ),
 ) -> None:
     """Actualiza e inspecciona los plugins prácticos y flujos (Cisco, Web, Node-RED, Todos)."""
+    import os
+
     from modular_learning.apps.cli.commands import up
 
+    if carpeta is not None:
+        carpeta = os.path.abspath(os.path.expanduser(carpeta))  # relativa al directorio actual
+        if not os.path.isdir(carpeta):
+            console.print(f"[red]❌ La carpeta no existe: {carpeta}[/red]")
+            raise typer.Exit(code=1)
     up.run(carpeta=carpeta)
 
 
