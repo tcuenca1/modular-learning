@@ -23,6 +23,7 @@ from modular_learning.apps.api.errores import (
     sin_rutas,
 )
 from modular_learning.apps.api.schemas import SincronizarMaterial, VaciarMaterialesRequest
+from modular_learning.apps.api.seguridad import en_nube
 from modular_learning.core.application.ingesta import EXTENSIONES_MATERIAL, IngestaService
 from modular_learning.core.application.materias import MateriasService
 
@@ -73,7 +74,7 @@ def escanear_material(
     materias_srv: Annotated[MateriasService, Depends(get_materias_service)],
     materia: str | None = None,
 ) -> dict[str, list[dict[str, Any]]]:
-    if os.getenv("ML_EN_NUBE") == "1":
+    if en_nube():
         return {"escaneos": []}
     return {"escaneos": servicio.escanear(_materias_del_catalogo(materia, materias_srv))}
 

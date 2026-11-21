@@ -38,6 +38,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   con símbolos responde 422 en vez de tomarse como «todas».
 
 ### Cambiado
+- `ML_EN_NUBE` se lee en un solo sitio (`seguridad.en_nube`) y acepta `1`, `true` o `si`.
+- `docs/ARCHITECTURE.md` al día: doce servicios, doce routers, cuentas, cuota, actividad,
+  generación en segundo plano, tutoría persistente, proveedor OpenAI y vistas partidas.
 - La imagen Docker corre sin root (usuario `app`, uid 10001). Un volumen creado por una versión
   anterior se pasa a ese usuario una vez; ver `docs/DESPLIEGUE.md`.
 - `MaterialView` y `SilabosView` (unas 1300 líneas cada una) se parten en paneles y hooks

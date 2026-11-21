@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -14,7 +13,7 @@ from modular_learning.apps.api.dependencies import (
 )
 from modular_learning.apps.api.errores import error_cliente, error_interno
 from modular_learning.apps.api.schemas import IngestarProyectoRequest
-from modular_learning.apps.api.seguridad import sin_rutas_del_servidor
+from modular_learning.apps.api.seguridad import en_nube, sin_rutas_del_servidor
 from modular_learning.core.application.configuracion import ConfiguracionService
 from modular_learning.core.application.materias import MateriasService
 from modular_learning.core.application.proyectos import ProyectosService
@@ -39,7 +38,7 @@ def escanear_proyectos_disponibles(
     materias_srv: Annotated[MateriasService, Depends(get_materias_service)],
     materia: str | None = None,
 ) -> dict[str, Any]:
-    if os.getenv("ML_EN_NUBE") == "1":
+    if en_nube():
         return {"candidatos": []}
     ruta_material = config_srv.carpeta_material()
     if materia and materia != "__todas__":

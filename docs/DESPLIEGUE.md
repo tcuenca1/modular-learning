@@ -152,7 +152,7 @@ Con `ML_REQUIERE_ACCESO=1` (lo fijan el `Dockerfile` y el `docker-compose.yml`) 
 | `ML_CUOTA_IA_DIARIA` | Consultas de IA por cuenta y día (100; `0` sin límite) |
 | `ML_PROXIES_CONFIABLES` | Proxies propios delante del servidor, para ver la IP real (1 en la nube) |
 | `ML_HOSTS_PERMITIDOS` | Hosts aceptados |
-| `ML_EN_NUBE` | Modo servidor remoto (HSTS, sin carpetas locales) |
+| `ML_EN_NUBE` | Modo servidor remoto (HSTS, sin carpetas locales); `1`, `true` o `si` |
 | `ML_MAX_SUBIDA_MB` | Tamaño máximo de un archivo subido (25) |
 | `ML_SEMBRAR_EJEMPLOS` | Carga los datos de ejemplo en el administrador |
 | `ML_ACEPTO_SIN_LOGIN` | Permite escuchar en la red sin login (no recomendado) |

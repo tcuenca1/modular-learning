@@ -69,12 +69,6 @@ Ejecutar `python scripts/evaluar_ia.py` (unas 8 consultas). Si falla la lectura 
 
 *(Anota aquí lo que encuentres fuera del alcance de tu tarea.)*
 
-- `docs/ARCHITECTURE.md` está desfasado: habla de «once servicios» y «11 routers» y no
-  describe `AutenticacionService`, `core/domain/usuarios.py`, la cuota de IA
-  (`infrastructure/llm/cuota.py`), el registro de actividad (`apps/api/actividad.py`,
-  `infrastructure/persistence/actividad.py`) ni la generación en segundo plano
-  (`apps/api/generacion.py`).
-- `ML_EN_NUBE` se lee con `os.getenv` en varios routers; centralizarlo.
 - La auditoría de npm marca `picomatch` (dependencia de Vite y Vitest, solo de compilación):
   sin corrección publicada; revisar cuando Dependabot proponga una.
 - **F4 no se reproduce** (noche del 21-11-2026): 20 altas de clase simultáneas por la API

@@ -54,8 +54,16 @@ HOSTS_LOCALES = ("127.0.0.1", "localhost", "::1")
 MAX_CUENTAS_POR_DEFECTO = 50
 
 
+VALORES_SI = ("1", "true", "si", "sí", "yes")
+
+
 def en_nube() -> bool:
-    return os.getenv("ML_EN_NUBE") == "1"
+    """
+    True en el despliegue en la nube (`ML_EN_NUBE`). Es el único sitio que lee la variable:
+    HSTS, cookies `Secure`, rutas del servidor ocultas y sin escaneo de carpetas dependen de él.
+    Acepta 1/true/si como `ML_REQUIERE_ACCESO`.
+    """
+    return os.getenv("ML_EN_NUBE", "").strip().lower() in VALORES_SI
 
 
 def hosts_permitidos() -> list[str]:

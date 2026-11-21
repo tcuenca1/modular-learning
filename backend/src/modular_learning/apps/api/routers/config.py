@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -10,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from modular_learning.apps.api.dependencies import get_configuracion_service
 from modular_learning.apps.api.errores import error_cliente, error_interno
 from modular_learning.apps.api.schemas import GuardarConfig
+from modular_learning.apps.api.seguridad import en_nube
 from modular_learning.core.application.configuracion import ConfiguracionService
 from modular_learning.infrastructure.llm.cuota import ContadorUsoIA
 from modular_learning.infrastructure.llm.gestor_llm import ia_configurada, proveedor_ia
@@ -23,7 +23,7 @@ def obtener_configuracion(
     servicio: Annotated[ConfiguracionService, Depends(get_configuracion_service)],
 ) -> dict[str, Any]:
     datos = dict(servicio.obtener_ajustes())
-    datos["en_nube"] = os.getenv("ML_EN_NUBE") == "1"
+    datos["en_nube"] = en_nube()
     # Sin clave la web funciona, pero tutoría, quiz, ingesta y sílabos no (la web lo avisa)
     datos["ia_configurada"] = ia_configurada()
     datos["proveedor_ia"] = proveedor_ia()
@@ -41,7 +41,7 @@ def guardar_configuracion(
     body: GuardarConfig,
     servicio: Annotated[ConfiguracionService, Depends(get_configuracion_service)],
 ) -> dict[str, Any]:
-    if os.getenv("ML_EN_NUBE") == "1" or cuentas_activas():
+    if en_nube() or cuentas_activas():
         # Con login las carpetas son del servidor y no se eligen desde el navegador
         raise HTTPException(403, "En la nube las carpetas las gestiona el servidor.")
     try:

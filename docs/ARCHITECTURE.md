@@ -33,15 +33,16 @@ graph TD
         PluginsSvc["PluginsService"]
         ConfigSvc["ConfiguracionService"]
         TelemetriaSvc["TelemetriaService"]
+        AutenticacionSvc["AutenticacionService"]
     end
 
     subgraph Core_Dominio ["Núcleo de Dominio y Puertos (core.domain & core.ports)"]
-        DomainEntities["Modelos y Algoritmos de Dominio<br/>(materias, cronograma, alineador_curricular,<br/>proyectos, repaso_espaciado, guia_offline)"]
-        Ports["Puertos Abstractos (Protocols / ABC)<br/>LLMPort, MateriaRepo, CronogramaRepo, RegistroMaterialesRepo,<br/>BovedaNotasPort, LectorDocumentosPort, ConversorPdfPort,<br/>GuiasRepo, ExportadorPdfPort, TarjetasRepo, HistorialRepo,<br/>ProyectosRepo, InspectorProyectosPort, PluginPracticoBase, AjustesPort"]
+        DomainEntities["Modelos y Algoritmos de Dominio<br/>(materias, cronograma, alineador_curricular,<br/>proyectos, repaso_espaciado, guia_offline,<br/>usuarios, rutas, errores, tipos)"]
+        Ports["Puertos Abstractos (Protocols / ABC)<br/>LLMPort, MateriaRepo, CronogramaRepo, RegistroMaterialesRepo,<br/>BovedaNotasPort, LectorDocumentosPort, ConversorPdfPort,<br/>GuiasRepo, ExportadorPdfPort, TarjetasRepo, HistorialRepo,<br/>ProyectosRepo, InspectorProyectosPort, PluginPracticoBase, AjustesPort,<br/>UsuariosRepo, HasheadorContrasenaPort"]
     end
 
     subgraph Adaptadores_Salida ["Adaptadores de Salida (modular_learning.infrastructure)"]
-        GeminiAdapter["LLM_GeminiAdapter<br/>(infrastructure/llm/gemini_adapter.py)"]
+        GeminiAdapter["LLMConCuota → LLM_GeminiAdapter o LLMOpenAICompatible<br/>(infrastructure/llm/: cuota, gestor_llm, gemini_adapter, openai_compatible)"]
         Almacen["AlmacenDocumentos (AlmacenArchivos / AlmacenPostgres)<br/>+ Repositorios JSON (infrastructure/persistence/)"]
         ObsidianVault["BovedaObsidianAdapter<br/>(infrastructure/obsidian/boveda_obsidian.py)"]
         DocReader["LectorDocumentosLocal & ConversorLibreOffice<br/>(infrastructure/documents/)"]
@@ -73,6 +74,11 @@ Contiene las entidades, estructuras de valor y algoritmos puros de negocio (sin 
 - **`proyectos.py`**: Entidades `Proyecto` y `FaseProyecto` para el seguimiento de entregas prácticas por asignatura.
 - **`repaso_espaciado.py`**: Entidades `TarjetaRepaso` y `EntradaHistorial`, e implementación de la variante del algoritmo **SM-2** (`programar_repaso`, `calcular_resumen`).
 - **`guia_offline.py`**: Entidades `GuiaOffline` y `ClaseEnGuia` para cuadernos de estudio desconectados y su confirmación posterior.
+- **`usuarios.py`**: Entidad `Usuario` (cuenta con contraseña y sesiones registradas), validación de correo, nombre y contraseña, firma y lectura de tokens de sesión y `LimitadorIntentos` (fallos por clave en una ventana, con espera progresiva).
+- **`rutas.py`**: Reglas puras sobre rutas (`esta_dentro`) para que una carpeta recibida del cliente no salga de la carpeta de material.
+- **`errores.py`**: Familias de errores previstos (`DatoInvalido`, `NoEncontrado`, `Conflicto`, `NoPermitido`, `DemasiadasSolicitudes`). Las excepciones de materias y usuarios heredan de ellas y la API las traduce sola a 422/404/409/403/429.
+- **`tipos.py`**: `TypedDict` de `Clase`, `Cronograma`, `Parcial` y `Pregunta`, usados en las firmas de puertos y servicios. Describen los diccionarios guardados sin cambiarlos.
+- **`json_llm.py`**: Utilidades puras para interpretar el JSON devuelto por un LLM.
 - **Prompts (`modular_learning.core.prompts`)**: Plantillas Markdown cargadas con `importlib.resources` (`cargar_prompt`) para extracción de sílabos, ingesta, tutoría, guías offline y cuestionarios.
 
 ### 2. Puertos (`modular_learning.core.ports`)
@@ -87,9 +93,10 @@ Contratos (`typing.Protocol` y clases base abstractas) que definen cómo se comu
 - **`proyectos.py` (`ProyectosRepo`, `InspectorProyectosPort`)**: Persistencia del catálogo de proyectos e inspección del árbol de archivos de un proyecto práctico.
 - **`plugin_practico.py` (`PluginPracticoBase`, `PluginConfigRepoPort`)**: Contrato para plugins prácticos y su configuración de rutas y asignaturas vinculadas.
 - **`config.py` (`AjustesPort`)**: Lectura y escritura de ajustes de rutas y claves de configuración.
+- **`usuarios.py` (`UsuariosRepo`, `HasheadorContrasenaPort`)**: Persistencia de cuentas y cálculo/verificación del hash de contraseñas.
 
 ### 3. Aplicación (`modular_learning.core.application`)
-Once servicios de casos de uso que orquestan el dominio y los puertos mediante inyección de dependencias:
+Doce servicios de casos de uso que orquestan el dominio y los puertos mediante inyección de dependencias:
 - **`MateriasService` (`materias.py`)**: Alta, renombrado (con preservación del `slug`) y eliminación de asignaturas junto con sus cronogramas, proyectos y registro de materiales asociados.
 - **`SilaboService` (`silabo.py`)**: Extracción asistida por IA de sesiones desde sílabos `.pdf` o `.docx` y guardado del cronograma.
 - **`IngestaService` (`ingesta.py`)**: Clasificación e ingesta de materiales (`.pdf`, `.docx`, `.pptx`, `.txt`, `.md`), generación de apuntes en Obsidian, alineación con el cronograma y limpieza consistente de materiales y referencias en cronogramas.
@@ -100,14 +107,17 @@ Once servicios de casos de uso que orquestan el dominio y los puertos mediante i
 - **`RepasoService` (`repaso.py`)**: Creación de tarjetas al completar sesiones, programación SM-2 tras cada intento y consulta de tarjetas vencidas, puntos débiles e historial.
 - **`PluginsService` (`plugins.py`)**: Configuración de rutas y asignaturas vinculadas de cada plugin práctico y generación/lectura de su memoria técnica (`*_context.md`).
 - **`ConfiguracionService` (`configuracion.py`)**: Consulta y persistencia de ajustes de usuario (`obsidian_vault`, `silabos_dir`, `material_dir`, `gemini_api_key`).
+- **`AutenticacionService` (`autenticacion.py`)**: Cuentas (alta por el administrador o registro propio con código, tope `ML_MAX_CUENTAS`), inicio de sesión con frenos antes del hash (60/min global, 5 por origen+cuenta, 20 por origen y espera progresiva por origen en una cuenta con 20 fallos), sesiones registradas en la cuenta que se pueden cerrar una a una, cambio y restablecimiento de contraseña y sincronización del administrador con `ML_USUARIO`/`ML_CONTRASENA`. Solo existe con `ML_REQUIERE_ACCESO`.
 - **`TelemetriaService` (`telemetria.py`)**: Cálculo de estadísticas de avance por asignatura (clases completadas frente al total), porcentaje global del semestre y estado de plugins con memoria activa.
 
 ### 4. Infraestructura (`modular_learning.infrastructure`)
 Implementaciones concretas de los puertos secundarios:
 - **`infrastructure/persistence/almacen.py` (`AlmacenDocumentos`)**: Abstracción de almacenamiento clave-valor de documentos de texto:
   - `AlmacenArchivos`: lee y escribe de forma atómica bajo `data/` (o `ML_DATA_DIR`).
-  - `AlmacenPostgres`: lee y escribe en la tabla `documentos (clave TEXT PRIMARY KEY, contenido TEXT, actualizado TIMESTAMPTZ)` de PostgreSQL cuando está definida la variable `DATABASE_URL`.
-  - `DocumentoJson`: envoltorio tipado para leer/escribir documentos JSON sobre `AlmacenDocumentos`.
+  - `AlmacenPostgres`: lee y escribe en la tabla `documentos (clave TEXT PRIMARY KEY, contenido TEXT, actualizado TIMESTAMPTZ)` de PostgreSQL cuando está definida la variable `DATABASE_URL`. Sirve las lecturas de una instantánea en memoria (caduca a los `ML_CACHE_SEGUNDOS`, 30); cada escritura la reemplaza entera, así que otro hilo que esté listando no ve un diccionario a medio cambiar.
+  - `AlmacenPorCuenta`: con login, antepone `cuentas/<id>/` a cada clave (cada cuenta ve solo lo suyo). `almacen_por_defecto()` lo elige según la cuenta de la petición.
+  - `validar_clave`: todas las variantes rechazan claves con `..`, segmentos vacíos, rutas absolutas o `\`.
+  - `DocumentoJson` / `escribir_json`: leer y escribir JSON con `bloqueo()` para ciclos leer-modificar-escribir; si lo guardado no es JSON válido, se registra y se copia a `respaldos/<clave>.<fecha>.bak` antes de sobrescribirlo.
 - **`infrastructure/persistence/json_repositorios.py`**:
   - `JsonMateriaRepo` (`data/config/materias.json`).
   - `JsonCronogramaRepo` (`data/schedules/<slug>_cronograma.json`).
@@ -117,7 +127,13 @@ Implementaciones concretas de los puertos secundarios:
 - **`infrastructure/persistence/json_ajustes.py` (`JsonAjustesRepo`)**: Persistencia en `data/config/ajustes.json` y actualización en memoria de `settings`.
 - **`infrastructure/persistence/json_repaso.py`**: `JsonTarjetasRepo` (`data/repaso/tarjetas.json`) y `JsonHistorialRepo` (`data/repaso/historial.json`).
 - **`infrastructure/persistence/json_guias.py` (`JsonGuiasRepo`)**: Persistencia de cuadernos en `data/guias/guias.json`.
-- **`infrastructure/llm/gemini_adapter.py` (`LLM_GeminiAdapter`)**: Adaptador para Google Gemini (`google-genai`, modelo por defecto `gemini-3.5-flash-lite`) con rotación de modelos de respaldo y reintentos ante errores de cuota.
+- **`infrastructure/persistence/json_usuarios.py`**: Repositorio de cuentas (`usuarios/usuarios.json` del almacén global, nunca dentro de una cuenta).
+- **`infrastructure/persistence/actividad.py` (`RegistroActividad`)**: Registro diario para el administrador (`actividad/<fecha>.json`, 30 días): accesos con IP y navegador, acciones por cuenta y número de visitas sin sesión.
+- **`infrastructure/persistence/semilla.py` (`sembrar_cuenta`)**: Carga los datos de ejemplo en una cuenta nueva (`ML_SEMBRAR_EJEMPLOS`).
+- **`infrastructure/llm/gestor_llm.py` (`obtener_llm`)**: Elige el proveedor según `ML_PROVEEDOR_IA`: `gemini` (por defecto) u `openai`.
+- **`infrastructure/llm/gemini_adapter.py` (`LLM_GeminiAdapter`)**: Adaptador para Google Gemini (`google-genai`, modelo por defecto `gemini-3.5-flash-lite`) con reintentos ante fallos pasajeros y límites de tasa, y modelo de respaldo (`GEMINI_MODELO_RESPALDO`).
+- **`infrastructure/llm/openai_compatible.py` (`LLMOpenAICompatible`)**: Adaptador para cualquier API compatible con `POST /chat/completions` de OpenAI (OpenAI, Groq, OpenRouter, DeepSeek, Ollama, LM Studio) con la misma política de reintentos y respaldo. Usa `urllib`; las imágenes van como `image_url` y los PDF como texto.
+- **`infrastructure/llm/cuota.py` (`LLMConCuota`, `ContadorUsoIA`)**: Envoltorio de cualquier adaptador que cuenta las consultas de cada cuenta y lanza `CuotaIAAgotada` (429) al pasar `ML_CUOTA_IA_DIARIA` (100 por defecto).
 - **`infrastructure/obsidian/boveda_obsidian.py` (`BovedaObsidianAdapter`)**: Creación de apuntes Markdown con frontmatter YAML y actualización de índices `MOC - <Materia>.md`.
 - **`infrastructure/documents/lector_documentos.py` (`LectorDocumentosLocal`)**: Extracción de texto desde `.pdf` (`pypdf`), `.docx` (`python-docx`), `.pptx` (`python-pptx`) y archivos de texto plano, además de utilidades de sistema de archivos para los servicios.
 - **`infrastructure/documents/conversor_libreoffice.py` (`ConversorLibreOffice`)**: Conversión headless de `.pptx` a PDF temporal invocando `soffice --headless --convert-to pdf` (buscando en `ML_SOFFICE`, `PATH` y rutas estándar del sistema operativo).
@@ -130,7 +146,14 @@ Implementaciones concretas de los puertos secundarios:
   - Construida con `Typer`, `Rich`, `Questionary` y `Halo` (`apps/cli/main.py`).
   - Subcomandos: `ml init`, `ml es`, `ml im`, `ml quiz`, `ml stats` y `ml up` (con `--carpeta` para analizar otra carpeta).
 - **`apps/api/` (Servidor Web `ml-web`)**:
-  - Aplicación FastAPI (`apps/api/main.py`) con 11 routers en `apps/api/routers/` (`config`, `materias`, `silabo`, `material`, `proyectos`, `tutoria`, `guias`, `quiz`, `repaso`, `plugins`, `stats`), almacén de sesiones en memoria (`SessionStore`), middleware de sesión por cuentas (`Autenticacion` en `apps/api/autenticacion.py`, solo con `ML_REQUIERE_ACCESO`) y router `auth`, endpoint de healthcheck `GET /api/salud` y servicio de archivos estáticos de la SPA desde `backend/src/modular_learning/apps/api/static/`.
+  - Aplicación FastAPI (`apps/api/main.py`) con 12 routers en `apps/api/routers/` (`auth`, `config`, `materias`, `silabo`, `material`, `proyectos`, `tutoria`, `guias`, `quiz`, `repaso`, `plugins`, `stats`), endpoint de healthcheck `GET /api/salud` y servicio de archivos estáticos de la SPA desde `backend/src/modular_learning/apps/api/static/`.
+  - `autenticacion.py`: middleware que, con `ML_REQUIERE_ACCESO`, exige una sesión válida en `/api/` y fija la cuenta de la petición (`en_cuenta`), de la que dependen el almacén y la cuota de IA.
+  - `seguridad.py`: hosts permitidos, mismo origen para `/api/`, tope de cuerpo, cabeceras (CSP, HSTS en la nube), `sin_rutas_del_servidor` y `en_nube()`, el único sitio que lee `ML_EN_NUBE`.
+  - `errores.py`: manejador central de los errores del dominio (`registrar_manejadores`), `error_cliente`/`error_interno` y `sin_rutas`, que quita rutas absolutas de los mensajes sin cortar el resto.
+  - `actividad.py`: middleware `RegistroUso` que anota en `RegistroActividad` las acciones de `ACCIONES` y las visitas sin sesión.
+  - `generacion.py` (`RegistroGeneraciones`): la explicación de un paso de tutoría se genera en un hilo propio, trozo a trozo; si el navegador se va, termina igual y al volver se reenvía sin otra consulta a la IA.
+  - `session_store.py` (`SessionStore`): tutorías y cuestionarios en curso por cuenta. Las tutorías se guardan además en `tutoria/sesiones/<id>.json` del almacén de la cuenta, así que sobreviven a un reinicio (caducan a los 7 días sin actividad).
+  - `tiempos.py`: cabecera `Server-Timing` y aviso de peticiones lentas (`ML_UMBRAL_LENTA_MS`).
 - **`frontend/` (SPA en React 19 + TypeScript + Tailwind CSS v4 + Vite)**:
   - **Menú lateral de 5 entradas (`frontend/src/components/layout/Sidebar.tsx` y `frontend/src/App.tsx`)**:
     1. **Hoy** (`/` → `HoyView.tsx`): portada diaria con la clase de hoy o próxima, guías pendientes de confirmar, tarjetas de repaso vencidas, aviso de material sin convertir (en modo local/híbrido) y progreso por asignatura con resumen desplegable («Ver progreso completo»).
@@ -146,6 +169,7 @@ Implementaciones concretas de los puertos secundarios:
     5. **Ajustes** (`/ajustes` → `AjustesView.tsx`): contenedor con dos pestañas:
        - **Carpetas y clave** (`?tab=config`, por defecto → `ConfigView.tsx`).
        - **Plugins** (`?tab=plugins` → `PluginsView.tsx`).
+  - **Vistas partidas en paneles y hooks**: `MaterialView.tsx` compone `views/material/` (`PanelCarpetas`, `PanelMateriales`, `PanelProyectos`, `ZonaPeligrosa` y los hooks `useProyectos`, `useSincronizacion`, `useMaterialesRegistrados`) y `SilabosView.tsx` compone `views/silabos/` (`PanelAsignaturas`, `TarjetaAsignatura`, `PanelSubirSilabo` y los hooks `useSilabos`, `useCronogramaAsignatura`).
   - **Vistas adicionales para guías offline** (`frontend/src/views/`):
     - `RevisionGuiaView.tsx` (`/guia/:id/revision`): confirmación de clases entendidas o con dudas al regresar del estudio desconectado.
     - `GuiaImprimirView.tsx` (`/guia/:id/imprimir`): vista limpia sin barra lateral para imprimir o guardar el cuaderno en PDF A5.
@@ -154,8 +178,19 @@ Implementaciones concretas de los puertos secundarios:
 ### 6. Contenedor de Inversión de Control (`modular_learning.bootstrap`)
 La función `build_container(settings: Any | None = None) -> Container` en `backend/src/modular_learning/bootstrap.py` es el único **Composition Root** del sistema:
 - Instancia todos los adaptadores de infraestructura y plugins.
-- Inyecta las dependencias en los 11 servicios de aplicación.
+- Inyecta las dependencias en los 12 servicios de aplicación (`AutenticacionService` y `RegistroActividad` solo con login).
+- Envuelve el LLM elegido por `obtener_llm()` en `LLMConCuota`.
 - Es consumido tanto por la CLI (`get_container()`) como por la API FastAPI (`Depends(get_container)` en `apps/api/dependencies.py`), permitiendo sustituir cualquier dependencia en las pruebas mediante `fake_adapters.py` o `create_app(container=...)`.
+
+---
+
+## 👥 Cuentas, cuota y estado del proceso
+
+- **Sin login** (`ML_REQUIERE_ACCESO` vacío): no hay cuentas; todo se guarda en `data/` y `ml-web` solo escucha en `127.0.0.1` (`comprobar_arranque` se niega a otra dirección salvo `ML_ACEPTO_SIN_LOGIN=1`).
+- **Con login**: `AutenticacionService` + middleware `Autenticacion`. Cada petición corre con su cuenta activa (`ContextVar`), y `almacen_por_defecto()` devuelve un `AlmacenPorCuenta`. Las cuentas viven en el almacén global.
+- **Cuota de IA**: `LLMConCuota` cuenta las consultas de la cuenta activa del día; los hilos de generación heredan la cuenta con `contextvars.copy_context()`.
+- **Actividad**: `RegistroUso` anota accesos y acciones; el administrador lo ve en Usuarios › Actividad.
+- **Un solo proceso**: tutorías y cuestionarios en memoria (las tutorías también en el almacén), generaciones en segundo plano, limitadores de intentos y la instantánea de PostgreSQL viven en la memoria del proceso. Con varios procesos o réplicas habría que moverlos a un almacén compartido.
 
 ---
 
