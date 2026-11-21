@@ -38,6 +38,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   con símbolos responde 422 en vez de tomarse como «todas».
 
 ### Cambiado
+- `MaterialView` y `SilabosView` (unas 1300 líneas cada una) se parten en paneles y hooks
+  (`views/material/`, `views/silabos/`) sin cambiar lo que se ve; ambas tienen tests de vista.
 - Tipos del dominio (`core/domain/tipos.py`: `Clase`, `Cronograma`, `Parcial`, `Pregunta`)
   en las firmas del puerto de cronogramas y de los servicios de materias, cuestionario y
   repaso. Son `TypedDict`: lo guardado no cambia.

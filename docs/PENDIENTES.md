@@ -52,8 +52,6 @@ Ejecutar `python scripts/evaluar_ia.py` (unas 8 consultas). Si falla la lectura 
 
 ## 4. Decidido por el autor (implementar)
 
-- **Partir `MaterialView` y `SilabosView`** en paneles y hooks, sin cambiar lo que se ve
-  (los tests de vistas sirven de red; añadir los que falten antes de partir).
 - **Imagen Docker sin usuario root**, cuidando los permisos de los volúmenes de datos (el CI
   construye y arranca la imagen).
 - **Ronda de agentes-usuario al terminar todo:** QA, auditoría técnica y arquitectura (sin

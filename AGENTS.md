@@ -172,7 +172,8 @@ Todas las variables de entorno están en la tabla de `docs/DESPLIEGUE.md` y en `
 - Fuentes servidas desde la app (`@fontsource`), sin peticiones a Google.
 - Portada pública en `/` cuando hay login y no hay sesión; acceso en `/entrar`.
 - KaTeX forzado a una sola versión con `overrides` en `package.json` (seguridad).
-- Partir `MaterialView`/`SilabosView` y tipar el dominio: aplazado hasta tocarlas.
+- `MaterialView` y `SilabosView` ya están partidas en paneles y hooks (`views/material/`,
+  `views/silabos/`); el dominio se tipa con los `TypedDict` de `core/domain/tipos.py`.
 - Gemini es el proveedor de IA por defecto; el segundo modelo es `GEMINI_MODELO_RESPALDO` (se
   usa si el principal sigue saturado). Con `ML_PROVEEDOR_IA=openai` se usa
   `infrastructure/llm/openai_compatible.py` (cualquier API compatible con la de OpenAI).
