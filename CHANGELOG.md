@@ -72,6 +72,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   navegador (por pestaña y por cuenta) y se puede retomar o descartar.
 
 ### Corregido
+- Móvil: en Tutoría y Repaso el contenido de la IA (bloques de código, tablas, fórmulas,
+  direcciones o palabras largas) ensanchaba la página. Ahora las palabras se parten y tablas,
+  código y fórmulas se desplazan dentro de su caja (al imprimir se ven enteras).
 - Los tests de plugins escribían su memoria en `data/plugins/` del repositorio (los datos
   reales en el equipo del autor). Ahora cada test usa una carpeta de datos temporal y la
   sesión falla si alguno escribe en `data/` fuera de `examples/`.

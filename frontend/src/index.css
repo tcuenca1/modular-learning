@@ -196,6 +196,33 @@
     font-size: 0.95rem;
     line-height: 1.7;
   }
+  /* En el móvil, nada de lo que escribe la IA debe ensanchar la página: las palabras largas y el
+     código en línea se parten; tablas, bloques de código y fórmulas en bloque se desplazan
+     dentro de su caja. */
+  .prose,
+  .texto-partible {
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+  .prose .tabla-desplazable,
+  .prose .katex-display {
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  .prose .tabla-desplazable table {
+    overflow-wrap: normal;
+  }
+  @media print {
+    /* En papel no hay desplazamiento: se ve todo y la tabla se ajusta a la hoja */
+    .prose .tabla-desplazable,
+    .prose .katex-display {
+      overflow: visible;
+    }
+    .prose .tabla-desplazable table {
+      overflow-wrap: anywhere;
+    }
+  }
   .prose > * + * {
     margin-top: 0.9em;
   }
