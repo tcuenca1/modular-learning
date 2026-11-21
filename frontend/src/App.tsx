@@ -9,9 +9,9 @@ import {
   useLocation,
   useSearchParams,
 } from 'react-router-dom'
-import { Toaster } from 'sonner'
 import { api, EVENTO_SESION_EXPIRADA } from '@/api/client'
 import type { Usuario } from '@/api/types'
+import { Avisos } from '@/components/Avisos'
 import { AvisoDatosDanados } from '@/components/AvisoDatosDanados'
 import { LimiteDeErrores } from '@/components/LimiteDeErrores'
 import { PantallaError } from '@/components/PantallaError'
@@ -284,7 +284,7 @@ export default function App() {
           </Route>
         </Routes>
       </PuertaAcceso>
-      <Toaster position="bottom-right" closeButton />
+      <Avisos />
     </BrowserRouter>
   )
 }

@@ -485,10 +485,8 @@ export function QuizView() {
                 <ArrowLeft className="h-3.5 w-3.5" /> Anterior
               </Button>
 
-              {/* En móvil, «3 de 10»; los puntos (44 px cada uno en pantallas táctiles) no caben */}
-              <p className="text-xs font-medium text-slate-500 sm:hidden" aria-live="polite">
-                Pregunta {preguntaActual + 1} de {totalPreguntas}
-              </p>
+              {/* En móvil no caben (44 px cada uno en pantallas táctiles): basta el «Pregunta N de M»
+                  de la cabecera */}
               <div className="hidden min-w-0 flex-wrap items-center justify-center gap-1.5 sm:flex">
                 {preguntas.map((_, idx) => (
                   <button

@@ -5,7 +5,11 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from modular_learning.core.domain.cronograma import buscar_clase, nuevo_id_clase
+from modular_learning.core.domain.cronograma import (
+    buscar_clase,
+    nuevo_id_clase,
+    validar_fecha_clase,
+)
 from modular_learning.core.domain.errores import DatoInvalido, NoEncontrado
 from modular_learning.core.domain.materias import (
     Materia,
@@ -159,6 +163,8 @@ class MateriasService:
             raise ValueError("No hay repositorio de cronogramas configurado.")
         self._exigir_materia(materia)
         nueva = dict(datos_clase)
+        if "fecha" in nueva:
+            nueva["fecha"] = validar_fecha_clase(nueva["fecha"])
         if not nueva.get("id"):
             nueva["id"] = nuevo_id_clase()
         if not nueva.get("estado"):
@@ -171,6 +177,8 @@ class MateriasService:
         if not self.cronograma_repo:
             raise ValueError("No hay repositorio de cronogramas configurado.")
         editada: Clase = {}
+        if "fecha" in campos:
+            campos = {**campos, "fecha": validar_fecha_clase(campos["fecha"])}
 
         def aplicar(clases: Cronograma) -> None:
             if not clases:

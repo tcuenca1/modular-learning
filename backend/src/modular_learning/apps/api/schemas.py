@@ -91,6 +91,7 @@ class EditarClase(BaseModel):
 class NuevaClase(BaseModel):
     tema: str = Field(min_length=1)
     fecha: str = ""
+    semana: str = ""
     objetivo: str = ""
     contenido: str = ""
     estado: str = "pendiente"

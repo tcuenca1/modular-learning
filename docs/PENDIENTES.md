@@ -17,14 +17,20 @@ antes de arreglarlo**; si no se reproduce, anótalo y no cambies nada.
   PDF», cuentas, CLI) y anotar cada fallo. Móvil (375 px) y tema oscuro en cada vista.
 - **Calidad de la IA:** `python scripts/evaluar_ia.py`; si falla la lectura del sílabo (sobre
   todo los parciales), ajustar `core/prompts/04_extraccion_silabo.md`.
-- **Ronda de agentes con navegador** (novato, móvil y accesibilidad).
 
 ## 2. Diseño (mejoras, no fallos)
 
+*(Nada pendiente: los de la ronda 3 se hicieron el 21-11-2026.)*
 
 ## Hallazgos
 
 *(Anota aquí lo que encuentres fuera del alcance de tu tarea.)*
 
+- **Ronda 4, con navegador** (`docs/revision_agentes/ronda4/resumen.md`): quedan mejoras de
+  uso y accesibilidad, ninguna grave. Por orden: NOV-04 (parcial que apunta a una clase borrada
+  tras reemplazar el cronograma), NOV-06 (la revisión del sílabo no muestra fechas y deja
+  guardar clases sin tema), NOV-07 (salir a mitad de un cuestionario lo pierde), A11Y-10 (el
+  foco vuelve a `<body>` tras varias acciones), A11Y-11 (respuestas de la tutoría y resultado del
+  repaso sin anunciar), MOV-03 (tablas en móvil), y el resto de leves de la tabla.
 - La auditoría de npm marca `picomatch` (dependencia de Vite y Vitest, solo de compilación):
   sin corrección publicada; revisar cuando Dependabot proponga una.

@@ -40,7 +40,7 @@ export function PanelSubirSilabo({
           onDragOver={archivo.onDragOver}
           onDragLeave={archivo.onDragLeave}
           onDrop={archivo.onDrop}
-          className={`relative flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-8 text-center transition-all focus-within:ring-2 focus-within:ring-indigo-500 focus-within:ring-offset-2 dark:focus-within:ring-offset-slate-950 ${
+          className={`relative flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-8 text-center transition-all focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-indigo-500 ${
             archivo.arrastrando
               ? 'border-indigo-600 bg-indigo-50/50 dark:border-indigo-400 dark:bg-indigo-950/20'
               : 'border-slate-200 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700'

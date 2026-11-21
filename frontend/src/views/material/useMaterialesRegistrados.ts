@@ -80,10 +80,11 @@ export function useSubida(cargarRegistrados: () => Promise<void>) {
       setSubiendo(true)
       const res = await api.ingestarArchivo(uploadFile, uploadMateria.trim(), uploadTipo)
       setResultadoSubida(res)
-      toast.success('Nota creada', {
-        description: `Asignado a Clase ${res.alineacion?.clase_asignada || 'X'} (Afinidad: ${
-          res.alineacion?.peso_afinidad || 0
-        }%)`,
+      const clase = res.alineacion?.clase_asignada
+      toast.success(`Nota creada en ${res.materia || uploadMateria.trim()}`, {
+        description: clase
+          ? `Asignada a la clase ${clase} (afinidad ${res.alineacion?.peso_afinidad || 0} %).`
+          : 'Queda como material general de la asignatura.',
       })
       setUploadFile(null)
       cargarRegistrados()

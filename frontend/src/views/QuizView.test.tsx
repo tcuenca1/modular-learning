@@ -110,8 +110,7 @@ describe('QuizView', () => {
     expect(dos).toHaveAttribute('aria-pressed', 'false')
     await usuario.click(dos)
     expect(dos).toHaveAttribute('aria-pressed', 'true')
-    // En móvil se ve «Pregunta 1 de 3»; en pantallas anchas, los puntos con su nombre
-    expect(screen.getByText('Pregunta 1 de 3')).toBeInTheDocument()
+    // Los puntos (pantallas anchas) dicen cuál es la actual y cuáles están respondidas
     expect(screen.getByRole('button', { name: 'Pregunta 1, respondida' })).toHaveAttribute(
       'aria-current',
       'step'

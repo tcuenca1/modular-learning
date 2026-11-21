@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import re
 import uuid
+from datetime import date
 from typing import Any
+
+from modular_learning.core.domain.errores import DatoInvalido
 
 PENDIENTE = "pendiente"
 COMPLETADO = "completado"
@@ -66,6 +70,30 @@ def buscar_clase(
     return None
 
 
+def validar_fecha_clase(fecha: Any) -> str:
+    """
+    La fecha de una clase escrita a mano: vacía o `dd/mm/aaaa` y que exista en el calendario.
+    Una fecha ISO (`aaaa-mm-dd`) se pasa a `dd/mm/aaaa`. Si no, `DatoInvalido` con el motivo
+    (antes «31/02/2026» se guardaba y la web la mostraba como el 3 de marzo).
+    """
+    texto = str(fecha or "").strip()
+    if not texto:
+        return ""
+    if m := re.fullmatch(r"(\d{1,2})/(\d{1,2})/(\d{4})", texto):
+        dia, mes, anio = (int(g) for g in m.groups())
+    elif m := re.fullmatch(r"(\d{4})-(\d{1,2})-(\d{1,2})", texto):
+        anio, mes, dia = (int(g) for g in m.groups())
+    else:
+        raise DatoInvalido(
+            f"La fecha «{texto}» no tiene el formato dd/mm/aaaa (por ejemplo 15/03/2026)."
+        )
+    try:
+        date(anio, mes, dia)
+    except ValueError:
+        raise DatoInvalido(f"La fecha «{texto}» no existe en el calendario.") from None
+    return f"{dia:02d}/{mes:02d}/{anio}"
+
+
 __all__ = [
     "COMPLETADO",
     "ESTADOS",
@@ -74,4 +102,5 @@ __all__ = [
     "buscar_clase",
     "es_completada",
     "nuevo_id_clase",
+    "validar_fecha_clase",
 ]

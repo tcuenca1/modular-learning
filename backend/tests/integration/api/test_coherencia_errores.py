@@ -65,3 +65,25 @@ def test_un_fallo_inesperado_es_500_sin_su_texto(client):
     r = client.post("/api/materias/redes/clases", json={"tema": "x"})
     assert r.status_code == 500
     assert "secreto" not in r.text
+
+
+def test_una_fecha_de_clase_imposible_es_422_y_la_semana_se_guarda(client):
+    # Hallazgos NOV-03 y NOV-05 de la ronda con navegador
+    client.post("/api/materias", json={"nombre": "Redes"})
+    r = client.post("/api/materias/redes/clases", json={"tema": "OSI", "fecha": "31/02/2026"})
+    assert r.status_code == 422
+    assert "no existe" in r.json()["detail"]
+
+    r = client.post(
+        "/api/materias/redes/clases", json={"tema": "OSI", "fecha": "2026-03-05", "semana": "2"}
+    )
+    assert r.status_code == 201
+    clase = r.json()["clase"]
+    assert clase["fecha"] == "05/03/2026" and clase["semana"] == "2"
+
+    r = client.put(
+        f"/api/materias/redes/clases/{clase['id']}", json={"campos": {"fecha": "31/13/2026"}}
+    )
+    assert r.status_code == 422
+    guardada = client.get("/api/materias/redes/cronograma").json()["clases"][0]
+    assert guardada["fecha"] == "05/03/2026" and guardada["semana"] == "2"

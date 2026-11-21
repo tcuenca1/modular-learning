@@ -12,13 +12,24 @@ export function clave(nombre: string): string {
     .replace(/[^a-z0-9]/g, '')
 }
 
-/** Interpreta fechas dd/mm/aaaa (formato de los cronogramas) o ISO. */
+/**
+ * La fecha, o undefined si no existe: `new Date(2026, 1, 31)` daría el 3 de marzo y la clase
+ * aparecería en otro día.
+ */
+function fechaExistente(anio: number, mes: number, dia: number): Date | undefined {
+  const fecha = new Date(anio, mes - 1, dia)
+  return fecha.getFullYear() === anio && fecha.getMonth() === mes - 1 && fecha.getDate() === dia
+    ? fecha
+    : undefined
+}
+
+/** Interpreta fechas dd/mm/aaaa (formato de los cronogramas) o ISO; undefined si no existe. */
 export function parsearFecha(valor: unknown): Date | undefined {
   if (typeof valor !== 'string') return undefined
   const dmy = valor.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)
-  if (dmy) return new Date(Number(dmy[3]), Number(dmy[2]) - 1, Number(dmy[1]))
+  if (dmy) return fechaExistente(Number(dmy[3]), Number(dmy[2]), Number(dmy[1]))
   const ymd = valor.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/)
-  if (ymd) return new Date(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3]))
+  if (ymd) return fechaExistente(Number(ymd[1]), Number(ymd[2]), Number(ymd[3]))
   const iso = new Date(valor)
   return Number.isNaN(iso.getTime()) ? undefined : iso
 }

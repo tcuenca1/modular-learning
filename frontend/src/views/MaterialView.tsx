@@ -88,6 +88,18 @@ export function MaterialView({
     Promise.all([cargarRegistrados(), cargarProyectos(), escaneo.escanear()])
   )
 
+  // El formulario de subida parte de la asignatura elegida arriba (o en Asignaturas), no de la
+  // primera del catálogo: si no, la nota acababa en otra asignatura
+  const materiaParaSubir =
+    materiaSeleccionada === '__todas__'
+      ? undefined
+      : materias.find((m) => esDeLaMateria(m, materiaSeleccionada))
+  const [subidaSincronizadaCon, setSubidaSincronizadaCon] = useState<string>()
+  if (materiaParaSubir && materiaParaSubir !== subidaSincronizadaCon) {
+    setSubidaSincronizadaCon(materiaParaSubir)
+    setUploadMateria(materiaParaSubir)
+  }
+
   const registradosFiltrados = materiaSeleccionada === '__todas__'
     ? materiales.registrados
     : materiales.registrados.filter((m) => esDeLaMateria(m.materia, materiaSeleccionada))

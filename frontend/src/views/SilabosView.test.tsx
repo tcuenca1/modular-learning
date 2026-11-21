@@ -42,7 +42,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(api.getMaterias).mockResolvedValue({ materias: ['Redes', 'Web'], catalogo: CATALOGO })
   vi.mocked(api.getCronogramaMateria).mockImplementation(async (m: string) => ({
-    clases: m === 'redes' ? CLASES.map((c) => ({ ...c })) : [],
+    clases: m.toLowerCase() === 'redes' ? CLASES.map((c) => ({ ...c })) : [],
   }))
   vi.mocked(api.getParciales).mockResolvedValue({ parciales: [{ nombre: 'Parcial 1', hasta: 'c1' }] })
   vi.spyOn(window, 'confirm').mockReturnValue(true)
@@ -280,5 +280,42 @@ describe('SilabosView · sílabos', () => {
     expect(await screen.findByLabelText('Tema de la clase 1')).toHaveValue('OSI')
     expect(screen.getByLabelText('Semana de la clase 1')).toHaveValue('1')
     expect(screen.getByRole('button', { name: 'Quitar la clase 1' })).toBeInTheDocument()
+  })
+
+  it('pregunta antes de reemplazar un cronograma que ya tiene clases', async () => {
+    // Hallazgo NOV-02 de la ronda con navegador: se perdían las clases completadas sin aviso
+    vi.mocked(api.extraerSilabo).mockResolvedValue({
+      materia: 'Redes',
+      datos: { clases: [{ tema: 'OSI' }] },
+    } as never)
+    vi.mocked(api.guardarSilabo).mockResolvedValue({ ruta: 'redes_cronograma.json' } as never)
+    vi.mocked(window.confirm).mockReturnValue(false)
+    const { usuario, container } = await mostrar()
+    await usuario.click(screen.getByRole('button', { name: /Subir e Importar Sílabo/ }))
+    fireEvent.change(container.querySelector('#file-upload') as HTMLInputElement, {
+      target: { files: [new File(['x'], 'redes.md')] },
+    })
+    await usuario.click(screen.getByRole('button', { name: /Extraer clases/ }))
+    await usuario.click(await screen.findByRole('button', { name: /Guardar cronograma/ }))
+
+    await waitFor(() => expect(window.confirm).toHaveBeenCalled())
+    expect(vi.mocked(window.confirm).mock.calls[0][0]).toMatch(/«Redes» ya tiene 2 clases/)
+    expect(api.guardarSilabo).not.toHaveBeenCalled() // dijo que no: nada cambia
+    expect(screen.getByText('Revisa las clases extraídas')).toBeInTheDocument()
+
+    vi.mocked(window.confirm).mockReturnValue(true)
+    await usuario.click(screen.getByRole('button', { name: /Guardar cronograma/ }))
+    await waitFor(() => expect(api.guardarSilabo).toHaveBeenCalledWith('Redes', [{ tema: 'OSI' }]))
+  })
+
+  it('no pregunta si la asignatura aún no tiene clases', async () => {
+    vi.mocked(api.generarCronograma).mockResolvedValue({ datos: { clases: [{ tema: 'Intro' }] } } as never)
+    vi.mocked(api.guardarSilabo).mockResolvedValue({ ruta: 'web_cronograma.json' } as never)
+    const { usuario } = await mostrar()
+    await usuario.click(screen.getByRole('button', { name: 'Web' }))
+    await usuario.click(await screen.findByRole('button', { name: /Generar con IA/ }))
+    await usuario.click(await screen.findByRole('button', { name: /Guardar cronograma/ }))
+    await waitFor(() => expect(api.guardarSilabo).toHaveBeenCalledWith('Web', [{ tema: 'Intro' }]))
+    expect(window.confirm).not.toHaveBeenCalled()
   })
 })

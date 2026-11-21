@@ -36,6 +36,14 @@ describe('parsearFecha', () => {
     expect(f?.getUTCFullYear()).toBe(2026)
   })
 
+  it('una fecha que no existe no se corre al mes siguiente', () => {
+    // Hallazgo NOV-03: «31/02/2026» se mostraba como el 3 de marzo
+    expect(parsearFecha('31/02/2026')).toBeUndefined()
+    expect(parsearFecha('31/13/2026')).toBeUndefined()
+    expect(parsearFecha('2026-02-30')).toBeUndefined()
+    expect(parsearFecha('29/02/2028')?.getDate()).toBe(29) // bisiesto
+  })
+
   it('retorna undefined para entradas no válidas', () => {
     expect(parsearFecha(null)).toBeUndefined()
     expect(parsearFecha(undefined)).toBeUndefined()

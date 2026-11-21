@@ -135,6 +135,25 @@ export function useSubidaSilabo({
       return
     }
 
+    // Guardar sustituye el cronograma entero: si la asignatura ya tiene clases, se pregunta antes
+    const nombre = subidaMateria.trim()
+    let existentes = 0
+    try {
+      existentes = (await api.getCronogramaMateria(nombre)).clases?.length || 0
+    } catch {
+      existentes = 0 // asignatura nueva o sin cronograma
+    }
+    if (
+      existentes > 0 &&
+      !window.confirm(
+        `«${nombre}» ya tiene ${existentes} ${existentes === 1 ? 'clase' : 'clases'} en su ` +
+          `cronograma.\n\nAl guardar se sustituyen por las ${clasesExtraidas.length} nuevas y se ` +
+          'pierde lo que hayas marcado en ellas (por ejemplo, las clases completadas). ¿Continuar?'
+      )
+    ) {
+      return
+    }
+
     try {
       setSaving(true)
       const res = await api.guardarSilabo(subidaMateria.trim(), clasesExtraidas)

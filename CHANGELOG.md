@@ -106,6 +106,19 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   navegador (por pestaña y por cuenta) y se puede retomar o descartar.
 
 ### Corregido
+- Ronda 4 de revisión con navegador (resumen en `docs/revision_agentes/ronda4/resumen.md`):
+  - «Subir un archivo suelto» parte de la asignatura elegida (antes proponía la primera del
+    catálogo y la nota acababa en otra) y el aviso dice a qué asignatura fue.
+  - Subir un sílabo sobre una asignatura que ya tiene clases pregunta antes de reemplazarlas.
+  - Las fechas de clase imposibles (31/02) se rechazan con un mensaje claro (422) y la web ya no
+    las muestra corridas al mes siguiente; una fecha ISO se guarda como dd/mm/aaaa.
+  - El campo «Semana» de «Añadir clase» se guarda.
+  - Los avisos siguen el tema oscuro.
+  - Móvil: el cuestionario ya no se sale de la pantalla (medía 624 px en 320), ni el selector
+    de fin de parcial, y los enlaces de la guía offline tienen objetivos táctiles de 44 px.
+  - Accesibilidad: etiquetas asociadas en todos los formularios señalados, nombre en los botones
+    de solo icono, foco visible en la zona de subida, opciones del repaso con `aria-pressed`, y
+    contraste suficiente en el texto índigo oscuro y en los botones verde y ámbar.
 - `scripts/evaluar_ia.py` quitaba `DATABASE_URL` para trabajar en una carpeta temporal, pero
   luego el `.env` se cargaba de paso al importar el adaptador de Gemini y la volvía a poner: con
   una base de datos en el `.env`, la evaluación habría escrito en ella. Ahora el `.env` se lee

@@ -113,6 +113,33 @@ describe('MaterialView · materiales', () => {
     expect(screen.getByText('html.pdf')).toBeInTheDocument()
   })
 
+  it('la subida parte de la asignatura elegida, no de la primera del catálogo', async () => {
+    // Hallazgo NOV-01 de la ronda con navegador: la nota acababa en otra asignatura
+    vi.mocked(api.ingestarArchivo).mockResolvedValue({
+      archivo: 'nuevo.md',
+      materia: 'Web',
+      tipo: 'actividad',
+      ruta_salida: '/v/Web/nuevo.md',
+      contenido_md: '',
+      alineacion: { clase_asignada: 0, peso_afinidad: 0 },
+    })
+    const usuario = userEvent.setup()
+    const { container } = render(<MaterialView embebido materiaFiltro="Web" />)
+    await screen.findByText('html.pdf')
+    await usuario.click(screen.getByRole('button', { name: /Subir un archivo/ }))
+    const formulario = container.querySelector('form') as HTMLFormElement
+    expect(within(formulario).getByLabelText('Asignatura')).toHaveValue('Web')
+    fireEvent.change(within(formulario).getByLabelText(/Archivo/), {
+      target: { files: [new File(['# Apuntes'], 'nuevo.md')] },
+    })
+    fireEvent.submit(formulario)
+    await waitFor(() => expect(api.ingestarArchivo).toHaveBeenCalled())
+    expect(vi.mocked(api.ingestarArchivo).mock.calls[0][1]).toBe('Web')
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith('Nota creada en Web', expect.anything())
+    )
+  })
+
   it('sube un archivo suelto y muestra a qué clase se asignó', async () => {
     vi.mocked(api.ingestarArchivo).mockResolvedValue({
       archivo: 'nuevo.pdf',
