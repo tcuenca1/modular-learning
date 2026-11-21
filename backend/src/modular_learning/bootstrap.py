@@ -35,7 +35,7 @@ from modular_learning.core.ports.repositorios import (
 from modular_learning.infrastructure.documents.conversor_libreoffice import ConversorLibreOffice
 from modular_learning.infrastructure.documents.lector_documentos import LectorDocumentosLocal
 from modular_learning.infrastructure.llm.cuota import ContadorUsoIA, LLMConCuota
-from modular_learning.infrastructure.llm.gemini_adapter import LLM_GeminiAdapter
+from modular_learning.infrastructure.llm.gestor_llm import obtener_llm
 from modular_learning.infrastructure.obsidian.boveda_obsidian import BovedaObsidianAdapter
 from modular_learning.infrastructure.pdf.exportador_pdf import ExportadorPdfPyMuPDF
 from modular_learning.infrastructure.persistence.actividad import RegistroActividad
@@ -141,7 +141,7 @@ def build_container(settings: Any | None = None) -> Container:
     # 1. Instanciación de adaptadores de infraestructura
     registro_actividad = RegistroActividad()
     llm = LLMConCuota(
-        LLM_GeminiAdapter(),
+        obtener_llm(),  # Gemini por defecto; ML_PROVEEDOR_IA=openai para uno compatible
         ContadorUsoIA(
             al_consumir=lambda cuenta: registro_actividad.accion(cuenta, "Consultas de IA")
         ),

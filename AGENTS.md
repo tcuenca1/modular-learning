@@ -10,7 +10,7 @@ Modular Learning es un tutor académico autoalojado: lee el sílabo de una asign
 convierte en un cronograma por clases. De cada clase cuelga todo lo demás: material
 procesado en Markdown, tutoría con IA por pasos, cuestionarios, repaso espaciado (SM-2) y guías
 offline en PDF. Dos interfaces sobre el mismo núcleo: la web `ml-web` (FastAPI + React) y la
-CLI `ml` (Typer). La IA es Google Gemini.
+CLI `ml` (Typer). La IA es Google Gemini por defecto (o una API compatible con OpenAI).
 
 - Repositorio público: `github.com/tcuenca1/modular-learning`, licencia **AGPL-3.0-or-later**
   (PyMuPDF, una dependencia, también es AGPL).
@@ -173,8 +173,9 @@ Todas las variables de entorno están en la tabla de `docs/DESPLIEGUE.md` y en `
 - Portada pública en `/` cuando hay login y no hay sesión; acceso en `/entrar`.
 - KaTeX forzado a una sola versión con `overrides` en `package.json` (seguridad).
 - Partir `MaterialView`/`SilabosView` y tipar el dominio: aplazado hasta tocarlas.
-- Gemini es el único proveedor de IA por ahora; el segundo modelo es
-  `GEMINI_MODELO_RESPALDO` (se usa si el principal sigue saturado).
+- Gemini es el proveedor de IA por defecto; el segundo modelo es `GEMINI_MODELO_RESPALDO` (se
+  usa si el principal sigue saturado). Con `ML_PROVEEDOR_IA=openai` se usa
+  `infrastructure/llm/openai_compatible.py` (cualquier API compatible con la de OpenAI).
 
 ## Cómo trabajar con el autor
 

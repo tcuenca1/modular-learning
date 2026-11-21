@@ -52,10 +52,6 @@ Ejecutar `python scripts/evaluar_ia.py` (unas 8 consultas). Si falla la lectura 
 
 ## 4. Decidido por el autor (implementar)
 
-- **Proveedores de IA compatibles con OpenAI:** un adaptador que implemente `LLMPort` contra la
-  API de chat de OpenAI (sirve para OpenAI, Groq, OpenRouter, DeepSeek, Ollama, LM Studio),
-  elegido con variables de entorno (proveedor, URL base, clave, modelo y respaldo). Gemini sigue
-  siendo el valor por defecto. Probar con un servidor simulado; el autor prueba con claves reales.
 - **Partir `MaterialView` y `SilabosView`** en paneles y hooks, sin cambiar lo que se ve
   (los tests de vistas sirven de red; añadir los que falten antes de partir).
 - **Imagen Docker sin usuario root**, cuidando los permisos de los volúmenes de datos (el CI

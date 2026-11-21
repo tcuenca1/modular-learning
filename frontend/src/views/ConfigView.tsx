@@ -167,7 +167,17 @@ export function ConfigView() {
                 La IA no está configurada
               </p>
               <p className="text-slate-600 dark:text-slate-300">
-                Falta la clave de Gemini (<code>GEMINI_API_KEY</code>). Puedes ver tus asignaturas,
+                {config.proveedor_ia === 'openai' ? (
+                  <>
+                    Falta la clave del proveedor compatible con OpenAI (<code>OPENAI_API_KEY</code>,
+                    o <code>OPENAI_BASE_URL</code> si es un servidor local).
+                  </>
+                ) : (
+                  <>
+                    Falta la clave de Gemini (<code>GEMINI_API_KEY</code>).
+                  </>
+                )}{' '}
+                Puedes ver tus asignaturas,
                 cronogramas y progreso, pero la tutoría, los cuestionarios, la ingesta de material y
                 la lectura de sílabos no funcionarán hasta que la definas en el archivo <code>.env</code>{' '}
                 y reinicies la aplicación.

@@ -128,7 +128,9 @@ Con `ML_REQUIERE_ACCESO=1` (lo fijan el `Dockerfile` y el `docker-compose.yml`) 
 
 | Variable | Para qué |
 |---|---|
-| `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_MODELO_RESPALDO` | Clave y modelos de IA |
+| `ML_PROVEEDOR_IA` | `gemini` (por defecto) u `openai` (cualquier API compatible con la de OpenAI) |
+| `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_MODELO_RESPALDO` | Clave y modelos de Gemini |
+| `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_MODELO_RESPALDO` | URL base, clave y modelos del proveedor compatible con OpenAI (solo con `ML_PROVEEDOR_IA=openai`) |
 | `ML_DATA_DIR` | Carpeta de datos (modo archivos) |
 | `RUTA_MATERIAL`, `RUTA_OBSIDIAN` | Carpetas de material y de notas |
 | `WEB_HOST`, `WEB_PORT` | Dirección y puerto de `ml-web` |
@@ -147,3 +149,38 @@ Con `ML_REQUIERE_ACCESO=1` (lo fijan el `Dockerfile` y el `docker-compose.yml`) 
 ## Rendimiento
 
 Con PostgreSQL, el servidor carga la tabla `documentos` en memoria y atiende las lecturas desde ahí; la copia caduca a los 30 segundos (`ML_CACHE_SEGUNDOS`). Está pensado para un solo proceso y pocos datos. Cada respuesta lleva `Server-Timing`, y las peticiones de más de 700 ms (`ML_UMBRAL_LENTA_MS`) quedan en el log como `Petición lenta`.
+
+## Proveedor de IA
+
+Por defecto la IA es Google Gemini (`GEMINI_API_KEY`). Para usar otra API compatible con la de
+OpenAI (`POST /chat/completions`), define:
+
+```bash
+ML_PROVEEDOR_IA=openai
+OPENAI_BASE_URL=https://api.openai.com/v1   # por defecto
+OPENAI_API_KEY=tu_clave
+OPENAI_MODEL=gpt-4o-mini                    # por defecto
+# OPENAI_MODELO_RESPALDO=otro-modelo        # si el principal sigue saturado
+```
+
+| Proveedor | `OPENAI_BASE_URL` | Clave |
+|---|---|---|
+| OpenAI | `https://api.openai.com/v1` | sí |
+| Groq | `https://api.groq.com/openai/v1` | sí |
+| OpenRouter | `https://openrouter.ai/api/v1` | sí |
+| DeepSeek | `https://api.deepseek.com/v1` | sí |
+| Ollama (local) | `http://localhost:11434/v1` | no |
+| LM Studio (local) | `http://localhost:1234/v1` | no |
+
+Igual que con Gemini: los fallos pasajeros (5xx, red) se reintentan con espera creciente, un 429
+respeta `Retry-After`, después se prueba el modelo de respaldo y, si nada responde, la web muestra
+«El servicio de IA está saturado». La cuota diaria por cuenta (`ML_CUOTA_IA_DIARIA`) se aplica
+igual. Diferencias:
+
+- **Imágenes** (figuras de un `.docx`, material con fotos): el modelo debe admitir visión.
+- **PDF:** se envía su texto (no todos los proveedores aceptan archivos), así que un PDF
+  escaneado sin capa de texto llega vacío.
+- **JSON:** se pide `response_format: json_object`; algunos modelos locales lo ignoran, pero la
+  respuesta se interpreta igual si trae el JSON en un bloque de código.
+
+Este adaptador está probado contra un servidor simulado, no contra cada proveedor real.
