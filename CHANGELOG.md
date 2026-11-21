@@ -6,6 +6,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 ## [Sin publicar]
 
 ### Añadido
+- Aviso en la web cuando un archivo de datos está dañado: qué se dañó (con un nombre
+  legible), que se guardó una copia en `respaldos/` y qué hacer; desaparece con «Entendido».
+  La copia se guarda ya al leer el archivo (una sola vez por contenido), no solo al
+  sobrescribirlo.
 - Pantallas de error claras para los casos comunes (sin conexión o servidor dormido, sesión
   terminada, sin permiso, página o elemento no encontrado, cuota de IA agotada, demasiados
   intentos, IA no disponible, servidor lento o con fallo), con su icono, qué ha pasado y qué

@@ -117,7 +117,7 @@ Implementaciones concretas de los puertos secundarios:
   - `AlmacenPostgres`: lee y escribe en la tabla `documentos (clave TEXT PRIMARY KEY, contenido TEXT, actualizado TIMESTAMPTZ)` de PostgreSQL cuando está definida la variable `DATABASE_URL`. Sirve las lecturas de una instantánea en memoria (caduca a los `ML_CACHE_SEGUNDOS`, 30); cada escritura la reemplaza entera, así que otro hilo que esté listando no ve un diccionario a medio cambiar.
   - `AlmacenPorCuenta`: con login, antepone `cuentas/<id>/` a cada clave (cada cuenta ve solo lo suyo). `almacen_por_defecto()` lo elige según la cuenta de la petición.
   - `validar_clave`: todas las variantes rechazan claves con `..`, segmentos vacíos, rutas absolutas o `\`.
-  - `DocumentoJson` / `escribir_json`: leer y escribir JSON con `bloqueo()` para ciclos leer-modificar-escribir; si lo guardado no es JSON válido, se registra y se copia a `respaldos/<clave>.<fecha>.bak` antes de sobrescribirlo.
+  - `DocumentoJson` / `escribir_json`: leer y escribir JSON con `bloqueo()` para ciclos leer-modificar-escribir; si lo guardado no es JSON válido, se copia a `respaldos/<clave>.<fecha>-<huella>.bak` (al leerlo o antes de sobrescribirlo, una vez por contenido). `infrastructure/persistence/respaldos.py` convierte esas copias en avisos para la web (`GET /api/config/avisos-datos`).
 - **`infrastructure/persistence/json_repositorios.py`**:
   - `JsonMateriaRepo` (`data/config/materias.json`).
   - `JsonCronogramaRepo` (`data/schedules/<slug>_cronograma.json`).

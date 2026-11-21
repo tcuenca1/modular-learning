@@ -32,7 +32,6 @@ antes de arreglarlo**; si no se reproduce, anótalo y no cambies nada.
   `load_dotenv()` se llama en tres sitios.
 - Cada explicación de un paso se guarda dos veces en la sesión de tutoría (historial y
   `explicaciones`).
-- Con un JSON corrupto se guarda el `.bak`, pero el usuario no recibe ningún aviso.
 
 ## Hallazgos
 

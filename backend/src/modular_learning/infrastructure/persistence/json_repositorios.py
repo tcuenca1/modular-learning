@@ -24,6 +24,7 @@ from modular_learning.infrastructure.persistence.almacen import (
     almacen_por_defecto,
     cuentas_activas,
     escribir_json,
+    respaldar_corrupto,
 )
 
 SUFIJO_CRONOGRAMA = "_cronograma.json"
@@ -160,7 +161,14 @@ class JsonCronogramaRepo(CronogramaRepo):
 
     def _leer(self, clave: str) -> Any:
         texto = self.almacen.leer(clave)
-        return json.loads(texto) if texto is not None else None
+        if texto is None:
+            return None
+        try:
+            return json.loads(texto)
+        except json.JSONDecodeError:
+            if texto.strip():
+                respaldar_corrupto(self.almacen, clave, texto)  # para poder avisar en la web
+            raise
 
     def _escribir(self, clave: str, datos: Any) -> None:
         escribir_json(self.almacen, clave, datos, sangria=4)
