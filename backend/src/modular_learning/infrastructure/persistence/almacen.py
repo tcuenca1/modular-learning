@@ -391,7 +391,12 @@ def escribir_json(almacen: AlmacenDocumentos, clave: str, datos: Any, sangria: i
     `respaldos/<clave>.<fecha>.bak`: el original no se pierde aunque nadie pudiera leerlo.
     """
     with almacen.bloquear(clave):
-        actual = almacen.leer(clave)
+        try:
+            actual = almacen.leer(clave)
+        except UnicodeDecodeError:
+            # No es texto UTF-8: no se puede copiar como texto, pero no debe impedir guardar
+            logger.warning("%s no es texto UTF-8; se sobrescribe sin copia", clave)
+            actual = None
         if actual is not None and actual.strip() and not _es_json(actual):
             marca = time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6]
             respaldo = f"{PREFIJO_RESPALDOS}{clave}.{marca}.bak"

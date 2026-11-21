@@ -60,3 +60,13 @@ def test_respaldo_queda_en_la_cuenta(tmp_path):
     assert len(_respaldos(ana)) == 1
     assert len(base.listar(f"cuentas/ana/{PREFIJO_RESPALDOS}")) == 1
     assert base.listar(PREFIJO_RESPALDOS) == []
+
+
+def test_un_documento_que_no_es_utf8_se_puede_sobrescribir(tmp_path):
+    # Hallazgo AT-06 de la ronda 3: el UnicodeDecodeError al leerlo impedía todo guardado
+    (tmp_path / "repaso").mkdir()
+    (tmp_path / "repaso" / "tarjetas.json").write_bytes(b'{"a": "\xff\xfe roto"}')
+    almacen = AlmacenArchivos(tmp_path)
+    doc = DocumentoJson("repaso/tarjetas.json", almacen=almacen)
+    doc.escribir([{"id": "nueva"}])
+    assert doc.leer([]) == [{"id": "nueva"}]

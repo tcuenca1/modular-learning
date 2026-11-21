@@ -82,7 +82,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 - PostgreSQL: escribir mientras otro hilo lista ya no rompe con «dictionary changed size during
   iteration»; la instantánea en memoria se reemplaza entera en vez de modificarse.
 - Un documento JSON corrupto ya no se pierde: se registra el error y, antes de sobrescribirlo,
-  se guarda una copia en `respaldos/<clave>.<fecha>.bak` (en la cuenta, si hay login).
+  se guarda una copia en `respaldos/<clave>.<fecha>.bak` (en la cuenta, si hay login). Uno que
+  ni siquiera es texto UTF-8 se sobrescribe (sin copia) en lugar de bloquear el guardado.
 - El almacén rechaza claves con `..`, segmentos vacíos, rutas absolutas o `\` (antes una clave
   `../x` leía fuera de la carpeta de datos); con login, una cuenta no puede salir de la suya.
 - Actualizar KaTeX a 0.19.1 en todo el árbol corrige GHSA-238p-pmpm-9mq7.
