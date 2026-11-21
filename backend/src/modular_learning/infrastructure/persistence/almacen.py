@@ -13,12 +13,13 @@ Las claves son rutas relativas con `/`, las mismas que en disco: `schedules/X_cr
 from __future__ import annotations
 
 import json
+import logging
 import os
 import threading
 import time
 import uuid
 from abc import ABC, abstractmethod
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager, contextmanager
 from contextvars import ContextVar
 from functools import lru_cache
@@ -29,10 +30,49 @@ from modular_learning import settings
 
 TABLA = "documentos"
 
+# Copias de documentos JSON corruptos, guardadas antes de sobrescribirlos (por cuenta, con login)
+PREFIJO_RESPALDOS = "respaldos/"
+
+logger = logging.getLogger("modular_learning.almacen")
+
 # Un candado reentrante por documento, compartido por todas las instancias del proceso
 _CANDADOS: dict[str, threading.RLock] = {}
 _GUARDA_CANDADOS = threading.Lock()
 _REINTENTOS_REEMPLAZO = 8
+
+
+class ClaveInvalida(ValueError):
+    """La clave no es una ruta relativa limpia (`..`, segmentos vacíos, absoluta, `\\`…)."""
+
+
+def _segmentos_validos(segmentos: list[str]) -> bool:
+    return all(s and s not in (".", "..") and "\x00" not in s for s in segmentos)
+
+
+def validar_clave(clave: str) -> str:
+    """
+    Devuelve la clave si es una ruta relativa limpia con `/`; si no, lanza ClaveInvalida.
+
+    Hoy todas las claves salen de slugs validados, pero el almacén se defiende por su cuenta:
+    una clave con `..` o absoluta podría leer fuera de la carpeta de datos o, con login, los
+    datos de otra cuenta.
+    """
+    if (
+        not clave
+        or clave.startswith("/")
+        or "\\" in clave
+        or (len(clave) >= 2 and clave[1] == ":")  # unidad de Windows (C:...)
+        or not _segmentos_validos(clave.split("/"))
+    ):
+        raise ClaveInvalida(f"Clave de documento no válida: {clave!r}")
+    return clave
+
+
+def validar_prefijo(prefijo: str) -> str:
+    """Como `validar_clave`, pero admite el prefijo vacío y una `/` final (`schedules/`)."""
+    if prefijo:
+        validar_clave(prefijo.removesuffix("/"))
+    return prefijo
 
 
 class AlmacenDocumentos(ABC):
@@ -80,7 +120,7 @@ class AlmacenArchivos(AlmacenDocumentos):
         return self._raiz if self._raiz is not None else settings.ruta_data()
 
     def _ruta(self, clave: str) -> str:
-        return os.path.join(self.raiz, *clave.split("/"))
+        return os.path.join(self.raiz, *validar_clave(clave).split("/"))
 
     def _identidad_candado(self, clave: str) -> str:
         return os.path.normcase(os.path.abspath(self._ruta(clave)))
@@ -117,6 +157,7 @@ class AlmacenArchivos(AlmacenDocumentos):
 
     def listar(self, prefijo: str = "") -> list[str]:
         """Claves que empiezan por `prefijo`, también en subcarpetas (igual que en Postgres)."""
+        validar_prefijo(prefijo)
         carpeta = prefijo.rpartition("/")[0]
         base = os.path.join(self.raiz, *carpeta.split("/")) if carpeta else str(self.raiz)
         if not os.path.isdir(base):
@@ -197,14 +238,29 @@ class AlmacenPostgres(AlmacenDocumentos):
                 self._cargada_en = time.monotonic()
             return instantanea
 
+    def _aplicar(self, cambio: Callable[[dict[str, str]], Any]) -> None:
+        """
+        Refleja una escritura en la instantánea sin mutar la que otro hilo puede estar leyendo:
+        se copia, se cambia la copia y se reemplaza de una vez (bajo el candado de carga).
+        """
+        self._vigente()
+        with self._candado_carga:
+            actual = self._instantanea
+            if actual is None:  # alguien vació la caché: la próxima lectura recarga la tabla
+                return
+            nueva = dict(actual)
+            cambio(nueva)
+            self._instantanea = nueva
+
     def precalentar(self) -> None:
         """Carga la instantánea (y de paso despierta la base de datos) antes de la primera petición."""
         self._vigente()
 
     def leer(self, clave: str) -> str | None:
-        return self._vigente().get(clave)
+        return self._vigente().get(validar_clave(clave))
 
     def escribir(self, clave: str, contenido: str) -> None:
+        validar_clave(clave)
         with self._pool.connection() as conn:
             conn.execute(
                 f"INSERT INTO {TABLA} (clave, contenido) VALUES (%s, %s) "
@@ -212,15 +268,17 @@ class AlmacenPostgres(AlmacenDocumentos):
                 "SET contenido = EXCLUDED.contenido, actualizado = now()",
                 (clave, contenido),
             )
-        self._vigente()[clave] = contenido
+        self._aplicar(lambda datos: datos.__setitem__(clave, contenido))
 
     def listar(self, prefijo: str = "") -> list[str]:
+        validar_prefijo(prefijo)
         return sorted(c for c in self._vigente() if c.startswith(prefijo))
 
     def eliminar(self, clave: str) -> bool:
+        validar_clave(clave)
         with self._pool.connection() as conn:
             cursor = conn.execute(f"DELETE FROM {TABLA} WHERE clave = %s", (clave,))
-        self._vigente().pop(clave, None)
+        self._aplicar(lambda datos: datos.pop(clave, None))
         return cursor.rowcount > 0
 
     def vaciar_cache(self) -> None:
@@ -282,19 +340,20 @@ class AlmacenPorCuenta(AlmacenDocumentos):
         self.prefijo = f"cuentas/{cuenta_id}/"
 
     def leer(self, clave: str) -> str | None:
-        return self._base.leer(self.prefijo + clave)
+        return self._base.leer(self.prefijo + validar_clave(clave))
 
     def escribir(self, clave: str, contenido: str) -> None:
-        self._base.escribir(self.prefijo + clave, contenido)
+        self._base.escribir(self.prefijo + validar_clave(clave), contenido)
 
     def listar(self, prefijo: str = "") -> list[str]:
+        validar_prefijo(prefijo)
         return [c[len(self.prefijo) :] for c in self._base.listar(self.prefijo + prefijo)]
 
     def eliminar(self, clave: str) -> bool:
-        return self._base.eliminar(self.prefijo + clave)
+        return self._base.eliminar(self.prefijo + validar_clave(clave))
 
     def bloquear(self, clave: str) -> AbstractContextManager[Any]:
-        return self._base.bloquear(self.prefijo + clave)
+        return self._base.bloquear(self.prefijo + validar_clave(clave))
 
 
 def almacen_por_defecto() -> AlmacenDocumentos:
@@ -316,6 +375,34 @@ def almacen_en(ruta: str | None) -> tuple[AlmacenDocumentos, str] | None:
     if not ruta:
         return None
     return AlmacenArchivos(os.path.dirname(ruta)), os.path.basename(ruta)
+
+
+def _es_json(texto: str) -> bool:
+    try:
+        json.loads(texto)
+    except json.JSONDecodeError:
+        return False
+    return True
+
+
+def escribir_json(almacen: AlmacenDocumentos, clave: str, datos: Any, sangria: int = 2) -> None:
+    """
+    Escribe `datos` como JSON. Si lo guardado no es JSON válido, antes lo copia a
+    `respaldos/<clave>.<fecha>.bak`: el original no se pierde aunque nadie pudiera leerlo.
+    """
+    with almacen.bloquear(clave):
+        try:
+            actual = almacen.leer(clave)
+        except UnicodeDecodeError:
+            # No es texto UTF-8: no se puede copiar como texto, pero no debe impedir guardar
+            logger.warning("%s no es texto UTF-8; se sobrescribe sin copia", clave)
+            actual = None
+        if actual is not None and actual.strip() and not _es_json(actual):
+            marca = time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6]
+            respaldo = f"{PREFIJO_RESPALDOS}{clave}.{marca}.bak"
+            almacen.escribir(respaldo, actual)
+            logger.warning("%s no era JSON válido; copia guardada en %s", clave, respaldo)
+        almacen.escribir(clave, json.dumps(datos, indent=sangria, ensure_ascii=False))
 
 
 class DocumentoJson:
@@ -344,18 +431,22 @@ class DocumentoJson:
             return defecto
         try:
             return json.loads(texto)
-        except json.JSONDecodeError:
+        except json.JSONDecodeError as e:
+            # Se sigue con el valor por defecto; la próxima escritura guarda antes una copia
+            logger.warning("%s no es JSON válido (%s); se usa el valor por defecto", self.clave, e)
             return defecto
 
     def escribir(self, datos: Any, sangria: int = 2) -> None:
-        self.almacen.escribir(self.clave, json.dumps(datos, indent=sangria, ensure_ascii=False))
+        escribir_json(self.almacen, self.clave, datos, sangria)
 
 
 __all__ = [
+    "PREFIJO_RESPALDOS",
     "AlmacenArchivos",
     "AlmacenDocumentos",
     "AlmacenPorCuenta",
     "AlmacenPostgres",
+    "ClaveInvalida",
     "DocumentoJson",
     "almacen_en",
     "almacen_global",
@@ -363,4 +454,7 @@ __all__ = [
     "cuenta_actual",
     "cuentas_activas",
     "en_cuenta",
+    "escribir_json",
+    "validar_clave",
+    "validar_prefijo",
 ]

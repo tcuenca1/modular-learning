@@ -8,6 +8,7 @@ from modular_learning.core.application.evaluacion import (
     EvaluacionService,
     mezclar_opciones,
 )
+from modular_learning.core.domain.materias import NombreMateriaInvalido
 from tests.unit.application.fake_adapters import (
     FakeLLM,
     InMemoryCronogramaRepo,
@@ -65,6 +66,99 @@ def test_generar_quiz_sin_temas_completados():
 
     with pytest.raises(ValueError, match="No hay temas marcados con estado 'completado'"):
         service.generar_quiz()
+
+
+def _servicio_con_dos_materias(llm: FakeLLM | None = None) -> EvaluacionService:
+    cronograma_repo = InMemoryCronogramaRepo(
+        {
+            "redes": [{"tema": "Modelo OSI", "estado": "completado"}],
+            "bases-de-datos": [
+                {"tema": "Normalización", "estado": "completado"},
+                {"tema": "Índices", "estado": "pendiente"},
+            ],
+            "sin-avance": [{"tema": "Tema 1", "estado": "pendiente"}],
+        }
+    )
+    return EvaluacionService(llm=llm or FakeLLM(), cronograma_repo=cronograma_repo)
+
+
+def test_temas_completados_filtra_por_materia_con_slug():
+    servicio = _servicio_con_dos_materias()
+
+    assert servicio.obtener_temas_completados("Bases de Datos") == [
+        {"materia": "bases-de-datos", "tema": "Normalización"}
+    ]
+    assert servicio.obtener_temas_completados("REDES") == [
+        {"materia": "redes", "tema": "Modelo OSI"}
+    ]
+    assert len(servicio.obtener_temas_completados()) == 2
+    assert len(servicio.obtener_temas_completados("   ")) == 2
+
+
+def test_generar_quiz_por_materia_solo_envia_sus_clases_y_pide_la_cantidad():
+    llm = FakeLLM(
+        json_default={
+            "preguntas": [
+                {
+                    "enunciado": "¿Qué es una forma normal?",
+                    "opciones": ["A) Uno", "B) Dos", "C) Tres", "D) Cuatro"],
+                    "respuesta_correcta": "A) Uno",
+                }
+            ]
+        }
+    )
+    servicio = _servicio_con_dos_materias(llm)
+
+    servicio.generar_quiz(materia="Bases de Datos", cantidad=5)
+
+    prompt = llm.llamadas_json[-1]
+    assert "Normalización" in prompt
+    assert "Modelo OSI" not in prompt
+    assert "exactamente 5 preguntas" in prompt
+
+
+def test_generar_quiz_materia_sin_clases_completadas_explica_que_hacer():
+    servicio = _servicio_con_dos_materias()
+
+    with pytest.raises(ValueError, match="aún no tiene clases completadas"):
+        servicio.generar_quiz(materia="Sin Avance")
+
+
+@pytest.mark.parametrize("materia", ["!!!", "../../", "\x00", "+++"])
+def test_materia_sin_letras_ni_numeros_no_equivale_a_todas(materia):
+    llm = FakeLLM()
+    servicio = _servicio_con_dos_materias(llm)
+
+    with pytest.raises(NombreMateriaInvalido):
+        servicio.generar_quiz(materia=materia)
+    assert llm.llamadas_json == []
+
+
+def test_materia_inexistente_se_distingue_de_la_que_no_tiene_avance():
+    servicio = _servicio_con_dos_materias()
+
+    with pytest.raises(ValueError, match="No encuentro la asignatura"):
+        servicio.generar_quiz(materia="Cálculo Avanzado")
+
+
+def test_materia_del_catalogo_sin_cronograma_dice_que_no_tiene_clases_completadas():
+    cronograma_repo = InMemoryCronogramaRepo(
+        {"redes": [{"tema": "Modelo OSI", "estado": "completado"}]}
+    )
+    materia_repo = InMemoryMateriaRepo(["Física II"])
+    servicio = EvaluacionService(
+        llm=FakeLLM(), cronograma_repo=cronograma_repo, materia_repo=materia_repo
+    )
+
+    with pytest.raises(ValueError, match="aún no tiene clases completadas"):
+        servicio.generar_quiz(materia="Física II")
+
+
+def test_generar_quiz_limita_la_cantidad(evaluacion_env):
+    servicio = evaluacion_env["service"]
+
+    assert len(servicio.generar_quiz(cantidad=0)) == 1
+    assert len(servicio.generar_quiz(cantidad=999)) == 1
 
 
 def test_evaluar_respuestas():

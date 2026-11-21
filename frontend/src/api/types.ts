@@ -8,6 +8,8 @@ export interface Configuracion {
   ruta_obsidian_existe?: boolean
   en_nube?: boolean
   ia_configurada?: boolean
+  /** Proveedor de IA del servidor: Gemini (por defecto) o una API compatible con OpenAI */
+  proveedor_ia?: 'gemini' | 'openai'
   /** Consultas de IA usadas hoy y tope diario de la cuenta; null si no hay cuota */
   cuota_ia?: { usadas: number; limite: number } | null
 }

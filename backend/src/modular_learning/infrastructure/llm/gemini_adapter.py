@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import os
 import re
 import time
@@ -14,6 +13,7 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
+from modular_learning.core.domain.json_llm import limpiar_claves_json, parsear_json_tolerante
 from modular_learning.core.ports.llm import LLMAdapterBase, LLMNoDisponible
 
 warnings.simplefilter("ignore")
@@ -69,52 +69,9 @@ class LLM_GeminiAdapter(LLMAdapterBase):
         self._cliente = genai.Client(api_key=api_key)
         return self._cliente
 
-    @staticmethod
-    def _sanitizar_claves_json(dato: Any) -> Any:
-        """Limpia saltos de línea, espacios y comillas residuales en las claves del JSON devuelto por el LLM."""
-        if isinstance(dato, dict):
-            limpio: dict[str, Any] = {}
-            for k, v in dato.items():
-                clave_limpia = str(k).strip().strip('"').strip("'").strip()
-                limpio[clave_limpia] = LLM_GeminiAdapter._sanitizar_claves_json(v)
-            return limpio
-        if isinstance(dato, list):
-            return [LLM_GeminiAdapter._sanitizar_claves_json(item) for item in dato]
-        return dato
-
-    @staticmethod
-    def _parsear_json(texto: str) -> Any:
-        """Extrae el primer JSON válido (objeto o arreglo) de la respuesta del modelo sanitizando claves."""
-        limpio = texto.strip()
-
-        # Limpiar bloques de código markdown si están presentes
-        if "```json" in limpio:
-            partes = limpio.split("```json")
-            if len(partes) > 1:
-                limpio = partes[1].split("```")[0]
-        elif "```" in limpio:
-            partes = limpio.split("```")
-            if len(partes) > 1:
-                limpio = partes[1].split("```")[0]
-
-        limpio = limpio.strip()
-
-        try:
-            objeto = json.loads(limpio)
-            return LLM_GeminiAdapter._sanitizar_claves_json(objeto)
-        except json.JSONDecodeError:
-            pass
-
-        decoder = json.JSONDecoder()
-        for i, caracter in enumerate(limpio):
-            if caracter in "[{":
-                try:
-                    objeto, _ = decoder.raw_decode(limpio[i:])
-                    return LLM_GeminiAdapter._sanitizar_claves_json(objeto)
-                except json.JSONDecodeError:
-                    continue
-
-        raise json.JSONDecodeError("La respuesta no contiene JSON válido", limpio, 0)
+    # Parseo compartido con el resto de adaptadores (core/domain/json_llm.py)
+    _sanitizar_claves_json = staticmethod(limpiar_claves_json)
+    _parsear_json = staticmethod(parsear_json_tolerante)
 
     def _normalizar_historial(self, contexto_previo: list[Any] | None) -> list[types.Content]:
         """Convierte historiales en formato diccionario estándar a objetos types.Content de google.genai."""

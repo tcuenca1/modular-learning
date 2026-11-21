@@ -8,7 +8,15 @@ set -e
 DATOS="${ML_DATA_DIR:-/app/data}"
 MARCA="$DATOS/.sembrado"
 
-mkdir -p "$DATOS/boveda" "$DATOS/material"
+# La imagen corre sin root (uid 10001): un volumen creado por una versión anterior puede ser de
+# root. Se avisa con la orden exacta en lugar de fallar más tarde con un error confuso.
+if ! mkdir -p "$DATOS/boveda" "$DATOS/material" 2>/dev/null || [ ! -w "$DATOS" ]; then
+    echo "ERROR: el usuario $(id -u) no puede escribir en $DATOS." >&2
+    echo "Si el volumen viene de una versión anterior de la imagen (que corría como root)," >&2
+    echo "dáselo al usuario 10001 una sola vez, por ejemplo:" >&2
+    echo "  docker run --rm -u 0 -v <volumen>:$DATOS --entrypoint chown <imagen> -R 10001:10001 $DATOS" >&2
+    exit 1
+fi
 if [ -z "$DATABASE_URL" ] && [ ! -f "$MARCA" ]; then
     cp -rn /app/semilla/. "$DATOS"/
     date -u +"%Y-%m-%dT%H:%M:%SZ" > "$MARCA"

@@ -23,6 +23,7 @@ from modular_learning.infrastructure.persistence.almacen import (
     DocumentoJson,
     almacen_por_defecto,
     cuentas_activas,
+    escribir_json,
 )
 
 SUFIJO_CRONOGRAMA = "_cronograma.json"
@@ -162,7 +163,7 @@ class JsonCronogramaRepo(CronogramaRepo):
         return json.loads(texto) if texto is not None else None
 
     def _escribir(self, clave: str, datos: Any) -> None:
-        self.almacen.escribir(clave, json.dumps(datos, indent=4, ensure_ascii=False))
+        escribir_json(self.almacen, clave, datos, sangria=4)
 
     def obtener_cronograma(self, materia: str) -> list[dict[str, Any]] | None:
         clave = self._encontrar_clave_cronograma(materia)

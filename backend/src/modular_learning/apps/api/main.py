@@ -20,6 +20,7 @@ from starlette.middleware.gzip import GZipMiddleware
 from modular_learning import bootstrap
 from modular_learning.apps.api.actividad import RegistroUso
 from modular_learning.apps.api.autenticacion import Autenticacion
+from modular_learning.apps.api.errores import registrar_manejadores
 from modular_learning.apps.api.routers import (
     auth,
     config,
@@ -45,6 +46,7 @@ from modular_learning.apps.api.seguridad import (
 )
 from modular_learning.apps.api.session_store import SessionStore
 from modular_learning.apps.api.tiempos import MedirTiempos
+from modular_learning.infrastructure.llm.gestor_llm import proveedor_ia
 from modular_learning.infrastructure.persistence.almacen import (
     almacen_global,
     almacen_por_defecto,
@@ -127,6 +129,7 @@ def create_app(
     )
 
     _precalentar_almacen()
+    registrar_manejadores(app)  # errores del dominio → 404/409/422/403/429 en un solo sitio
 
     # Inyección del contenedor IoC y almacén de sesiones en el estado de la aplicación
     app.state.container = container
@@ -233,17 +236,29 @@ def create_app(
 app = create_app()
 
 
+def comprobar_proveedor_ia() -> None:
+    """
+    Un `ML_PROVEEDOR_IA` mal escrito no debe dejar la web arrancada y respondiendo 500 a todo:
+    se detiene el arranque con el motivo.
+    """
+    try:
+        proveedor_ia()
+    except ValueError as e:
+        raise SystemExit(f"No se inicia el servidor: {e}") from e
+
+
 def run() -> None:
     """Punto de entrada para el servidor web: `ml-web`."""
     import uvicorn
 
+    comprobar_proveedor_ia()
     host = os.getenv("WEB_HOST", "0.0.0.0" if os.getenv("PORT") else "127.0.0.1")
     port = int(os.getenv("PORT", os.getenv("WEB_PORT", "8000")))
     comprobar_arranque(host, cuentas_activas())
     uvicorn.run("modular_learning.apps.api.main:app", host=host, port=port, reload=False)
 
 
-__all__ = ["app", "create_app", "run"]
+__all__ = ["app", "comprobar_proveedor_ia", "create_app", "run"]
 
 
 if __name__ == "__main__":

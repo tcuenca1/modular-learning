@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from typing import Any
+
+from modular_learning.core.domain.errores import Conflicto, DatoInvalido, NoEncontrado
 
 
 def slug_materia(texto: str) -> str:
@@ -23,15 +26,15 @@ LONGITUD_MAXIMA_NOMBRE = 80
 _SIGNOS_PERMITIDOS = frozenset(" -_.,()'&+:#ºª°")
 
 
-class NombreMateriaInvalido(ValueError):
+class NombreMateriaInvalido(DatoInvalido):
     """El nombre de la asignatura no cumple las reglas (vacío, largo o con caracteres no válidos)."""
 
 
-class MateriaDuplicada(ValueError):
+class MateriaDuplicada(Conflicto):
     """Ya existe otra asignatura con el mismo nombre (sin contar tildes ni mayúsculas)."""
 
 
-class MateriaNoEncontrada(LookupError):
+class MateriaNoEncontrada(NoEncontrado):
     """La asignatura no está en el catálogo."""
 
 
@@ -81,6 +84,42 @@ class Materia:
         return cls(slug=slug, nombre=nombre or slug) if slug else None
 
 
+def slug_de_filtro(texto: str | None) -> str | None:
+    """
+    Slug con el que filtrar por asignatura; None si no se pidió filtro (vacío o solo espacios).
+
+    Un texto sin letras ni números (`!!!`, `日本語`, `../`) o de más de LONGITUD_MAXIMA_NOMBRE
+    caracteres es un error y no se trata como «todas», porque devolvería todas las asignaturas
+    sin avisar. No se exigen las reglas de un nombre nuevo (`validar_nombre_materia`): el filtro
+    solo se compara por slug y el catálogo puede tener nombres con «–», «/» o comillas que
+    llegaron de un sílabo.
+    """
+    if texto is None or not texto.strip():
+        return None
+    limpio = " ".join(texto.split())
+    if len(limpio) > LONGITUD_MAXIMA_NOMBRE:
+        raise NombreMateriaInvalido(
+            f"El nombre de la asignatura no puede superar {LONGITUD_MAXIMA_NOMBRE} caracteres."
+        )
+    slug = slug_materia(limpio)
+    if not slug:
+        raise NombreMateriaInvalido("El nombre de la asignatura debe contener letras o números.")
+    return slug
+
+
+def filtro_materia(texto: str | None) -> Callable[..., bool]:
+    """
+    Función que dice si alguno de los nombres que recibe es de la asignatura pedida.
+
+    Sin filtro (None o vacío) acepta todo. Compara por slug, así que da igual escribir
+    «Redes I», «REDES_I» o «redes-i». Lanza NombreMateriaInvalido como `slug_de_filtro`.
+    """
+    buscada = slug_de_filtro(texto)
+    if buscada is None:
+        return lambda *_nombres: True
+    return lambda *nombres: any(slug_materia(str(n)) == buscada for n in nombres if n)
+
+
 def resolver_materia(materias: list[Materia], texto: str) -> Materia | None:
     """Busca en el catálogo por slug o por nombre, sin importar mayúsculas, tildes ni separadores."""
     buscado = slug_materia(texto)
@@ -101,7 +140,9 @@ __all__ = [
     "MateriaDuplicada",
     "MateriaNoEncontrada",
     "NombreMateriaInvalido",
+    "filtro_materia",
     "resolver_materia",
+    "slug_de_filtro",
     "slug_materia",
     "validar_nombre_materia",
 ]

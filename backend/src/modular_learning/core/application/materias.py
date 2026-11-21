@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from modular_learning.core.domain.cronograma import buscar_clase, nuevo_id_clase
+from modular_learning.core.domain.errores import NoEncontrado
 from modular_learning.core.domain.materias import (
     Materia,
     MateriaDuplicada,
@@ -13,6 +14,7 @@ from modular_learning.core.domain.materias import (
     slug_materia,
     validar_nombre_materia,
 )
+from modular_learning.core.domain.tipos import Clase, Cronograma, Parcial
 from modular_learning.core.ports.proyectos import ProyectosRepo
 from modular_learning.core.ports.repositorios import (
     CronogramaRepo,
@@ -116,18 +118,18 @@ class MateriasService:
         return eliminada
 
     # ------------------------------------------------------------------ Cronogramas y clases
-    def obtener_cronograma(self, materia: str) -> list[dict[str, Any]] | None:
+    def obtener_cronograma(self, materia: str) -> Cronograma | None:
         if not self.cronograma_repo:
             return None
         return self.cronograma_repo.obtener_cronograma(materia)
 
-    def obtener_proximas_clases(self, materia: str) -> list[dict[str, Any]]:
+    def obtener_proximas_clases(self, materia: str) -> Cronograma:
         """Retorna las clases pendientes del cronograma de la asignatura."""
         if not self.cronograma_repo:
             return []
         return self.cronograma_repo.obtener_proximas_clases(materia)
 
-    def listar_cronogramas(self) -> dict[str, list[dict[str, Any]]]:
+    def listar_cronogramas(self) -> dict[str, Cronograma]:
         """Todas las clases de todos los cronogramas, para el calendario."""
         if not self.cronograma_repo:
             return {}
@@ -142,7 +144,7 @@ class MateriasService:
             self.eliminar_materia(materia, borrar_cronograma=False)
         return ok
 
-    def agregar_clase(self, materia: str, datos_clase: dict[str, Any]) -> dict[str, Any]:
+    def agregar_clase(self, materia: str, datos_clase: dict[str, Any]) -> Clase:
         """Añade manualmente una clase al cronograma de una asignatura del catálogo."""
         if not self.cronograma_repo:
             raise ValueError("No hay repositorio de cronogramas configurado.")
@@ -155,18 +157,18 @@ class MateriasService:
         self.cronograma_repo.actualizar_cronograma(materia, lambda clases: clases.append(nueva))
         return nueva
 
-    def editar_clase(self, materia: str, clase_id: str, campos: dict[str, Any]) -> dict[str, Any]:
+    def editar_clase(self, materia: str, clase_id: str, campos: dict[str, Any]) -> Clase:
         """Actualiza los campos de una clase específica dentro del cronograma."""
         if not self.cronograma_repo:
             raise ValueError("No hay repositorio de cronogramas configurado.")
-        editada: dict[str, Any] = {}
+        editada: Clase = {}
 
-        def aplicar(clases: list[dict[str, Any]]) -> None:
+        def aplicar(clases: Cronograma) -> None:
             if not clases:
-                raise LookupError(f"No hay cronograma para la asignatura {materia}.")
+                raise NoEncontrado(f"No hay cronograma para la asignatura {materia}.")
             clase = buscar_clase(clases, clase_id=clase_id)
             if clase is None:
-                raise LookupError(f"Clase {clase_id} no encontrada en el cronograma.")
+                raise NoEncontrado(f"Clase {clase_id} no encontrada en el cronograma.")
             for k, v in campos.items():
                 if k != "id":  # El id nunca cambia
                     clase[k] = v
@@ -183,7 +185,7 @@ class MateriasService:
             return False
         quitada = False
 
-        def quitar(clases: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        def quitar(clases: Cronograma) -> Cronograma:
             nonlocal quitada
             restantes = [c for c in clases if str(c.get("id")) != clase_id]
             quitada = len(restantes) != len(clases)
@@ -199,15 +201,13 @@ class MateriasService:
         return self.cronograma_repo.marcar_clase(materia, clase_id=clase_id, estado=nuevo_estado)
 
     # ------------------------------------------------------------------ Cortes de parcial
-    def obtener_parciales(self, materia: str) -> list[dict[str, Any]]:
+    def obtener_parciales(self, materia: str) -> list[Parcial]:
         """Retorna los cortes de parcial definidos para la asignatura."""
         if not self.cronograma_repo:
             return []
         return self.cronograma_repo.obtener_parciales(materia)
 
-    def guardar_parciales(
-        self, materia: str, parciales: list[dict[str, Any]]
-    ) -> list[dict[str, Any]]:
+    def guardar_parciales(self, materia: str, parciales: list[Parcial]) -> list[Parcial]:
         """Guarda los cortes de parcial (ej. [{'nombre': 'Parcial 1', 'hasta': 'clase_id'}])"""
         if not self.cronograma_repo:
             raise ValueError("No hay repositorio de cronogramas.")

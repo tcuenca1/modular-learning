@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterator
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field, fields
 from typing import Any
 
 from modular_learning.core.application.plugins import PluginsService
@@ -43,6 +43,26 @@ class SesionTutoria:
     fallos_previos: list[str] = field(default_factory=list)
     # Identificador único de la clase en el cronograma
     clase_id: str | None = None
+    # Texto ya generado de cada paso explicado: se reenvía sin otra consulta a la IA
+    explicaciones: dict[int, str] = field(default_factory=dict)
+
+    def a_dict(self) -> dict[str, Any]:
+        """Forma serializable en JSON (para guardarla y retomarla tras un reinicio)."""
+        datos = asdict(self)
+        datos["pasos_completados"] = sorted(self.pasos_completados)
+        datos["explicaciones"] = {str(k): v for k, v in self.explicaciones.items()}
+        return datos
+
+    @classmethod
+    def desde_dict(cls, datos: dict[str, Any]) -> SesionTutoria:
+        """Inversa de `a_dict`; ignora campos desconocidos de versiones futuras."""
+        conocidos = {f.name for f in fields(cls)}
+        valores = {k: v for k, v in datos.items() if k in conocidos}
+        valores["pasos_completados"] = {int(i) for i in valores.get("pasos_completados", [])}
+        valores["explicaciones"] = {
+            int(k): str(v) for k, v in (valores.get("explicaciones") or {}).items()
+        }
+        return cls(**valores)
 
 
 def normalizar_nivel(nivel: str | None) -> str:
@@ -227,6 +247,7 @@ conceptual o la duda, sin limitarte a dar la respuesta.
         sesion.historial.append({"role": "user", "parts": [prompt]})
         sesion.historial.append({"role": "model", "parts": [respuesta]})
         sesion.pasos_completados.add(indice_paso)
+        sesion.explicaciones[indice_paso] = respuesta
         return respuesta
 
     def explicar_paso_stream(self, sesion: SesionTutoria, indice_paso: int) -> Iterator[str]:
@@ -243,6 +264,7 @@ conceptual o la duda, sin limitarte a dar la respuesta.
         sesion.historial.append({"role": "user", "parts": [prompt]})
         sesion.historial.append({"role": "model", "parts": ["".join(chunks)]})
         sesion.pasos_completados.add(indice_paso)
+        sesion.explicaciones[indice_paso] = "".join(chunks)
 
     def responder_duda(self, sesion: SesionTutoria, indice_paso: int, duda: str) -> str:
         """Resuelve una duda del estudiante sobre un paso manteniendo el contexto de la sesión."""
