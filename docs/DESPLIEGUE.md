@@ -57,6 +57,18 @@ Límites conocidos: el bloqueo por intentos fallidos vive en memoria (se reinici
 
 Las notas generadas quedan en el volumen `app_boveda`, y los datos de la aplicación en la base (`db_data`).
 
+La imagen corre **sin root**, con el usuario `app` (uid y gid `10001`). Los volúmenes nuevos ya
+nacen con ese dueño. Si tus volúmenes `app_data` o `app_boveda` vienen de una versión anterior
+(que corría como root), el contenedor se detiene al arrancar con un mensaje que lo explica; pásalos
+al usuario 10001 una sola vez:
+
+```bash
+docker compose run --rm --no-deps -u 0 --entrypoint chown app -R 10001:10001 /app/data /app/boveda
+```
+
+Si montas una carpeta del equipo (`-v ./datos:/app/data`) en lugar de un volumen, dale el mismo
+dueño (`sudo chown -R 10001:10001 ./datos`) o arranca con `--user "$(id -u):$(id -g)"`.
+
 ## Render + Neon
 
 La web corre en Render con el `Dockerfile` y los datos viven en PostgreSQL en Neon. El disco del plan gratuito de Render se borra en cada reinicio; por eso, cuando existe `DATABASE_URL`, el backend guarda todo en la tabla `documentos` en lugar de en archivos.

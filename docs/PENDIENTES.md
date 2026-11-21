@@ -52,8 +52,6 @@ Ejecutar `python scripts/evaluar_ia.py` (unas 8 consultas). Si falla la lectura 
 
 ## 4. Decidido por el autor (implementar)
 
-- **Imagen Docker sin usuario root**, cuidando los permisos de los volúmenes de datos (el CI
-  construye y arranca la imagen).
 - **Ronda de agentes-usuario al terminar todo:** QA, auditoría técnica y arquitectura (sin
   navegador ni IA real), informes en `docs/revision_agentes/ronda3/`, corregir lo grave y
   anotar el resto aquí. La ronda de novato, móvil y accesibilidad se hace después, en local,

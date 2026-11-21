@@ -38,6 +38,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   con símbolos responde 422 en vez de tomarse como «todas».
 
 ### Cambiado
+- La imagen Docker corre sin root (usuario `app`, uid 10001). Un volumen creado por una versión
+  anterior se pasa a ese usuario una vez; ver `docs/DESPLIEGUE.md`.
 - `MaterialView` y `SilabosView` (unas 1300 líneas cada una) se parten en paneles y hooks
   (`views/material/`, `views/silabos/`) sin cambiar lo que se ve; ambas tienen tests de vista.
 - Tipos del dominio (`core/domain/tipos.py`: `Clase`, `Cronograma`, `Parcial`, `Pregunta`)
