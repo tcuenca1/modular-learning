@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Cloud, FolderGit2, Layers } from 'lucide-react'
-import { toast } from 'sonner'
 import { api } from '@/api/client'
-import type { EscaneoMaterial } from '@/api/types'
 import { Badge } from '@/components/ui/badge'
 import { esDeLaMateria } from '@/lib/asignaturas'
 import { cn } from '@/lib/utils'
@@ -12,7 +10,9 @@ import { PanelProyectos } from './material/PanelProyectos'
 import { ZonaPeligrosa } from './material/ZonaPeligrosa'
 import { useMaterialesRegistrados, useSubida } from './material/useMaterialesRegistrados'
 import { useProyectos } from './material/useProyectos'
+import { useEscaneo } from './material/useEscaneo'
 import { useSincronizacion } from './material/useSincronizacion'
+import { useVaciado } from './material/useVaciado'
 
 /**
  * Material de clase: carpetas de asignatura, materiales convertidos en notas y proyectos.
@@ -35,10 +35,7 @@ export function MaterialView({
   const [internalMateriaSeleccionada, setInternalMateriaSeleccionada] = useState<string>('__todas__')
   const materiaSeleccionada = materiaFiltro !== undefined ? materiaFiltro : internalMateriaSeleccionada
   const setMateriaSeleccionada = setInternalMateriaSeleccionada
-  const [escaneos, setEscaneos] = useState<EscaneoMaterial[]>([])
-  const [escaneando, setEscaneando] = useState(false)
   const [enNube, setEnNube] = useState(false)
-  const [vaciando, setVaciando] = useState(false)
 
   const materiales = useMaterialesRegistrados()
   const { setRegistrados, setCargandoRegistrados, cargarRegistrados } = materiales
@@ -47,28 +44,9 @@ export function MaterialView({
   const proyectosDeAsignatura = useProyectos(materiaSeleccionada, enNube, setEnNube)
   const { cargarProyectos, proyectosFiltrados, candidatosSinRegistrar, proyectosConCambios } =
     proyectosDeAsignatura
-  const handleEscanear = async () => {
-    try {
-      setEscaneando(true)
-      const res = await api.escanearMaterial(
-        materiaSeleccionada === '__todas__' ? undefined : materiaSeleccionada
-      )
-      setEscaneos(res.escaneos)
-      const totalPendientes = res.escaneos.reduce((acc, e) => acc + e.pendientes.length, 0)
-      toast.info('Carpetas revisadas', {
-        description: `${totalPendientes} archivos nuevos de estudio por procesar.`,
-      })
-      await cargarProyectos()
-    } catch (err) {
-      toast.error('No pude revisar tus carpetas', {
-        description: err instanceof Error ? err.message : String(err),
-      })
-    } finally {
-      setEscaneando(false)
-    }
-  }
+  const escaneo = useEscaneo(materiaSeleccionada, cargarProyectos)
   const sincronizacion = useSincronizacion(materiaSeleccionada, () => {
-    handleEscanear()
+    escaneo.escanear()
     cargarRegistrados()
   })
   const { isStreaming } = sincronizacion
@@ -106,35 +84,9 @@ export function MaterialView({
 
 
 
-  const handleVaciarTodo = async () => {
-    const conf = window.confirm(
-      '⚠️ ATENCIÓN: VACIADO DE MATERIALES Y PROYECTOS\n\n' +
-      '¿Estás seguro de que deseas vaciar todos los materiales y proyectos convertidos en notas?\n\n' +
-      '• Se limpiará el registro de materiales y proyectos.\n' +
-      '• Se borrarán las notas autogeneradas en Obsidian (Material, Actividades, Proyectos).\n' +
-      '• Tu configuración (.obsidian/), sílabos y cronogramas quedarán intactos.\n' +
-      '• Tus carpetas originales de OneDrive quedan 100% protegidas en solo lectura.\n\n' +
-      '¿Deseas continuar?'
-    )
-    if (!conf) return
-
-    try {
-      setVaciando(true)
-      const res = await api.vaciarMateriales(true)
-      toast.success('Vaciado completado', {
-        description: `${res.resultado.total_materiales_eliminados} materiales y ${res.resultado.total_proyectos_eliminados} proyectos eliminados (${res.resultado.notas_obsidian_borradas} notas de Obsidian borradas).`,
-      })
-      await Promise.all([cargarRegistrados(), cargarProyectos(), handleEscanear()])
-    } catch (err) {
-      toast.error('Error al vaciar materiales', {
-        description: err instanceof Error ? err.message : String(err),
-      })
-    } finally {
-      setVaciando(false)
-    }
-  }
-
-  const totalPendientes = escaneos.reduce((acc, e) => acc + e.pendientes.length, 0)
+  const vaciado = useVaciado(() =>
+    Promise.all([cargarRegistrados(), cargarProyectos(), escaneo.escanear()])
+  )
 
   const registradosFiltrados = materiaSeleccionada === '__todas__'
     ? materiales.registrados
@@ -178,13 +130,15 @@ export function MaterialView({
           embebido={embebido}
           materias={materias}
           materiaSeleccionada={materiaSeleccionada}
-          setMateriaSeleccionada={setMateriaSeleccionada}
-          setCargandoProyectos={proyectosDeAsignatura.setCargandoProyectos}
-          escaneos={escaneos}
-          escaneando={escaneando}
-          handleEscanear={handleEscanear}
+          alCambiarMateria={(materia) => {
+            proyectosDeAsignatura.setCargandoProyectos(true)
+            setMateriaSeleccionada(materia)
+          }}
+          escaneos={escaneo.escaneos}
+          escaneando={escaneo.escaneando}
+          alEscanear={escaneo.escanear}
           cargandoProyectos={proyectosDeAsignatura.cargandoProyectos}
-          totalPendientes={totalPendientes}
+          totalPendientes={escaneo.totalPendientes}
           {...sincronizacion}
         />
       )}
@@ -252,7 +206,7 @@ export function MaterialView({
           {subida.mostrarSubida && <FormularioSubida materias={materias} {...subida} />}
 
           {/* Resultados del Escaneo */}
-          {escaneos.length > 0 && <EscaneosEncontrados escaneos={escaneos} />}
+          {escaneo.escaneos.length > 0 && <EscaneosEncontrados escaneos={escaneo.escaneos} />}
         </div>
       )}
 
@@ -260,7 +214,11 @@ export function MaterialView({
       {subpestaña === 'proyectos' && <PanelProyectos {...proyectosDeAsignatura} />}
 
       {/* Zona peligrosa */}
-      <ZonaPeligrosa handleVaciarTodo={handleVaciarTodo} vaciando={vaciando} isStreaming={isStreaming} />
+      <ZonaPeligrosa
+        alVaciar={vaciado.vaciar}
+        vaciando={vaciado.vaciando}
+        isStreaming={isStreaming}
+      />
     </div>
   )
 }

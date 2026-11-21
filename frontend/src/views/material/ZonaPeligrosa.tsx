@@ -3,11 +3,11 @@ import { Button } from '@/components/ui/button'
 
 /** Zona peligrosa: vaciar todo el material y los proyectos convertidos en notas. */
 export function ZonaPeligrosa({
-  handleVaciarTodo,
+  alVaciar,
   vaciando,
   isStreaming,
 }: {
-  handleVaciarTodo: () => void
+  alVaciar: () => void
   vaciando: boolean
   isStreaming: boolean
 }) {
@@ -23,7 +23,7 @@ export function ZonaPeligrosa({
         <Button
           variant="outline"
           size="sm"
-          onClick={handleVaciarTodo}
+          onClick={alVaciar}
           disabled={vaciando || isStreaming}
           className="gap-1.5 text-xs text-rose-600 border-rose-200 hover:bg-rose-50 dark:border-rose-900/60 dark:hover:bg-rose-950/40"
           title="Vacía de forma segura el registro y notas de Obsidian de Material, Actividades y Proyectos"

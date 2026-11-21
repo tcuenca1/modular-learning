@@ -169,7 +169,7 @@ Implementaciones concretas de los puertos secundarios:
     5. **Ajustes** (`/ajustes` → `AjustesView.tsx`): contenedor con dos pestañas:
        - **Carpetas y clave** (`?tab=config`, por defecto → `ConfigView.tsx`).
        - **Plugins** (`?tab=plugins` → `PluginsView.tsx`).
-  - **Vistas partidas en paneles y hooks**: `MaterialView.tsx` compone `views/material/` (`PanelCarpetas`, `PanelMateriales`, `PanelProyectos`, `ZonaPeligrosa` y los hooks `useProyectos`, `useSincronizacion`, `useMaterialesRegistrados`) y `SilabosView.tsx` compone `views/silabos/` (`PanelAsignaturas`, `TarjetaAsignatura`, `PanelSubirSilabo` y los hooks `useSilabos`, `useCronogramaAsignatura`).
+  - **Vistas partidas en paneles y hooks**: `MaterialView.tsx` compone `views/material/` (`PanelCarpetas`, `PanelMateriales`, `PanelProyectos`, `ZonaPeligrosa` y los hooks `useProyectos`, `useSincronizacion`, `useMaterialesRegistrados`, `useEscaneo`, `useVaciado`) y `SilabosView.tsx` compone `views/silabos/` (`PanelAsignaturas`, `TarjetaAsignatura`, `PanelSubirSilabo` y los hooks `useCatalogoAsignaturas`, `useCronogramaAsignatura` y `useSubidaSilabo`, que reúne `useSilabos`). Cada panel recibe solo el grupo de estado que usa (`catalogo.renombre`, `cronograma.parciales`, `subida.revision`…) o acciones con nombre (`alAnadirClase`, `alSubirSilabo`), no los setters de otro hook.
   - **Vistas adicionales para guías offline** (`frontend/src/views/`):
     - `RevisionGuiaView.tsx` (`/guia/:id/revision`): confirmación de clases entendidas o con dudas al regresar del estudio desconectado.
     - `GuiaImprimirView.tsx` (`/guia/:id/imprimir`): vista limpia sin barra lateral para imprimir o guardar el cuaderno en PDF A5.

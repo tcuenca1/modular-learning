@@ -18,24 +18,15 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import type { EstadoSilabos } from './useSilabos'
+import type { SubidaSilabo } from './useSubidaSilabo'
 
 /** «Subir e importar sílabo»: arrastrar o elegir el archivo, asignatura y extraer. */
 export function PanelSubirSilabo({
-  extracting,
-  file,
-  handleDragLeave,
-  handleDragOver,
-  handleDrop,
-  handleExtraer,
-  handleFileInput,
-  handleSelectMateriaSubida,
-  isDragging,
-  materiaSelect,
-  materias,
-  setSubidaMateria,
-  subidaMateria,
-}: Pick<EstadoSilabos, 'extracting' | 'file' | 'handleDragLeave' | 'handleDragOver' | 'handleDrop' | 'handleExtraer' | 'handleFileInput' | 'handleSelectMateriaSubida' | 'isDragging' | 'materiaSelect' | 'materias' | 'setSubidaMateria' | 'subidaMateria'>) {
+  archivo,
+  destino,
+  extraccion,
+}: Pick<SubidaSilabo, 'archivo' | 'destino' | 'extraccion'>) {
+  const { file } = archivo
   return (
     <Card>
       <CardHeader>
@@ -46,11 +37,11 @@ export function PanelSubirSilabo({
       </CardHeader>
       <CardContent className="space-y-4">
         <div
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onDrop={handleDrop}
+          onDragOver={archivo.onDragOver}
+          onDragLeave={archivo.onDragLeave}
+          onDrop={archivo.onDrop}
           className={`relative flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-8 text-center transition-all ${
-            isDragging
+            archivo.arrastrando
               ? 'border-indigo-600 bg-indigo-50/50 dark:border-indigo-400 dark:bg-indigo-950/20'
               : 'border-slate-200 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700'
           }`}
@@ -58,7 +49,7 @@ export function PanelSubirSilabo({
           <input
             type="file"
             accept=".pdf,.docx,.md,.txt"
-            onChange={handleFileInput}
+            onChange={archivo.onFileInput}
             className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
             id="file-upload"
           />
@@ -81,11 +72,11 @@ export function PanelSubirSilabo({
               </label>
               <select
                 id="silabo-asignatura"
-                value={materiaSelect}
-                onChange={(e) => handleSelectMateriaSubida(e.target.value)}
+                value={destino.seleccion}
+                onChange={(e) => destino.seleccionar(e.target.value)}
                 className="mt-1 h-9 w-full rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-900 shadow-sm focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200"
               >
-                {materias.map((m) => (
+                {destino.materias.map((m) => (
                   <option key={m.slug} value={m.nombre}>
                     {m.nombre}
                   </option>
@@ -93,12 +84,12 @@ export function PanelSubirSilabo({
                 <option value="__nueva__">Nueva asignatura…</option>
               </select>
             </div>
-            {materiaSelect === '__nueva__' && (
+            {destino.seleccion === '__nueva__' && (
               <div>
                 <Input
                   placeholder="Nombre de la nueva asignatura"
-                  value={subidaMateria}
-                  onChange={(e) => setSubidaMateria(e.target.value)}
+                  value={destino.nombre}
+                  onChange={(e) => destino.setNombre(e.target.value)}
                   className="mt-1"
                   autoFocus
                 />
@@ -107,11 +98,11 @@ export function PanelSubirSilabo({
           </div>
           <div className="flex items-end">
             <Button
-              onClick={handleExtraer}
-              disabled={!file || extracting}
+              onClick={extraccion.extraer}
+              disabled={!file || extraccion.extrayendo}
               className="w-full gap-2"
             >
-              {extracting ? (
+              {extraccion.extrayendo ? (
                 <>
                   <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
                   Leyendo el sílabo…
@@ -131,13 +122,8 @@ export function PanelSubirSilabo({
 }
 
 /** Revisión editable de las clases extraídas (o del borrador de la IA) antes de guardar. */
-export function RevisionClasesExtraidas({
-  clasesExtraidas,
-  handleGuardarSilaboExtraido,
-  origenBorrador,
-  saving,
-  setClasesExtraidas,
-}: Pick<EstadoSilabos, 'clasesExtraidas' | 'handleGuardarSilaboExtraido' | 'origenBorrador' | 'saving' | 'setClasesExtraidas'>) {
+export function RevisionClasesExtraidas({ revision }: Pick<SubidaSilabo, 'revision'>) {
+  const { clases: clasesExtraidas, origen: origenBorrador } = revision
   return (
     <Card>
       <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -159,11 +145,11 @@ export function RevisionClasesExtraidas({
         <div className="flex items-center gap-2">
           <Button
             size="sm"
-            onClick={handleGuardarSilaboExtraido}
-            disabled={saving}
+            onClick={revision.guardar}
+            disabled={revision.guardando}
             className="gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white"
           >
-            {saving ? (
+            {revision.guardando ? (
               <>
                 <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
                 Guardando…
@@ -197,12 +183,7 @@ export function RevisionClasesExtraidas({
                   <TableCell>
                     <Input
                       value={clase.semana ?? ''}
-                      onChange={(e) => {
-                        const val = e.target.value
-                        setClasesExtraidas((prev) =>
-                          prev.map((c, i) => (i === idx ? { ...c, semana: val } : c))
-                        )
-                      }}
+                      onChange={(e) => revision.actualizarClase(idx, { semana: e.target.value })}
                       className="h-8 text-xs"
                       placeholder="1"
                     />
@@ -210,12 +191,7 @@ export function RevisionClasesExtraidas({
                   <TableCell>
                     <Input
                       value={clase.tema}
-                      onChange={(e) => {
-                        const val = e.target.value
-                        setClasesExtraidas((prev) =>
-                          prev.map((c, i) => (i === idx ? { ...c, tema: val } : c))
-                        )
-                      }}
+                      onChange={(e) => revision.actualizarClase(idx, { tema: e.target.value })}
                       className="h-8 text-sm"
                     />
                     {typeof clase.fin_parcial === 'string' && clase.fin_parcial.trim() && (
@@ -223,11 +199,7 @@ export function RevisionClasesExtraidas({
                         <span>Aquí termina: {clase.fin_parcial.trim()}</span>
                         <button
                           type="button"
-                          onClick={() =>
-                            setClasesExtraidas((prev) =>
-                              prev.map((c, i) => (i === idx ? { ...c, fin_parcial: '' } : c))
-                            )
-                          }
+                          onClick={() => revision.actualizarClase(idx, { fin_parcial: '' })}
                           className="cursor-pointer underline underline-offset-2 hover:text-amber-950 dark:hover:text-amber-100"
                         >
                           quitar
@@ -248,9 +220,7 @@ export function RevisionClasesExtraidas({
                     <Button
                       variant="ghost"
                       size="icon"
-                      onClick={() =>
-                        setClasesExtraidas((prev) => prev.filter((_, i) => i !== idx))
-                      }
+                      onClick={() => revision.quitarClase(idx)}
                       className="h-8 w-8 text-slate-400 hover:text-red-600"
                     >
                       <Trash2 className="h-4 w-4" />
