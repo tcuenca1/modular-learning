@@ -395,3 +395,10 @@ def test_cuenta_atacada_impone_espera_progresiva_a_los_origenes_que_fallan(servi
         servicio.iniciar_sesion("ana@correo.com", "otra-mala-123", origen="6.6.6.0")
     # Un origen nuevo no espera para su primer intento
     servicio.iniciar_sesion("ana@correo.com", CLAVE, origen="1.1.1.1")
+
+
+@pytest.mark.parametrize(
+    ("segundos", "texto"), [(0, "1 s"), (4, "4 s"), (59, "59 s"), (60, "1 min"), (61, "2 min")]
+)
+def test_el_aviso_de_espera_usa_segundos_o_minutos(segundos, texto):
+    assert str(DemasiadosIntentos(segundos)) == f"Demasiados intentos. Espera {texto}."

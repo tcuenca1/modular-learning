@@ -45,7 +45,11 @@ class DemasiadosIntentos(Exception):
     """Demasiados intentos fallidos: hay que esperar `espera_segundos`."""
 
     def __init__(self, espera_segundos: int):
-        super().__init__(f"Demasiados intentos. Espera {max(1, espera_segundos // 60)} min.")
+        if espera_segundos < 60:
+            texto = f"{max(1, espera_segundos)} s"
+        else:
+            texto = f"{math.ceil(espera_segundos / 60)} min"
+        super().__init__(f"Demasiados intentos. Espera {texto}.")
         self.espera_segundos = espera_segundos
 
 
