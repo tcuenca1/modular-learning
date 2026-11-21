@@ -503,7 +503,7 @@ A continuación se especifican los **20 casos de uso (`CU-01` a `CU-20`)** que c
   2. Genera el cuestionario con `evaluacion_service.generar_quiz()`, presenta cada pregunta interactivamente en la terminal, evalúa con `evaluar_respuestas`, registra en `repaso_service.registrar_resultados` y muestra la calificación y explicación de cada respuesta (`apps/cli/commands/quiz.py:28-76`).
 - **Errores:**
   - Si aún no hay clases completadas en ningún cronograma (o en la asignatura elegida) → `HTTP 400`.
-  - Una asignatura sin letras ni números (`???`), de más de 80 caracteres o con barras → `HTTP 422`;
+  - Una asignatura sin letras ni números (`???`, `../`) o de más de 80 caracteres → `HTTP 422`;
     nunca se interpreta como «todas las asignaturas». Lo mismo vale para `GET /api/repaso/resumen`
     y `GET /api/repaso/pendientes`, que también aceptan `?materia=`.
   - `quiz_id` inexistente o ya calificado en `SessionStore` → `HTTP 404` (`routers/quiz.py:50`).

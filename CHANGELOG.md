@@ -37,7 +37,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 - Límite global de intentos de inicio de sesión (antes de calcular el hash) y por origen.
 - Cuestionario y repaso por asignatura y con número de preguntas (3, 5 o 10) en Estudiar ›
   Repaso; en la CLI, `ml quiz --materia "Redes I" --cantidad 5`. Una asignatura escrita solo
-  con símbolos responde 422 en vez de tomarse como «todas».
+  con símbolos responde 422 en vez de tomarse como «todas»; los nombres del catálogo con «–»,
+  «/» o comillas se aceptan.
 
 ### Cambiado
 - `ML_EN_NUBE` se lee en un solo sitio (`seguridad.en_nube`) y acepta `1`, `true` o `si`.

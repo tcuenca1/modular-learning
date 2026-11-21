@@ -88,13 +88,23 @@ def slug_de_filtro(texto: str | None) -> str | None:
     """
     Slug con el que filtrar por asignatura; None si no se pidió filtro (vacío o solo espacios).
 
-    El texto se valida como el nombre de una asignatura nueva (`validar_nombre_materia`): uno
-    sin letras ni números (`!!!`, `日本語`), demasiado largo o con barras es un error y no se
-    trata como «sin filtro», porque devolvería todas las asignaturas sin avisar.
+    Un texto sin letras ni números (`!!!`, `日本語`, `../`) o de más de LONGITUD_MAXIMA_NOMBRE
+    caracteres es un error y no se trata como «todas», porque devolvería todas las asignaturas
+    sin avisar. No se exigen las reglas de un nombre nuevo (`validar_nombre_materia`): el filtro
+    solo se compara por slug y el catálogo puede tener nombres con «–», «/» o comillas que
+    llegaron de un sílabo.
     """
     if texto is None or not texto.strip():
         return None
-    return slug_materia(validar_nombre_materia(texto))
+    limpio = " ".join(texto.split())
+    if len(limpio) > LONGITUD_MAXIMA_NOMBRE:
+        raise NombreMateriaInvalido(
+            f"El nombre de la asignatura no puede superar {LONGITUD_MAXIMA_NOMBRE} caracteres."
+        )
+    slug = slug_materia(limpio)
+    if not slug:
+        raise NombreMateriaInvalido("El nombre de la asignatura debe contener letras o números.")
+    return slug
 
 
 def filtro_materia(texto: str | None) -> Callable[..., bool]:
