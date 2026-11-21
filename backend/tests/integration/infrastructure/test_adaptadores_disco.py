@@ -6,7 +6,7 @@ import json
 
 from modular_learning.infrastructure.documents.lector_documentos import LectorDocumentosLocal
 from modular_learning.infrastructure.obsidian.boveda_obsidian import BovedaObsidianAdapter
-from modular_learning.infrastructure.persistence.json_repositorios import JsonCronogramaRepo
+from modular_learning.infrastructure.persistence.json_cronogramas import JsonCronogramaRepo
 
 
 def test_cronograma_repo_listar_y_material_transversal(tmp_path):

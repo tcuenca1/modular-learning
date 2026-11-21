@@ -31,7 +31,7 @@ def sembrar_cuenta(almacen: AlmacenDocumentos, carpeta_semilla: str) -> int:
                 almacen.escribir(clave, f.read())
             creados += 1
 
-    from modular_learning.infrastructure.persistence.json_repositorios import JsonMateriaRepo
+    from modular_learning.infrastructure.persistence.json_materias import JsonMateriaRepo
 
     materias = JsonMateriaRepo(almacen=almacen)
     for clave in almacen.listar("schedules/"):

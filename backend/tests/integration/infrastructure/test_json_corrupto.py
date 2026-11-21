@@ -10,7 +10,7 @@ from modular_learning.infrastructure.persistence.almacen import (
     AlmacenPorCuenta,
     DocumentoJson,
 )
-from modular_learning.infrastructure.persistence.json_repositorios import JsonCronogramaRepo
+from modular_learning.infrastructure.persistence.json_cronogramas import JsonCronogramaRepo
 
 ROTO = '{"clases": [{"tema": "Redes", '
 

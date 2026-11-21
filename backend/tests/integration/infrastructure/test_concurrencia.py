@@ -7,12 +7,10 @@ from concurrent.futures import ThreadPoolExecutor
 
 from modular_learning.core.application.materias import MateriasService
 from modular_learning.infrastructure.persistence.almacen import AlmacenArchivos
-from modular_learning.infrastructure.persistence.json_repositorios import (
-    JsonCronogramaRepo,
-    JsonMateriaRepo,
-    JsonPluginConfigRepo,
-    JsonRegistroMaterialesRepo,
-)
+from modular_learning.infrastructure.persistence.json_cronogramas import JsonCronogramaRepo
+from modular_learning.infrastructure.persistence.json_materiales import JsonRegistroMaterialesRepo
+from modular_learning.infrastructure.persistence.json_materias import JsonMateriaRepo
+from modular_learning.infrastructure.persistence.json_plugins import JsonPluginConfigRepo
 
 N = 24
 

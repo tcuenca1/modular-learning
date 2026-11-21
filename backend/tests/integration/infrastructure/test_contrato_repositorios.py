@@ -10,10 +10,8 @@ import pytest
 
 from modular_learning.core.domain.materias import Materia
 from modular_learning.infrastructure.persistence.almacen import AlmacenArchivos
-from modular_learning.infrastructure.persistence.json_repositorios import (
-    JsonCronogramaRepo,
-    JsonMateriaRepo,
-)
+from modular_learning.infrastructure.persistence.json_cronogramas import JsonCronogramaRepo
+from modular_learning.infrastructure.persistence.json_materias import JsonMateriaRepo
 from tests.unit.application.fake_adapters import InMemoryCronogramaRepo, InMemoryMateriaRepo
 
 

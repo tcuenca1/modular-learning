@@ -119,12 +119,12 @@ Implementaciones concretas de los puertos secundarios:
   - `AlmacenPorCuenta`: con login, antepone `cuentas/<id>/` a cada clave (cada cuenta ve solo lo suyo). `almacen_por_defecto()` lo elige según la cuenta de la petición.
   - `validar_clave`: todas las variantes rechazan claves con `..`, segmentos vacíos, rutas absolutas o `\`.
   - `DocumentoJson` / `escribir_json`: leer y escribir JSON con `bloqueo()` para ciclos leer-modificar-escribir; si lo guardado no es JSON válido, se copia a `respaldos/<clave>.<fecha>-<huella>.bak` (al leerlo o antes de sobrescribirlo, una vez por contenido). `infrastructure/persistence/respaldos.py` convierte esas copias en avisos para la web (`GET /api/config/avisos-datos`).
-- **`infrastructure/persistence/json_repositorios.py`**:
-  - `JsonMateriaRepo` (`data/config/materias.json`).
-  - `JsonCronogramaRepo` (`data/schedules/<slug>_cronograma.json`).
-  - `JsonRegistroMaterialesRepo` (`data/config/registro_materiales.json`).
-  - `JsonPluginConfigRepo` (`data/config/plugins_config.json`).
-  - `JsonProyectosRepo` (`data/config/proyectos.json`).
+- **`infrastructure/persistence/`, un archivo por repositorio**:
+  - `json_materias.py`: `JsonMateriaRepo` (`data/config/materias.json`).
+  - `json_cronogramas.py`: `JsonCronogramaRepo` (`data/schedules/<slug>_cronograma.json`).
+  - `json_materiales.py`: `JsonRegistroMaterialesRepo` (`data/config/registro_materiales.json`).
+  - `json_plugins.py`: `JsonPluginConfigRepo` (`data/config/plugins_config.json`).
+  - `json_proyectos.py`: `JsonProyectosRepo` (`data/config/proyectos.json`).
 - **`infrastructure/persistence/json_ajustes.py` (`JsonAjustesRepo`)**: Persistencia en `data/config/ajustes.json` y actualización en memoria de `settings`.
 - **`infrastructure/persistence/json_repaso.py`**: `JsonTarjetasRepo` (`data/repaso/tarjetas.json`) y `JsonHistorialRepo` (`data/repaso/historial.json`).
 - **`infrastructure/persistence/json_guias.py` (`JsonGuiasRepo`)**: Persistencia de cuadernos en `data/guias/guias.json`.

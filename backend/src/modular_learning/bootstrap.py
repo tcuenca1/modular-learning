@@ -46,17 +46,15 @@ from modular_learning.infrastructure.persistence.almacen import (
     cuentas_activas,
 )
 from modular_learning.infrastructure.persistence.json_ajustes import JsonAjustesRepo
+from modular_learning.infrastructure.persistence.json_cronogramas import JsonCronogramaRepo
 from modular_learning.infrastructure.persistence.json_guias import JsonGuiasRepo
+from modular_learning.infrastructure.persistence.json_materiales import JsonRegistroMaterialesRepo
+from modular_learning.infrastructure.persistence.json_materias import JsonMateriaRepo
+from modular_learning.infrastructure.persistence.json_plugins import JsonPluginConfigRepo
+from modular_learning.infrastructure.persistence.json_proyectos import JsonProyectosRepo
 from modular_learning.infrastructure.persistence.json_repaso import (
     JsonHistorialRepo,
     JsonTarjetasRepo,
-)
-from modular_learning.infrastructure.persistence.json_repositorios import (
-    JsonCronogramaRepo,
-    JsonMateriaRepo,
-    JsonPluginConfigRepo,
-    JsonProyectosRepo,
-    JsonRegistroMaterialesRepo,
 )
 from modular_learning.infrastructure.persistence.json_tutoria import JsonSesionesTutoriaRepo
 from modular_learning.infrastructure.persistence.json_usuarios import JsonUsuariosRepo

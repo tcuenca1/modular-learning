@@ -8,7 +8,7 @@ from modular_learning.infrastructure.persistence.almacen import (
     AlmacenPorCuenta,
     DocumentoJson,
 )
-from modular_learning.infrastructure.persistence.json_repositorios import JsonCronogramaRepo
+from modular_learning.infrastructure.persistence.json_cronogramas import JsonCronogramaRepo
 from modular_learning.infrastructure.persistence.respaldos import (
     avisos_de_datos,
     marcar_avisos_vistos,

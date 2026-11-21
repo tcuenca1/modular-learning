@@ -18,12 +18,10 @@ from modular_learning.infrastructure.persistence.almacen import (
     AlmacenPostgres,
     almacen_por_defecto,
 )
+from modular_learning.infrastructure.persistence.json_cronogramas import JsonCronogramaRepo
 from modular_learning.infrastructure.persistence.json_guias import JsonGuiasRepo
+from modular_learning.infrastructure.persistence.json_materias import JsonMateriaRepo
 from modular_learning.infrastructure.persistence.json_repaso import JsonHistorialRepo
-from modular_learning.infrastructure.persistence.json_repositorios import (
-    JsonCronogramaRepo,
-    JsonMateriaRepo,
-)
 
 URL_PRUEBAS = os.getenv("ML_TEST_DATABASE_URL", "")
 
