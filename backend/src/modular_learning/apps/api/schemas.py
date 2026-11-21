@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -69,6 +69,10 @@ class ConfigurarPlugin(BaseModel):
     clave: str = Field(min_length=1)
     carpeta: str | None = None
     materia: str | None = None
+
+
+class AvisosVistos(BaseModel):
+    respaldos: list[Annotated[str, Field(max_length=500)]] = Field(max_length=200)
 
 
 class GuardarConfig(BaseModel):

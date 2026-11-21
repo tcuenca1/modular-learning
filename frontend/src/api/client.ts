@@ -1,4 +1,5 @@
 import type {
+  AvisoDatos,
   ActualizarPluginResponse,
   ActualizarUsuarioRequest,
   CambiarContrasenaRequest,
@@ -196,6 +197,21 @@ export const api = {
   async getConfig(): Promise<Configuracion> {
     const res = await fetch(`${BASE_URL}/api/config`)
     return handleResponse<Configuracion>(res)
+  },
+
+  /** Documentos de datos dañados que el usuario aún no ha visto (se guardó una copia de cada uno). */
+  async getAvisosDatos(): Promise<{ avisos: AvisoDatos[] }> {
+    const res = await fetch(`${BASE_URL}/api/config/avisos-datos`)
+    return handleResponse<{ avisos: AvisoDatos[] }>(res)
+  },
+
+  async marcarAvisosDatosVistos(respaldos: string[]): Promise<{ avisos: AvisoDatos[] }> {
+    const res = await fetch(`${BASE_URL}/api/config/avisos-datos/vistos`, {
+      method: 'POST',
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ respaldos }),
+    })
+    return handleResponse<{ avisos: AvisoDatos[] }>(res)
   },
 
   async saveConfig(data: GuardarConfig): Promise<Configuracion> {

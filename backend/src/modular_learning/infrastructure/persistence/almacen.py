@@ -12,6 +12,7 @@ Las claves son rutas relativas con `/`, las mismas que en disco: `schedules/X_cr
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
@@ -386,10 +387,31 @@ def _es_json(texto: str) -> bool:
     return True
 
 
+def respaldar_corrupto(almacen: AlmacenDocumentos, clave: str, texto: str) -> str | None:
+    """
+    Copia un documento que no es JSON válido a `respaldos/<clave>.<fecha>-<huella>.bak`, una sola
+    vez por contenido (la huella es un hash del texto): leerlo varias veces no llena el almacén.
+    Retorna la clave de la copia (nueva o la que ya existía); None si no se pudo guardar.
+    """
+    huella = hashlib.sha256(texto.encode("utf-8")).hexdigest()[:10]
+    prefijo = f"{PREFIJO_RESPALDOS}{clave}."
+    try:
+        existente = next((c for c in almacen.listar(prefijo) if c.endswith(f"-{huella}.bak")), None)
+        if existente is not None:
+            return existente
+        respaldo = f"{prefijo}{time.strftime('%Y%m%d-%H%M%S')}-{huella}.bak"
+        almacen.escribir(respaldo, texto)
+    except Exception as e:  # no poder respaldar no debe tumbar la lectura ni la escritura
+        logger.error("No se pudo guardar la copia de %s: %s", clave, e)
+        return None
+    logger.warning("%s no era JSON válido; copia guardada en %s", clave, respaldo)
+    return respaldo
+
+
 def escribir_json(almacen: AlmacenDocumentos, clave: str, datos: Any, sangria: int = 2) -> None:
     """
-    Escribe `datos` como JSON. Si lo guardado no es JSON válido, antes lo copia a
-    `respaldos/<clave>.<fecha>.bak`: el original no se pierde aunque nadie pudiera leerlo.
+    Escribe `datos` como JSON. Si lo guardado no es JSON válido, antes lo copia a `respaldos/`
+    (ver `respaldar_corrupto`): el original no se pierde aunque nadie pudiera leerlo.
     """
     with almacen.bloquear(clave):
         try:
@@ -399,10 +421,7 @@ def escribir_json(almacen: AlmacenDocumentos, clave: str, datos: Any, sangria: i
             logger.warning("%s no es texto UTF-8; se sobrescribe sin copia", clave)
             actual = None
         if actual is not None and actual.strip() and not _es_json(actual):
-            marca = time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6]
-            respaldo = f"{PREFIJO_RESPALDOS}{clave}.{marca}.bak"
-            almacen.escribir(respaldo, actual)
-            logger.warning("%s no era JSON válido; copia guardada en %s", clave, respaldo)
+            respaldar_corrupto(almacen, clave, actual)
         almacen.escribir(clave, json.dumps(datos, indent=sangria, ensure_ascii=False))
 
 
@@ -433,8 +452,11 @@ class DocumentoJson:
         try:
             return json.loads(texto)
         except json.JSONDecodeError as e:
-            # Se sigue con el valor por defecto; la próxima escritura guarda antes una copia
+            # Se sigue con el valor por defecto, pero ya se guarda la copia: así la web puede
+            # avisar aunque nadie llegue a escribir encima
             logger.warning("%s no es JSON válido (%s); se usa el valor por defecto", self.clave, e)
+            if texto.strip():
+                respaldar_corrupto(self.almacen, self.clave, texto)
             return defecto
 
     def escribir(self, datos: Any, sangria: int = 2) -> None:
@@ -456,6 +478,7 @@ __all__ = [
     "cuentas_activas",
     "en_cuenta",
     "escribir_json",
+    "respaldar_corrupto",
     "validar_clave",
     "validar_prefijo",
 ]

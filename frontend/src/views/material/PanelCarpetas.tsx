@@ -17,11 +17,10 @@ export function PanelCarpetas({
   embebido,
   materias,
   materiaSeleccionada,
-  setMateriaSeleccionada,
-  setCargandoProyectos,
+  alCambiarMateria,
   escaneos,
   escaneando,
-  handleEscanear,
+  alEscanear,
   cargandoProyectos,
   isStreaming,
   events,
@@ -34,11 +33,11 @@ export function PanelCarpetas({
   embebido: boolean
   materias: string[]
   materiaSeleccionada: string
-  setMateriaSeleccionada: (materia: string) => void
-  setCargandoProyectos: (cargando: boolean) => void
+  /** Elige otra asignatura (o `'__todas__'`). */
+  alCambiarMateria: (materia: string) => void
   escaneos: EscaneoMaterial[]
   escaneando: boolean
-  handleEscanear: () => void
+  alEscanear: () => void
   cargandoProyectos: boolean
   isStreaming: boolean
   events: unknown[]
@@ -62,7 +61,7 @@ export function PanelCarpetas({
           {!embebido && (
             <select
               value={materiaSeleccionada}
-              onChange={(e) => { setCargandoProyectos(true); setMateriaSeleccionada(e.target.value); }}
+              onChange={(e) => alCambiarMateria(e.target.value)}
               className="h-9 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-900 shadow-sm focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200"
             >
               <option value="__todas__">Todas las asignaturas</option>
@@ -77,7 +76,7 @@ export function PanelCarpetas({
           <Button
             variant="outline"
             size="sm"
-            onClick={handleEscanear}
+            onClick={alEscanear}
             disabled={escaneando || isStreaming || cargandoProyectos}
             className="gap-1.5"
           >

@@ -1,3 +1,13 @@
+/** Un documento de datos que no se pudo leer; se guardó una copia en `respaldo` */
+export interface AvisoDatos {
+  respaldo: string
+  documento: string
+  /** Nombre legible: «Tarjetas de repaso», «Cronograma de Redes»… */
+  nombre: string
+  /** ISO, hora del servidor */
+  fecha: string
+}
+
 export interface Configuracion {
   configurado: boolean
   carpeta_material: string

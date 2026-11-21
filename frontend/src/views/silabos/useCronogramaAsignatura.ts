@@ -3,9 +3,16 @@ import { toast } from 'sonner'
 import { api } from '@/api/client'
 import type { ClaseCronograma, ParcialItem } from '@/api/types'
 
+function descripcion(err: unknown) {
+  return { description: err instanceof Error ? err.message : String(err) }
+}
+
 /**
  * Clases y parciales de la asignatura activa: se cargan al cambiarla (o al subir `recarga`) y
- * se editan aquí (estado de una clase, alta, edición, borrado y cortes de parcial).
+ * se editan aquí (estado de una clase, alta, edición, borrado, vaciado y cortes de parcial).
+ *
+ * Devuelve cuatro grupos, uno por panel: `clases`, `parciales`, `nuevaClase` y `edicion`.
+ * Al cambiar de asignatura se cierran los formularios abiertos.
  */
 export function useCronogramaAsignatura(materiaActiva: string, recarga: number) {
   // Cronograma activo
@@ -25,6 +32,25 @@ export function useCronogramaAsignatura(materiaActiva: string, recarga: number) 
   const [nuevaClaseFecha, setNuevaClaseFecha] = useState('')
   const [nuevaClaseSemana, setNuevaClaseSemana] = useState('1')
   const [guardandoClase, setGuardandoClase] = useState(false)
+
+  // Al cambiar de asignatura (o pedir una recarga) se muestra «Cargando…» hasta que llegan sus
+  // clases; sin asignatura, el cronograma queda vacío. Se ajusta durante el render, sin efecto.
+  const [cargadoPara, setCargadoPara] = useState({ materiaActiva, recarga })
+  if (cargadoPara.materiaActiva !== materiaActiva || cargadoPara.recarga !== recarga) {
+    if (cargadoPara.materiaActiva !== materiaActiva) {
+      setClaseEnEdicion(null)
+      setMostrandoNuevaClase(false)
+      setEditandoParciales(false)
+    }
+    setCargadoPara({ materiaActiva, recarga })
+    if (materiaActiva) {
+      setCargandoClases(true)
+    } else {
+      setCargandoClases(false)
+      setClasesCronograma([])
+      setParciales([])
+    }
+  }
 
   useEffect(() => {
     if (!materiaActiva) return
@@ -56,8 +82,8 @@ export function useCronogramaAsignatura(materiaActiva: string, recarga: number) 
     }
   }, [materiaActiva, recarga])
 
-  // --- Handlers Parciales ---
-  const handleGuardarParcial = async () => {
+  // --- Parciales ---
+  const guardarParcial = async () => {
     if (!nuevoParcialNombre.trim() || !nuevoParcialHasta.trim()) {
       toast.error('Indica el nombre del parcial y la clase donde termina.')
       return
@@ -74,13 +100,11 @@ export function useCronogramaAsignatura(materiaActiva: string, recarga: number) 
       setEditandoParciales(false)
       toast.success('Parcial guardado')
     } catch (err) {
-      toast.error('No pude guardar el parcial', {
-        description: err instanceof Error ? err.message : String(err),
-      })
+      toast.error('No pude guardar el parcial', descripcion(err))
     }
   }
 
-  const handleEliminarParcial = async (nombreParcial: string) => {
+  const eliminarParcial = async (nombreParcial: string) => {
     const actualizados = parciales.filter((p) => p.nombre !== nombreParcial)
     try {
       await api.guardarParciales(materiaActiva, actualizados)
@@ -91,8 +115,8 @@ export function useCronogramaAsignatura(materiaActiva: string, recarga: number) 
     }
   }
 
-  // --- Handlers Clases ---
-  const handleToggleEstadoClase = async (clase: ClaseCronograma) => {
+  // --- Clases ---
+  const alternarEstado = async (clase: ClaseCronograma) => {
     const nuevoEstado = clase.estado?.toLowerCase() === 'completado' ? 'pendiente' : 'completado'
     const id = clase.id || clase.tema
     try {
@@ -106,13 +130,11 @@ export function useCronogramaAsignatura(materiaActiva: string, recarga: number) 
           : 'Clase devuelta a pendiente'
       )
     } catch (err) {
-      toast.error('No pude cambiar el estado de la clase', {
-        description: err instanceof Error ? err.message : String(err),
-      })
+      toast.error('No pude cambiar el estado de la clase', descripcion(err))
     }
   }
 
-  const handleEliminarClase = async (clase: ClaseCronograma) => {
+  const eliminarClase = async (clase: ClaseCronograma) => {
     if (!window.confirm(`¿Eliminar la clase "${clase.tema}" del cronograma?`)) return
     const id = clase.id || clase.tema
     try {
@@ -120,13 +142,31 @@ export function useCronogramaAsignatura(materiaActiva: string, recarga: number) 
       toast.success('Clase eliminada')
       setClasesCronograma((prev) => prev.filter((c) => c.id !== clase.id))
     } catch (err) {
-      toast.error('No pude eliminar la clase', {
-        description: err instanceof Error ? err.message : String(err),
-      })
+      toast.error('No pude eliminar la clase', descripcion(err))
     }
   }
 
-  const handleGuardarEdicionClase = async () => {
+  /** Borra todas las clases de la asignatura (la asignatura sigue en el catálogo). */
+  const vaciarCronograma = async (nombre: string) => {
+    if (
+      !window.confirm(
+        `¿Vaciar el cronograma de "${nombre}"?\n\n` +
+        `Se borrarán todas sus clases pero se conservará la asignatura en el catálogo.`
+      )
+    ) {
+      return
+    }
+
+    try {
+      await api.eliminarCronograma(materiaActiva)
+      toast.success('Cronograma vaciado')
+      setClasesCronograma([])
+    } catch (err) {
+      toast.error('No se pudo vaciar el cronograma', descripcion(err))
+    }
+  }
+
+  const guardarEdicion = async () => {
     if (!claseEnEdicion) return
     const id = claseEnEdicion.id || claseEnEdicion.tema
     try {
@@ -143,15 +183,13 @@ export function useCronogramaAsignatura(materiaActiva: string, recarga: number) 
       toast.success('Clase actualizada')
       setClaseEnEdicion(null)
     } catch (err) {
-      toast.error('No pude guardar los cambios', {
-        description: err instanceof Error ? err.message : String(err),
-      })
+      toast.error('No pude guardar los cambios', descripcion(err))
     } finally {
       setGuardandoClase(false)
     }
   }
 
-  const handleAgregarNuevaClase = async () => {
+  const agregarClase = async () => {
     if (!nuevaClaseTema.trim()) {
       toast.error('Escribe el tema de la clase.')
       return
@@ -172,43 +210,55 @@ export function useCronogramaAsignatura(materiaActiva: string, recarga: number) 
       setNuevaClaseFecha('')
       setMostrandoNuevaClase(false)
     } catch (err) {
-      toast.error('No pude agregar la clase', {
-        description: err instanceof Error ? err.message : String(err),
-      })
+      toast.error('No pude agregar la clase', descripcion(err))
     } finally {
       setGuardandoClase(false)
     }
   }
 
   return {
-    clasesCronograma,
-    setClasesCronograma,
-    cargandoClases,
-    setCargandoClases,
-    parciales,
-    setParciales,
-    editandoParciales,
-    setEditandoParciales,
-    nuevoParcialNombre,
-    setNuevoParcialNombre,
-    nuevoParcialHasta,
-    setNuevoParcialHasta,
-    claseEnEdicion,
-    setClaseEnEdicion,
-    mostrandoNuevaClase,
-    setMostrandoNuevaClase,
-    nuevaClaseTema,
-    setNuevaClaseTema,
-    nuevaClaseFecha,
-    setNuevaClaseFecha,
-    nuevaClaseSemana,
-    setNuevaClaseSemana,
-    guardandoClase,
-    handleGuardarParcial,
-    handleEliminarParcial,
-    handleToggleEstadoClase,
-    handleEliminarClase,
-    handleGuardarEdicionClase,
-    handleAgregarNuevaClase,
+    clases: {
+      lista: clasesCronograma,
+      cargando: cargandoClases,
+      alternarEstado,
+      eliminar: eliminarClase,
+      vaciar: vaciarCronograma,
+    },
+    parciales: {
+      lista: parciales,
+      editando: editandoParciales,
+      alternarEdicion: () => setEditandoParciales(!editandoParciales),
+      nombre: nuevoParcialNombre,
+      setNombre: setNuevoParcialNombre,
+      hasta: nuevoParcialHasta,
+      setHasta: setNuevoParcialHasta,
+      guardar: guardarParcial,
+      eliminar: eliminarParcial,
+    },
+    nuevaClase: {
+      visible: mostrandoNuevaClase,
+      abrir: () => setMostrandoNuevaClase(true),
+      cerrar: () => setMostrandoNuevaClase(false),
+      tema: nuevaClaseTema,
+      setTema: setNuevaClaseTema,
+      fecha: nuevaClaseFecha,
+      setFecha: setNuevaClaseFecha,
+      semana: nuevaClaseSemana,
+      setSemana: setNuevaClaseSemana,
+      guardando: guardandoClase,
+      agregar: agregarClase,
+    },
+    edicion: {
+      clase: claseEnEdicion,
+      editar: (clase: ClaseCronograma) => setClaseEnEdicion(clase),
+      /** Cambia campos de la clase en edición (sin guardar todavía). */
+      actualizar: (campos: Partial<ClaseCronograma>) =>
+        setClaseEnEdicion((prev) => (prev ? { ...prev, ...campos } : prev)),
+      cancelar: () => setClaseEnEdicion(null),
+      guardando: guardandoClase,
+      guardar: guardarEdicion,
+    },
   }
 }
+
+export type CronogramaAsignatura = ReturnType<typeof useCronogramaAsignatura>

@@ -14,41 +14,44 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { describirCorte } from '@/lib/parciales'
-import type { EstadoSilabos } from './useSilabos'
+import type { CatalogoAsignaturas } from './useCatalogoAsignaturas'
+import type { CronogramaAsignatura } from './useCronogramaAsignatura'
+import type { SubidaSilabo } from './useSubidaSilabo'
 
 /** Cabecera de la asignatura activa: nombre (renombrable), número de clases y acciones. */
 export function CabeceraAsignatura({
-  clasesCronograma,
-  handleRenombrarMateria,
-  materiaSeleccionadaObj,
-  mostrandoSubirSilabo,
-  nuevoNombreMateria,
-  renombrando,
-  setMostrandoNuevaClase,
-  setMostrandoSubirSilabo,
-  setNuevoNombreMateria,
-  setRenombrando,
-}: Omit<Pick<EstadoSilabos, 'clasesCronograma' | 'handleRenombrarMateria' | 'materiaSeleccionadaObj' | 'mostrandoSubirSilabo' | 'nuevoNombreMateria' | 'renombrando' | 'setMostrandoNuevaClase' | 'setMostrandoSubirSilabo' | 'setNuevoNombreMateria' | 'setRenombrando'>, 'materiaSeleccionadaObj'> & {
-  materiaSeleccionadaObj: MateriaItem
+  asignatura,
+  renombre,
+  totalClases,
+  subidaAbierta,
+  alAlternarSubida,
+  alAnadirClase,
+}: {
+  asignatura: MateriaItem
+  renombre: CatalogoAsignaturas['renombre']
+  totalClases: number
+  subidaAbierta: boolean
+  alAlternarSubida: () => void
+  alAnadirClase: () => void
 }) {
   return (
     <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
       <div className="min-w-0 space-y-1">
         <div className="flex min-w-0 items-center gap-2">
-          {renombrando ? (
+          {renombre.activo ? (
             <div className="flex items-center gap-2">
               <Input
-                value={nuevoNombreMateria}
-                onChange={(e) => setNuevoNombreMateria(e.target.value)}
+                value={renombre.nombre}
+                onChange={(e) => renombre.setNombre(e.target.value)}
                 className="h-8 text-sm font-semibold max-w-sm"
               />
-              <Button size="sm" onClick={handleRenombrarMateria} className="h-8 gap-1">
+              <Button size="sm" onClick={renombre.renombrar} className="h-8 gap-1">
                 <Check className="h-3.5 w-3.5" /> Guardar
               </Button>
               <Button
                 size="sm"
                 variant="ghost"
-                onClick={() => setRenombrando(false)}
+                onClick={renombre.cancelar}
                 className="h-8"
               >
                 <X className="h-3.5 w-3.5" />
@@ -57,12 +60,12 @@ export function CabeceraAsignatura({
           ) : (
             <>
               <CardTitle className="min-w-0 text-xl [overflow-wrap:anywhere]">
-                {materiaSeleccionadaObj.nombre}
+                {asignatura.nombre}
               </CardTitle>
               <Button
                 variant="ghost"
                 size="icon"
-                onClick={() => { setNuevoNombreMateria(materiaSeleccionadaObj?.nombre || ""); setRenombrando(true); }}
+                onClick={renombre.empezar}
                 title="Renombrar asignatura"
                 className="h-7 w-7 text-slate-400 hover:text-slate-600"
               >
@@ -72,24 +75,24 @@ export function CabeceraAsignatura({
           )}
         </div>
         <CardDescription>
-          {clasesCronograma.length} {clasesCronograma.length === 1 ? 'clase' : 'clases'} en el cronograma
+          {totalClases} {totalClases === 1 ? 'clase' : 'clases'} en el cronograma
         </CardDescription>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
         <Button
-          variant={mostrandoSubirSilabo ? 'secondary' : 'default'}
+          variant={subidaAbierta ? 'secondary' : 'default'}
           size="sm"
-          onClick={() => setMostrandoSubirSilabo(!mostrandoSubirSilabo)}
+          onClick={alAlternarSubida}
           className="gap-1.5 text-xs"
         >
           <UploadCloud className="h-3.5 w-3.5" />
-          {mostrandoSubirSilabo ? 'Volver a clases' : 'Subir sílabo'}
+          {subidaAbierta ? 'Volver a clases' : 'Subir sílabo'}
         </Button>
         <Button
           variant="outline"
           size="sm"
-          onClick={() => setMostrandoNuevaClase(true)}
+          onClick={alAnadirClase}
           className="gap-1.5 text-xs"
         >
           <Plus className="h-3.5 w-3.5" /> Añadir clase
@@ -101,17 +104,12 @@ export function CabeceraAsignatura({
 
 /** «Fin de cada parcial»: cortes guardados y formulario para añadir uno. */
 export function PanelParciales({
-  clasesCronograma,
-  editandoParciales,
-  handleEliminarParcial,
-  handleGuardarParcial,
-  nuevoParcialHasta,
-  nuevoParcialNombre,
   parciales,
-  setEditandoParciales,
-  setNuevoParcialHasta,
-  setNuevoParcialNombre,
-}: Pick<EstadoSilabos, 'clasesCronograma' | 'editandoParciales' | 'handleEliminarParcial' | 'handleGuardarParcial' | 'nuevoParcialHasta' | 'nuevoParcialNombre' | 'parciales' | 'setEditandoParciales' | 'setNuevoParcialHasta' | 'setNuevoParcialNombre'>) {
+  clases: clasesCronograma,
+}: {
+  parciales: CronogramaAsignatura['parciales']
+  clases: ClaseCronograma[]
+}) {
   return (
     <div className="rounded-lg border border-slate-200 bg-slate-50/50 p-4 dark:border-slate-800 dark:bg-slate-900/50 space-y-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -126,16 +124,16 @@ export function PanelParciales({
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => setEditandoParciales(!editandoParciales)}
+          onClick={parciales.alternarEdicion}
           className="text-xs h-7"
         >
-          {editandoParciales ? 'Cerrar' : '+ Añadir / editar parciales'}
+          {parciales.editando ? 'Cerrar' : '+ Añadir / editar parciales'}
         </Button>
       </div>
 
-      {parciales.length > 0 && (
+      {parciales.lista.length > 0 && (
         <div className="flex flex-wrap gap-2 pt-1">
-          {parciales.map((p) => (
+          {parciales.lista.map((p) => (
             <div
               key={p.nombre}
               className="flex items-center gap-1.5 rounded-full border border-indigo-200 bg-white px-3 py-1 text-xs font-medium text-indigo-900 dark:border-indigo-800 dark:bg-slate-950 dark:text-indigo-200"
@@ -143,7 +141,7 @@ export function PanelParciales({
               <span>{p.nombre}: hasta {describirCorte(clasesCronograma, p.hasta)}</span>
               <button
                 type="button"
-                onClick={() => handleEliminarParcial(p.nombre)}
+                onClick={() => parciales.eliminar(p.nombre)}
                 className="ml-1 text-slate-400 hover:text-red-600"
               >
                 <X className="h-3 w-3" />
@@ -153,17 +151,17 @@ export function PanelParciales({
         </div>
       )}
 
-      {editandoParciales && (
+      {parciales.editando && (
         <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
           <Input
-            value={nuevoParcialNombre}
-            onChange={(e) => setNuevoParcialNombre(e.target.value)}
+            value={parciales.nombre}
+            onChange={(e) => parciales.setNombre(e.target.value)}
             placeholder="Ej. Parcial 1"
             className="h-8 text-xs w-36"
           />
           <select
-            value={nuevoParcialHasta}
-            onChange={(e) => setNuevoParcialHasta(e.target.value)}
+            value={parciales.hasta}
+            onChange={(e) => parciales.setHasta(e.target.value)}
             className="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs font-medium text-slate-900 shadow-sm focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200 max-w-xs"
           >
             <option value="">Selecciona clase límite…</option>
@@ -173,7 +171,7 @@ export function PanelParciales({
               </option>
             ))}
           </select>
-          <Button size="sm" onClick={handleGuardarParcial} disabled={!nuevoParcialNombre.trim() || !nuevoParcialHasta.trim()} className="h-8 text-xs">
+          <Button size="sm" onClick={parciales.guardar} disabled={!parciales.nombre.trim() || !parciales.hasta.trim()} className="h-8 text-xs">
             Guardar parcial
           </Button>
         </div>
@@ -184,46 +182,39 @@ export function PanelParciales({
 
 /** Formulario para añadir una clase a mano. */
 export function FormularioNuevaClase({
-  guardandoClase,
-  handleAgregarNuevaClase,
-  materiaSeleccionadaObj,
-  nuevaClaseFecha,
-  nuevaClaseSemana,
-  nuevaClaseTema,
-  setMostrandoNuevaClase,
-  setNuevaClaseFecha,
-  setNuevaClaseSemana,
-  setNuevaClaseTema,
-}: Omit<Pick<EstadoSilabos, 'guardandoClase' | 'handleAgregarNuevaClase' | 'materiaSeleccionadaObj' | 'nuevaClaseFecha' | 'nuevaClaseSemana' | 'nuevaClaseTema' | 'setMostrandoNuevaClase' | 'setNuevaClaseFecha' | 'setNuevaClaseSemana' | 'setNuevaClaseTema'>, 'materiaSeleccionadaObj'> & {
-  materiaSeleccionadaObj: MateriaItem
+  asignatura,
+  nuevaClase,
+}: {
+  asignatura: MateriaItem
+  nuevaClase: CronogramaAsignatura['nuevaClase']
 }) {
   return (
     <div className="rounded-lg border border-indigo-200 bg-indigo-50/40 p-4 dark:border-indigo-900 dark:bg-indigo-950/20 space-y-3">
       <h4 className="text-xs font-semibold text-indigo-900 dark:text-indigo-200">
-        Nueva clase para {materiaSeleccionadaObj.nombre}
+        Nueva clase para {asignatura.nombre}
       </h4>
       <div className="grid gap-3 sm:grid-cols-4">
         <div className="sm:col-span-2">
           <Input
             placeholder="Tema de la clase"
-            value={nuevaClaseTema}
-            onChange={(e) => setNuevaClaseTema(e.target.value)}
+            value={nuevaClase.tema}
+            onChange={(e) => nuevaClase.setTema(e.target.value)}
             className="h-8 text-xs"
           />
         </div>
         <div>
           <Input
             placeholder="Fecha (dd/mm/aaaa)"
-            value={nuevaClaseFecha}
-            onChange={(e) => setNuevaClaseFecha(e.target.value)}
+            value={nuevaClase.fecha}
+            onChange={(e) => nuevaClase.setFecha(e.target.value)}
             className="h-8 text-xs"
           />
         </div>
         <div>
           <Input
             placeholder="Semana (ej. 1)"
-            value={nuevaClaseSemana}
-            onChange={(e) => setNuevaClaseSemana(e.target.value)}
+            value={nuevaClase.semana}
+            onChange={(e) => nuevaClase.setSemana(e.target.value)}
             className="h-8 text-xs"
           />
         </div>
@@ -232,15 +223,15 @@ export function FormularioNuevaClase({
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => setMostrandoNuevaClase(false)}
+          onClick={nuevaClase.cerrar}
           className="h-8 text-xs"
         >
           Cancelar
         </Button>
         <Button
           size="sm"
-          onClick={handleAgregarNuevaClase}
-          disabled={guardandoClase}
+          onClick={nuevaClase.agregar}
+          disabled={nuevaClase.guardando}
           className="h-8 text-xs bg-indigo-600 hover:bg-indigo-500 text-white"
         >
           Guardar clase
@@ -252,14 +243,12 @@ export function FormularioNuevaClase({
 
 /** Formulario para editar la clase elegida. */
 export function FormularioEditarClase({
-  claseEnEdicion,
-  guardandoClase,
-  handleGuardarEdicionClase,
-  setClaseEnEdicion,
-}: Omit<
-  Pick<EstadoSilabos, 'claseEnEdicion' | 'guardandoClase' | 'handleGuardarEdicionClase' | 'setClaseEnEdicion'>,
-  'claseEnEdicion'
-> & { claseEnEdicion: ClaseCronograma }) {
+  clase: claseEnEdicion,
+  edicion,
+}: {
+  clase: ClaseCronograma
+  edicion: CronogramaAsignatura['edicion']
+}) {
   return (
     <div className="rounded-lg border border-amber-200 bg-amber-50/50 p-4 dark:border-amber-900 dark:bg-amber-950/20 space-y-3">
       <h4 className="text-xs font-semibold text-amber-900 dark:text-amber-200">
@@ -271,7 +260,7 @@ export function FormularioEditarClase({
           <Input
             value={claseEnEdicion.tema}
             onChange={(e) =>
-              setClaseEnEdicion({ ...claseEnEdicion, tema: e.target.value })
+              edicion.actualizar({ tema: e.target.value })
             }
             className="h-8 text-xs mt-1"
           />
@@ -281,7 +270,7 @@ export function FormularioEditarClase({
           <Input
             value={claseEnEdicion.fecha || ''}
             onChange={(e) =>
-              setClaseEnEdicion({ ...claseEnEdicion, fecha: e.target.value })
+              edicion.actualizar({ fecha: e.target.value })
             }
             className="h-8 text-xs mt-1"
           />
@@ -292,7 +281,7 @@ export function FormularioEditarClase({
         <Input
           value={claseEnEdicion.contenido || ''}
           onChange={(e) =>
-            setClaseEnEdicion({ ...claseEnEdicion, contenido: e.target.value })
+            edicion.actualizar({ contenido: e.target.value })
           }
           placeholder="Contenido teórico abordado"
           className="h-8 text-xs mt-1"
@@ -302,15 +291,15 @@ export function FormularioEditarClase({
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => setClaseEnEdicion(null)}
+          onClick={edicion.cancelar}
           className="h-8 text-xs"
         >
           Cancelar
         </Button>
         <Button
           size="sm"
-          onClick={handleGuardarEdicionClase}
-          disabled={guardandoClase}
+          onClick={edicion.guardar}
+          disabled={edicion.guardando}
           className="h-8 text-xs bg-amber-600 hover:bg-amber-500 text-white"
         >
           Actualizar
@@ -322,19 +311,22 @@ export function FormularioEditarClase({
 
 /** Tabla de clases del cronograma (o el aviso de cronograma vacío con sus atajos). */
 export function TablaClases({
-  cargandoClases,
-  clasesCronograma,
-  generando,
-  handleEliminarClase,
-  handleGenerarConIA,
-  handleToggleEstadoClase,
-  setClaseEnEdicion,
-  setMostrandoNuevaClase,
-  setMostrandoSubirSilabo,
-}: Pick<EstadoSilabos, 'cargandoClases' | 'clasesCronograma' | 'generando' | 'handleEliminarClase' | 'handleGenerarConIA' | 'handleToggleEstadoClase' | 'setClaseEnEdicion' | 'setMostrandoNuevaClase' | 'setMostrandoSubirSilabo'>) {
+  clases,
+  generacion,
+  alEditar,
+  alAnadirClase,
+  alSubirSilabo,
+}: {
+  clases: CronogramaAsignatura['clases']
+  generacion: SubidaSilabo['generacion']
+  alEditar: (clase: ClaseCronograma) => void
+  alAnadirClase: () => void
+  alSubirSilabo: () => void
+}) {
+  const { lista: clasesCronograma } = clases
   return (
     <>
-      {cargandoClases ? (
+      {clases.cargando ? (
         <div className="py-8 text-center text-sm text-slate-500">
           Cargando clases del cronograma…
         </div>
@@ -350,7 +342,7 @@ export function TablaClases({
           <div className="mt-4 flex flex-wrap justify-center gap-3">
             <Button
               size="sm"
-              onClick={() => setMostrandoSubirSilabo(true)}
+              onClick={alSubirSilabo}
               className="gap-1.5 text-xs bg-indigo-600 hover:bg-indigo-500 text-white"
             >
               <UploadCloud className="h-3.5 w-3.5" /> Subir sílabo
@@ -358,7 +350,7 @@ export function TablaClases({
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setMostrandoNuevaClase(true)}
+              onClick={alAnadirClase}
               className="gap-1.5 text-xs"
             >
               <Plus className="h-3.5 w-3.5" /> Añadir clase
@@ -366,12 +358,12 @@ export function TablaClases({
             <Button
               variant="outline"
               size="sm"
-              onClick={handleGenerarConIA}
-              disabled={generando}
+              onClick={generacion.generar}
+              disabled={generacion.generando}
               className="gap-1.5 text-xs"
             >
               <Sparkles className="h-3.5 w-3.5" />
-              {generando ? (
+              {generacion.generando ? (
                 'Generando…'
               ) : (
                 <>
@@ -422,7 +414,7 @@ export function TablaClases({
                     <TableCell className="text-center">
                       <button
                         type="button"
-                        onClick={() => handleToggleEstadoClase(c)}
+                        onClick={() => clases.alternarEstado(c)}
                         className="cursor-pointer transition-transform hover:scale-105"
                         title="Haz clic para alternar entre pendiente y completado"
                       >
@@ -439,7 +431,7 @@ export function TablaClases({
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => setClaseEnEdicion(c)}
+                          onClick={() => alEditar(c)}
                           title="Editar clase"
                           className="h-7 w-7 text-slate-400 hover:text-slate-700"
                         >
@@ -448,7 +440,7 @@ export function TablaClases({
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => handleEliminarClase(c)}
+                          onClick={() => clases.eliminar(c)}
                           title="Eliminar clase"
                           className="h-7 w-7 text-slate-400 hover:text-red-600"
                         >
@@ -469,11 +461,13 @@ export function TablaClases({
 
 /** Zona peligrosa: vaciar el cronograma o eliminar la asignatura. */
 export function ZonaPeligrosaAsignatura({
-  handleEliminarCronograma,
-  handleEliminarMateria,
-  materiaSeleccionadaObj,
-}: Omit<Pick<EstadoSilabos, 'handleEliminarCronograma' | 'handleEliminarMateria' | 'materiaSeleccionadaObj'>, 'materiaSeleccionadaObj'> & {
-  materiaSeleccionadaObj: MateriaItem
+  asignatura,
+  alVaciarCronograma,
+  alEliminarAsignatura,
+}: {
+  asignatura: MateriaItem
+  alVaciarCronograma: () => void
+  alEliminarAsignatura: () => void
 }) {
   return (
     <div className="rounded-lg border border-rose-200 bg-rose-50/20 p-5 dark:border-rose-950 dark:bg-rose-950/10">
@@ -487,22 +481,22 @@ export function ZonaPeligrosaAsignatura({
         <Button
           variant="outline"
           size="sm"
-          onClick={handleEliminarCronograma}
+          onClick={alVaciarCronograma}
           className="h-auto max-w-full gap-1.5 whitespace-normal break-words py-1.5 text-left text-xs text-amber-700 border-amber-300 hover:bg-amber-50 dark:text-amber-400 dark:border-amber-900/60 dark:hover:bg-amber-950/40"
         >
           <span className="min-w-0 [overflow-wrap:anywhere]">
-            Vaciar cronograma de {materiaSeleccionadaObj.nombre}
+            Vaciar cronograma de {asignatura.nombre}
           </span>
         </Button>
         <Button
           variant="outline"
           size="sm"
-          onClick={handleEliminarMateria}
+          onClick={alEliminarAsignatura}
           className="h-auto max-w-full gap-1.5 whitespace-normal break-words py-1.5 text-left text-xs text-rose-600 border-rose-200 hover:bg-rose-50 dark:border-rose-900/60 dark:hover:bg-rose-950/40"
         >
           <Trash2 className="h-3.5 w-3.5 shrink-0" />
           <span className="min-w-0 [overflow-wrap:anywhere]">
-            Eliminar asignatura {materiaSeleccionadaObj.nombre}
+            Eliminar asignatura {asignatura.nombre}
           </span>
         </Button>
       </div>
