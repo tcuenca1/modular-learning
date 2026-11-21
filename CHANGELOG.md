@@ -69,7 +69,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 - La tutoría en curso se conserva al cambiar de pantalla o recargar la página. El paso que se
   estaba explicando termina de generarse en el servidor y al volver se recibe sin otra consulta
   a la IA. La tutoría se guarda en el
-  navegador, por pestaña y por cuenta) y se puede retomar o descartar.
+  navegador (por pestaña y por cuenta) y se puede retomar o descartar.
 
 ### Corregido
 - `GET /api/repaso/historial?materia=!!!` devolvía todo el historial; ahora responde 422, y
