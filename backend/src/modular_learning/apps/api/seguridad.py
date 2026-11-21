@@ -54,7 +54,7 @@ HOSTS_LOCALES = ("127.0.0.1", "localhost", "::1")
 MAX_CUENTAS_POR_DEFECTO = 50
 
 
-VALORES_SI = ("1", "true", "si", "sí", "yes")
+VALORES_SI = ("1", "true", "si", "sí")  # los mismos que ML_REQUIERE_ACCESO
 
 
 def en_nube() -> bool:

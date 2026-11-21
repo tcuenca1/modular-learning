@@ -11,13 +11,13 @@ from modular_learning.apps.api.seguridad import en_nube
 RAIZ = Path(__file__).resolve().parents[2] / "src" / "modular_learning"
 
 
-@pytest.mark.parametrize("valor", ["1", "true", "TRUE", " si ", "sí", "yes"])
+@pytest.mark.parametrize("valor", ["1", "true", "TRUE", " si ", "sí"])
 def test_valores_que_activan_la_nube(monkeypatch, valor):
     monkeypatch.setenv("ML_EN_NUBE", valor)
     assert en_nube() is True
 
 
-@pytest.mark.parametrize("valor", ["", "0", "false", "no"])
+@pytest.mark.parametrize("valor", ["", "0", "false", "no", "yes"])
 def test_valores_que_no(monkeypatch, valor):
     monkeypatch.setenv("ML_EN_NUBE", valor)
     assert en_nube() is False
@@ -44,3 +44,12 @@ def test_la_api_de_config_usa_en_nube(tmp_path, monkeypatch):
     monkeypatch.setenv("ML_EN_NUBE", "true")
     datos = TestClient(create_app(bootstrap.build_container())).get("/api/config").json()
     assert datos["en_nube"] is True
+
+
+@pytest.mark.parametrize("valor", ["1", "true", "si", "sí", "yes", "no"])
+def test_mismos_valores_que_ml_requiere_acceso(monkeypatch, valor):
+    from modular_learning.infrastructure.persistence.almacen import cuentas_activas
+
+    monkeypatch.setenv("ML_EN_NUBE", valor)
+    monkeypatch.setenv("ML_REQUIERE_ACCESO", valor)
+    assert en_nube() is cuentas_activas()
