@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { api } from '@/api/client'
 import type { EscaneoMaterial } from '@/api/types'
 import { Badge } from '@/components/ui/badge'
+import { esDeLaMateria } from '@/lib/asignaturas'
 import { cn } from '@/lib/utils'
 import { PanelCarpetas } from './material/PanelCarpetas'
 import { EscaneosEncontrados, FormularioSubida, TablaMateriales } from './material/PanelMateriales'
@@ -137,7 +138,7 @@ export function MaterialView({
 
   const registradosFiltrados = materiaSeleccionada === '__todas__'
     ? materiales.registrados
-    : materiales.registrados.filter((m) => m.materia?.toLowerCase() === materiaSeleccionada.toLowerCase())
+    : materiales.registrados.filter((m) => esDeLaMateria(m.materia, materiaSeleccionada))
 
   return (
     <div className="space-y-8 pb-12">

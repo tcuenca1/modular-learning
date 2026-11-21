@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { api } from '@/api/client'
 import type { EstadoProyectoResponse, ProyectoCandidato, ProyectoInfo } from '@/api/types'
+import { esDeLaMateria } from '@/lib/asignaturas'
 import { formatTipoProyecto } from './formato'
 
 /**
@@ -168,11 +169,11 @@ export function useProyectos(
 
   const proyectosFiltrados = materiaSeleccionada === '__todas__'
     ? proyectos
-    : proyectos.filter((p) => p.materia?.toLowerCase() === materiaSeleccionada.toLowerCase())
+    : proyectos.filter((p) => esDeLaMateria(p.materia, materiaSeleccionada))
 
   const candidatosFiltrados = materiaSeleccionada === '__todas__'
     ? candidatos
-    : candidatos.filter((c) => c.materia?.toLowerCase() === materiaSeleccionada.toLowerCase())
+    : candidatos.filter((c) => esDeLaMateria(c.materia, materiaSeleccionada))
 
   // Proyectos candidatos que aún no están en la lista de registrados
   const candidatosSinRegistrar = candidatosFiltrados.filter(

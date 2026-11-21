@@ -82,6 +82,25 @@ describe('MaterialView · materiales', () => {
     expect(screen.getByText('Materiales convertidos en notas (1)')).toBeInTheDocument()
   })
 
+  it('filtra por asignatura aunque el registro guarde el slug (varias palabras, tildes)', async () => {
+    vi.mocked(api.getMaterialesRegistrados).mockResolvedValue({
+      materiales: [
+        { archivo: 'capas.pdf', materia: 'arquitectura-de-software', fecha: '' },
+        { archivo: 'otro.pdf', materia: 'redes', fecha: '' },
+      ],
+    })
+    vi.mocked(api.getProyectos).mockResolvedValue({
+      proyectos: [{ ...PROYECTO, materia: 'arquitectura-de-software' }],
+    })
+    vi.mocked(api.escanearProyectos).mockResolvedValue({ candidatos: [] })
+    const { unmount } = render(<MaterialView embebido materiaFiltro="Arquitectura de Software" />)
+    expect(await screen.findByText('capas.pdf')).toBeInTheDocument()
+    expect(screen.queryByText('otro.pdf')).not.toBeInTheDocument()
+    unmount()
+    render(<MaterialView embebido modo="proyectos" materiaFiltro="Arquitectura de Sóftware" />)
+    expect(await screen.findByText('Tienda')).toBeInTheDocument()
+  })
+
   it('desvincula un material tras confirmar', async () => {
     vi.mocked(api.eliminarMaterial).mockResolvedValue({} as never)
     const usuario = userEvent.setup()

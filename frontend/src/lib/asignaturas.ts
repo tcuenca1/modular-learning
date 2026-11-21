@@ -61,6 +61,15 @@ export function esCompletada(clase: ClaseCronograma): boolean {
 }
 
 /** Clave de un día del calendario local, para agrupar clases por fecha. */
+/**
+ * Si un dato (material, proyecto) es de la asignatura elegida. El registro guarda el slug
+ * («arquitectura-de-software») y la vista conoce el nombre («Arquitectura de Software»):
+ * se comparan con `clave()`, que ignora tildes, mayúsculas y separadores.
+ */
+export function esDeLaMateria(materiaDelDato: string | undefined, elegida: string): boolean {
+  return Boolean(materiaDelDato) && clave(materiaDelDato as string) === clave(elegida)
+}
+
 export function claveDia(fecha: Date): string {
   return `${fecha.getFullYear()}-${fecha.getMonth()}-${fecha.getDate()}`
 }

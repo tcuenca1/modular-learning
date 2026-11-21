@@ -6,6 +6,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 ## [Sin publicar]
 
 ### Añadido
+- Test de arquitectura que comprueba que `core/` no hace E/S (`open`, `print`, `os.walk`…,
+  `settings`); la documentación ya lo daba por hecho.
 - Proveedor de IA compatible con OpenAI (OpenAI, Groq, OpenRouter, DeepSeek, Ollama, LM Studio)
   con `ML_PROVEEDOR_IA=openai` y `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `OPENAI_MODEL` y
   `OPENAI_MODELO_RESPALDO`. Gemini sigue siendo el valor por defecto.
@@ -65,6 +67,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   navegador, por pestaña y por cuenta) y se puede retomar o descartar.
 
 ### Corregido
+- En Asignaturas › Material y › Proyectos, el filtro por asignatura no encontraba nada en las
+  asignaturas de varias palabras (el registro guarda el slug y la vista comparaba el nombre).
 - Los mensajes de error con una ruta en medio quedan legibles: antes una ruta de Windows se
   comía el resto del mensaje y una con espacios dejaba trozos de la ruta a la vista.
 - PostgreSQL: escribir mientras otro hilo lista ya no rompe con «dictionary changed size during
