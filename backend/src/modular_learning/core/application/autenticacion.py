@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import math
 import threading
 import time
 from collections.abc import Callable
@@ -12,6 +13,7 @@ from typing import Any
 
 from modular_learning.core.domain.usuarios import (
     CredencialesInvalidas,
+    DemasiadosIntentos,
     LimitadorIntentos,
     RegistroNoDisponible,
     Usuario,
@@ -29,10 +31,18 @@ from modular_learning.core.ports.usuarios import HasheadorContrasenaPort, Usuari
 
 DURACION_SESION_SEGUNDOS = 14 * 24 * 3600
 # Fallos por cuenta, sin importar el origen, a partir de los cuales se considera atacada. No se
-# bloquea la cuenta entera (un tercero que conozca el correo la dejaría inutilizable): los
-# orígenes que ya fallaron con ella esperan 2**n segundos entre intentos (n = sus fallos)
+# bloquea la cuenta entera para todos (un tercero que conozca el correo la dejaría inutilizable):
+# - los orígenes desde los que la cuenta ya entró con éxito siguen entrando sin esperar;
+# - los demás comparten un hueco: un intento cada ESPACIO_CUENTA_ATACADA segundos para toda la
+#   cuenta (unos 80 por hora, el mismo ritmo máximo que el antiguo bloqueo de 20 cada 15 min,
+#   por muchos orígenes que tenga el atacante);
+# - y cada origen que ya falló espera además 2**n segundos (n = sus fallos).
 FALLOS_MAXIMOS_POR_CUENTA = 20
 ESPERA_MAXIMA_CUENTA_ATACADA = 900
+ESPACIO_CUENTA_ATACADA = 45
+# Orígenes recordados por cuenta (los últimos) y cuentas recordadas: tope de memoria
+ORIGENES_CONOCIDOS_POR_CUENTA = 10
+CUENTAS_RECORDADAS = 10_000
 # Tope de fallos por origen sin importar el usuario (frena probar muchas cuentas)
 FALLOS_MAXIMOS_POR_ORIGEN = 20
 # Intentos de inicio de sesión por minuto en todo el servidor. Se cuenta ANTES de calcular
@@ -76,6 +86,10 @@ class AutenticacionService:
         )
         self._ahora = ahora
         self.duracion = duracion
+        # Cuenta atacada: orígenes con un acceso correcto y último intento de un origen nuevo
+        self._origenes_conocidos: dict[str, list[str]] = {}
+        self._hueco_cuenta: dict[str, float] = {}
+        self._candado_frenos = threading.Lock()
 
     # ----------------------------------------------------------------------- sesión
     def iniciar_sesion(
@@ -90,7 +104,7 @@ class AutenticacionService:
         self.limitador_global.registrar_fallo("*", ahora)
         self.limitador.comprobar(clave, ahora)
         if self.limitador_cuenta.excedida(correo, ahora):
-            self.limitador.exigir_espera_progresiva(clave, ahora, ESPERA_MAXIMA_CUENTA_ATACADA)
+            self._frenar_cuenta_atacada(correo, origen, clave, ahora)
         self.limitador_origen.comprobar(origen, ahora)
         usuario = self.repo.obtener_por_correo(correo)
         # Se verifica siempre (aunque no exista la cuenta) para no revelar cuáles existen por el tiempo
@@ -103,7 +117,30 @@ class AutenticacionService:
             raise CredencialesInvalidas("Correo o contraseña incorrectos.")
         self.limitador.limpiar(clave)
         self.limitador_cuenta.limpiar(correo)
+        self._recordar_origen(correo, origen)
         return usuario, self._abrir_sesion(usuario.id, agente)
+
+    def _frenar_cuenta_atacada(self, correo: str, origen: str, clave: str, ahora: float) -> None:
+        """Frenos de una cuenta con demasiados fallos (ver ESPACIO_CUENTA_ATACADA)."""
+        self.limitador.exigir_espera_progresiva(clave, ahora, ESPERA_MAXIMA_CUENTA_ATACADA)
+        with self._candado_frenos:
+            if origen in self._origenes_conocidos.get(correo, []):
+                return
+            ultimo = self._hueco_cuenta.get(correo)
+            if ultimo is not None and ahora - ultimo < ESPACIO_CUENTA_ATACADA:
+                raise DemasiadosIntentos(math.ceil(ESPACIO_CUENTA_ATACADA - (ahora - ultimo)))
+            if len(self._hueco_cuenta) >= CUENTAS_RECORDADAS:
+                self._hueco_cuenta.clear()
+            self._hueco_cuenta[correo] = ahora
+
+    def _recordar_origen(self, correo: str, origen: str) -> None:
+        with self._candado_frenos:
+            if correo not in self._origenes_conocidos and (
+                len(self._origenes_conocidos) >= CUENTAS_RECORDADAS
+            ):
+                self._origenes_conocidos.pop(next(iter(self._origenes_conocidos)))
+            conocidos = [o for o in self._origenes_conocidos.get(correo, []) if o != origen]
+            self._origenes_conocidos[correo] = [*conocidos, origen][-ORIGENES_CONOCIDOS_POR_CUENTA:]
 
     # ----------------------------------------------------------------------- sesiones
     def _abrir_sesion(self, usuario_id: str, agente: str = "", solo_esta: bool = False) -> str:

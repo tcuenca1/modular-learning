@@ -56,7 +56,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 - La tutoría en curso se guarda en el almacén de la cuenta y sobrevive a un reinicio del
   servidor (Render lo duerme); los pasos ya explicados se reenvían sin consultar a la IA.
 - Un tercero que conozca el correo ya no bloquea la cuenta con 20 fallos: con la cuenta atacada,
-  los orígenes que fallaron esperan 2ⁿ segundos entre intentos y la dueña entra desde el suyo.
+  la dueña entra desde un origen donde ya había entrado; los orígenes desconocidos comparten un
+  intento cada 45 s (el mismo ritmo máximo que antes) y los que fallaron esperan 2ⁿ segundos.
 - Las fuentes se sirven desde la propia app: la web ya no pide nada a Google.
 - En el menú móvil el foco del teclado no sale del menú mientras está abierto.
 - La CLI valida los nombres de asignatura nuevos con las mismas reglas que la web.

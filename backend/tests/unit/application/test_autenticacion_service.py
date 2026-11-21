@@ -265,7 +265,7 @@ def test_tope_de_fallos_por_cuenta_aunque_cambie_el_origen(servicio):
     for i in range(20):
         with pytest.raises(DemasiadosIntentos):
             servicio.iniciar_sesion("ana@correo.com", CLAVE, origen=f"10.0.0.{i}")
-    # pero la cuenta no queda bloqueada para quien no ha fallado
+    # pero la cuenta no queda bloqueada: un origen sin fallos usa el hueco de la cuenta
     servicio.iniciar_sesion("ana@correo.com", CLAVE, origen="10.9.9.9")
 
 
@@ -380,6 +380,7 @@ def test_un_tercero_no_bloquea_la_cuenta_para_su_duena(servicio):
 
 def test_cuenta_atacada_impone_espera_progresiva_a_los_origenes_que_fallan(servicio, reloj):
     servicio.crear_usuario("ana@correo.com", "Ana", CLAVE)
+    servicio.iniciar_sesion("ana@correo.com", CLAVE, origen="1.1.1.1")  # su equipo habitual
     _atacar(servicio, origenes=10, fallos_por_origen=2)  # 20 fallos, 2 por origen
     with pytest.raises(DemasiadosIntentos) as e:
         servicio.iniciar_sesion("ana@correo.com", "otra-mala-123", origen="6.6.6.0")
@@ -390,11 +391,27 @@ def test_cuenta_atacada_impone_espera_progresiva_a_los_origenes_que_fallan(servi
     reloj.t += 4  # ahora le tocan 2³ = 8 s
     with pytest.raises(DemasiadosIntentos):
         servicio.iniciar_sesion("ana@correo.com", "otra-mala-123", origen="6.6.6.0")
-    reloj.t += 4
-    with pytest.raises(CredencialesInvalidas):
-        servicio.iniciar_sesion("ana@correo.com", "otra-mala-123", origen="6.6.6.0")
-    # Un origen nuevo no espera para su primer intento
+    # Un origen desconocido comparte el hueco de la cuenta: espera hasta 45 s desde el último
+    with pytest.raises(DemasiadosIntentos) as e:
+        servicio.iniciar_sesion("ana@correo.com", CLAVE, origen="2.2.2.2")
+    assert 0 < e.value.espera_segundos <= 45
+    # Desde un origen donde ya entró, Ana entra sin esperar
     servicio.iniciar_sesion("ana@correo.com", CLAVE, origen="1.1.1.1")
+
+
+def test_fuerza_bruta_distribuida_no_supera_el_ritmo_de_antes(servicio, reloj):
+    """Con un origen nuevo cada 2 s durante una hora, no pasan más de ~80+20 intentos."""
+    servicio.crear_usuario("ana@correo.com", "Ana", CLAVE)
+    probadas = 0
+    for i in range(1800):
+        try:
+            servicio.iniciar_sesion("ana@correo.com", f"mala-{i}-clave", origen=f"10.{i}")
+        except CredencialesInvalidas:
+            probadas += 1
+        except DemasiadosIntentos:
+            pass
+        reloj.t += 2
+    assert probadas <= 3600 // 45 + 20 + 1
 
 
 @pytest.mark.parametrize(
