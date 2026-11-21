@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, Download, Printer } from 'lucide-react'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { ArrowLeft, Printer } from 'lucide-react'
 import { api } from '@/api/client'
 import type { Guia } from '@/api/types'
 import { Markdown } from '@/components/Markdown'
 import { formatoCorto, parsearFecha } from '@/lib/asignaturas'
-import { NOMBRE_EXTENSION } from '@/lib/guias'
+import { NOMBRE_EXTENSION, PARAMETRO_GUARDAR_PDF } from '@/lib/guias'
 
 const formatoLargo = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -22,6 +22,8 @@ export function GuiaImprimirView() {
   const { id = '' } = useParams()
   const [guia, setGuia] = useState<Guia | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [parametros, setParametros] = useSearchParams()
+  const guardarAlCargar = parametros.get(PARAMETRO_GUARDAR_PDF) === '1'
 
   useEffect(() => {
     api
@@ -40,6 +42,22 @@ export function GuiaImprimirView() {
       document.title = anterior
     }
   }, [guia])
+
+  // «Descargar PDF»: abre el diálogo de imprimir cuando la guía y sus fuentes están listas. Se
+  // quita el parámetro para que recargar o volver atrás no lo abra otra vez.
+  useEffect(() => {
+    if (!guardarAlCargar || !guia?.completa) return
+    let cancelado = false
+    const listas = document.fonts?.ready ?? Promise.resolve()
+    void listas.then(() => {
+      if (cancelado) return
+      setParametros({}, { replace: true })
+      window.print()
+    })
+    return () => {
+      cancelado = true
+    }
+  }, [guardarAlCargar, guia, setParametros])
 
   if (error || (guia && !guia.completa)) {
     return (
@@ -69,23 +87,22 @@ export function GuiaImprimirView() {
             <ArrowLeft className="h-4 w-4" /> Guía offline
           </Link>
           <div className="flex items-center gap-2">
-            <a
-              href={`/api/guias/${guia.id}/pdf`}
-              download
-              className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-indigo-700 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-800"
-            >
-              <Download className="h-4 w-4" /> Descargar PDF directo
-            </a>
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+              className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-indigo-700 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-800"
             >
-              <Printer className="h-4 w-4" /> Imprimir
+              <Printer className="h-4 w-4" /> Guardar PDF o imprimir
             </button>
           </div>
           <p className="w-full text-xs text-slate-600">
-            Puedes descargar el PDF vectorial directamente o usar «Imprimir» para ajustar márgenes según tu dispositivo.
+            En el diálogo elige «Guardar como PDF» como destino. Fondos, márgenes y saltos de página
+            ya van incluidos: no hace falta cambiar ninguna opción. Si tu navegador no puede
+            imprimir, usa el{' '}
+            <a href={`/api/guias/${guia.id}/pdf`} download className="underline underline-offset-2">
+              PDF sencillo
+            </a>
+            .
           </p>
         </div>
       </div>

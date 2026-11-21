@@ -43,6 +43,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   «/» o comillas se aceptan.
 
 ### Cambiado
+- «Descargar PDF» de una guía abre la vista de impresión y su diálogo: el PDF sale con el mismo
+  diseño que la vista previa (el PDF sencillo del servidor queda como alternativa). Al imprimir
+  ya no salen la fecha, la URL ni los números de página del navegador y los fondos se imprimen
+  sin activar «Gráficos de fondo».
 - `ML_EN_NUBE` se lee en un solo sitio (`seguridad.en_nube`) y acepta `1`, `true` o `si`.
 - `docs/ARCHITECTURE.md` al día: doce servicios, doce routers, cuentas, cuota, actividad,
   generación en segundo plano, tutoría persistente, proveedor OpenAI y vistas partidas.
