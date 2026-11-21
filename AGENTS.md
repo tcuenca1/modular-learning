@@ -1,7 +1,7 @@
 # AGENTS.md — contexto para agentes de código
 
 Instrucciones para cualquier agente (Antigravity, Claude Code, Codex…) que trabaje en este
-repositorio. Léelas enteras antes de tocar nada. El trabajo pendiente está en
+repositorio. Léelas enteras antes de tocar nada. El trabajo técnico pendiente está en
 [docs/PENDIENTES.md](docs/PENDIENTES.md) y las tareas repetibles, en `.agents/skills/`.
 
 ## Qué es
@@ -38,6 +38,10 @@ CLI `ml` (Typer). La IA es Google Gemini por defecto (o una API compatible con O
    el autor lo prefiere; hasta ahora se ha trabajado directamente en `main` con su permiso.
 7. **No toques la carpeta antigua `modular-learning`** (historial privado con datos
    personales). Su remoto apunta a `modular-learning-private`; este repositorio es el público.
+8. **Lo personal va al repositorio privado**, nunca a este: bitácoras de sesión, capturas con
+   datos, notas del autor y la versión completa de los pendientes (con sus decisiones y planes
+   de despliegue). Van a `modular-learning-private`, carpeta `nube/`, en un PR propio. Aquí
+   solo queda `docs/PENDIENTES.md` con lo técnico.
 
 ## Estructura
 
