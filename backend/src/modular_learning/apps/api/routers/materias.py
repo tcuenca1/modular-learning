@@ -7,7 +7,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, HTTPException
 
 from modular_learning.apps.api.dependencies import get_materias_service
-from modular_learning.apps.api.errores import error_cliente
+from modular_learning.apps.api.errores import error_cliente, error_interno
 from modular_learning.apps.api.schemas import (
     EditarClase,
     GuardarParciales,
@@ -107,8 +107,10 @@ def agregar_clase(
         return {"clase": nueva}
     except ErrorDominio:
         raise  # lo traduce el manejador central
-    except Exception as e:
+    except ValueError as e:
         raise error_cliente(e) from e
+    except Exception as e:  # inesperado: 500 genérico con la traza en el log, sin su texto
+        raise error_interno(e) from e
 
 
 @router.put("/{materia}/clases/{clase_id}")
@@ -123,8 +125,10 @@ def editar_clase(
         return {"clase": clase}
     except ErrorDominio:
         raise  # lo traduce el manejador central
-    except Exception as e:
+    except ValueError as e:
         raise error_cliente(e) from e
+    except Exception as e:  # inesperado: 500 genérico con la traza en el log, sin su texto
+        raise error_interno(e) from e
 
 
 @router.delete("/{materia}/clases/{clase_id}")
@@ -171,8 +175,10 @@ def guardar_parciales(
         return {"parciales": parciales}
     except ErrorDominio:
         raise  # lo traduce el manejador central
-    except Exception as e:
+    except ValueError as e:
         raise error_cliente(e) from e
+    except Exception as e:  # inesperado: 500 genérico con la traza en el log, sin su texto
+        raise error_interno(e) from e
 
 
 __all__ = ["router"]

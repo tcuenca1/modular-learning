@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
+from modular_learning.core.domain.errores import DatoInvalido, NoEncontrado
 from modular_learning.core.domain.materias import slug_materia
 from modular_learning.core.domain.proyectos import (
     TOLERANCIA_MTIME_SEGUNDOS,
@@ -138,10 +139,10 @@ class ProyectosService:
         Si se indica `carpeta_base`, la ruta de origen debe quedar dentro de ella.
         """
         if carpeta_base is not None and not esta_dentro(carpeta_base, ruta_origen):
-            raise ValueError("La ruta del proyecto debe estar dentro de la carpeta de material.")
+            raise DatoInvalido("La ruta del proyecto debe estar dentro de la carpeta de material.")
         huella = self.inspector.huella(ruta_origen)
         if huella is None:
-            raise ValueError(f"No existe el proyecto en {ruta_origen}.")
+            raise NoEncontrado(f"No existe el proyecto en {ruta_origen}.")
         tipo = tipo_forzado or self.inspector.detectar_tipo(ruta_origen)
 
         ficha_md = self.generar_ficha_markdown(
@@ -204,7 +205,7 @@ class ProyectosService:
         """Re-escanea y actualiza la ficha del proyecto en Obsidian y el repositorio."""
         proyecto = self.proyectos_repo.obtener(proyecto_id)
         if not proyecto:
-            raise ValueError(f"Proyecto con ID '{proyecto_id}' no encontrado.")
+            raise NoEncontrado(f"Proyecto con ID '{proyecto_id}' no encontrado.")
         return self.analizar_e_ingestar_proyecto(
             materia=proyecto.materia,
             nombre_proyecto=proyecto.nombre,

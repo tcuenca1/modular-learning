@@ -137,7 +137,7 @@ def test_materia_sin_letras_ni_numeros_no_equivale_a_todas(materia):
 def test_materia_inexistente_se_distingue_de_la_que_no_tiene_avance():
     servicio = _servicio_con_dos_materias()
 
-    with pytest.raises(ValueError, match="No encuentro la asignatura"):
+    with pytest.raises(LookupError, match="No encuentro la asignatura"):  # 404
         servicio.generar_quiz(materia="Cálculo Avanzado")
 
 

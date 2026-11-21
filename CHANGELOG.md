@@ -82,6 +82,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   navegador (por pestaña y por cuenta) y se puede retomar o descartar.
 
 ### Corregido
+- El mismo error da el mismo código en toda la API: «no existe» es 404 (también una asignatura
+  inexistente en el cuestionario, un proyecto, una clase de guía o un paso de tutoría), una guía
+  ya confirmada o sin terminar es 409 y los datos que no valen, 422. Un fallo inesperado al
+  editar clases o parciales ya no devuelve el texto de la excepción.
 - Una sola dirección con unos 60 intentos de acceso por minuto ya no deja sin entrar a todos:
   cada origen tiene un tope de 15 por minuto que se mira antes del freno global.
 - Tras renombrar una asignatura, el repaso y el cuestionario filtrados por el nombre nuevo

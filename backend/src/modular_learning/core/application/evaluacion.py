@@ -9,6 +9,7 @@ from typing import Any
 
 from modular_learning.core.application.repaso import RepasoService
 from modular_learning.core.domain.materias import (
+    MateriaNoEncontrada,
     filtro_materia,
     resolver_materia,
     slug_de_filtro,
@@ -107,7 +108,9 @@ class EvaluacionService:
                     if tema and item not in temas_completados:
                         temas_completados.append(item)
         if buscada and not con_cronograma and not self._en_catalogo(buscada):
-            raise ValueError(f"No encuentro la asignatura «{(materia or '').strip()[:80]}».")
+            raise MateriaNoEncontrada(
+                f"No encuentro la asignatura «{(materia or '').strip()[:80]}»."
+            )
         return temas_completados
 
     def _en_catalogo(self, slug: str) -> bool:
