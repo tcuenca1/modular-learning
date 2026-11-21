@@ -82,6 +82,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   navegador (por pestaña y por cuenta) y se puede retomar o descartar.
 
 ### Corregido
+- Proveedor compatible con OpenAI: un `Retry-After` raro (negativo, NaN) ya no rompe la
+  llamada; la clave se borra de los mensajes de error aunque el proveedor la repita; un
+  servidor de IA apagado se anuncia como «No se puede conectar…» y no como «saturado», y las
+  respuestas tienen un tope de 20 MB.
 - El mismo error da el mismo código en toda la API: «no existe» es 404 (también una asignatura
   inexistente en el cuestionario, un proyecto, una clase de guía o un paso de tutoría), una guía
   ya confirmada o sin terminar es 409 y los datos que no valen, 422. Un fallo inesperado al

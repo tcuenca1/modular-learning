@@ -12,6 +12,7 @@ from __future__ import annotations
 import base64
 import io
 import json
+import math
 import os
 import socket
 import time
@@ -30,6 +31,13 @@ MODELO_POR_DEFECTO = "gpt-4o-mini"
 ESPERAS_REINTENTO = (1.5, 3.0, 6.0)
 ESPERAS_LIMITE = (20.0, 40.0, 60.0)
 TIEMPO_MAXIMO_SEGUNDOS = 120.0
+# Tope de una respuesta del proveedor (también la suma de un streaming): no se lee sin límite
+TAMANO_MAXIMO_RESPUESTA = 20 * 1024 * 1024
+ESPERA_MAXIMA_REINTENTO = 60.0
+MENSAJE_SIN_CONEXION = (
+    "No se puede conectar con el servidor de IA configurado. Comprueba que está encendido y "
+    "accesible desde el servidor de Modular Learning."
+)
 _ESTADOS_TRANSITORIOS = {500, 502, 503, 504, 529}
 
 MENSAJE_SIN_CONFIGURAR = (
@@ -151,14 +159,12 @@ class LLMOpenAICompatible(LLMAdapterBase):
                 mensaje = str((detalle.get("error") or {}).get("message") or detalle)[:300]
             except Exception:
                 mensaje = str(e.reason)[:300]
-            espera = None
             valor = e.headers.get("Retry-After") if e.headers else None
-            if valor:
-                try:
-                    espera = float(valor)
-                except ValueError:
-                    espera = None
-            raise _ErrorHTTP(e.code, mensaje, espera) from e
+            raise _ErrorHTTP(e.code, self._sin_clave(mensaje), _segundos(valor)) from e
+
+    def _sin_clave(self, texto: str) -> str:
+        """Quita la clave de un texto (por si el proveedor la repite en su mensaje de error)."""
+        return texto.replace(self._clave, "***") if self._clave else texto
 
     @staticmethod
     def _es_limite(e: Exception) -> bool:
@@ -180,7 +186,7 @@ class LLMOpenAICompatible(LLMAdapterBase):
         """Duerme antes del siguiente intento y devuelve los contadores; -1 si ya no toca."""
         if self._es_limite(e) and limites < len(self._esperas_limite):
             espera = getattr(e, "espera", None) or self._esperas_limite[limites]
-            self._dormir(min(float(espera), 60.0))
+            self._dormir(min(espera, ESPERA_MAXIMA_REINTENTO))
             return limites + 1, transitorios
         if self._es_transitorio(e) and transitorios < len(self._esperas):
             self._dormir(self._esperas[transitorios])
@@ -198,19 +204,24 @@ class LLMOpenAICompatible(LLMAdapterBase):
                     raise
                 except Exception as e:
                     if not (self._es_limite(e) or self._es_transitorio(e)):
-                        raise RuntimeError(f"El proveedor de IA rechazó la petición: {e}") from e
+                        raise RuntimeError(
+                            f"El proveedor de IA rechazó la petición: {self._sin_clave(str(e))}"
+                        ) from e
                     limites, transitorios = self._esperar_reintento(e, limites, transitorios)
                     if limites < 0:
                         ultimo = e
                         break  # siguiente modelo (respaldo), si hay
-        raise LLMNoDisponible() from ultimo
+        raise _no_disponible(ultimo) from ultimo
 
     def _completar(self, modelo: str, mensajes: list[dict[str, Any]], json_objeto: bool) -> str:
         cuerpo: dict[str, Any] = {"model": modelo, "messages": mensajes}
         if json_objeto:
             cuerpo["response_format"] = {"type": "json_object"}
         with self._enviar(cuerpo) as respuesta:
-            datos = json.loads(respuesta.read().decode("utf-8"))
+            crudo = respuesta.read(TAMANO_MAXIMO_RESPUESTA + 1)
+        if len(crudo) > TAMANO_MAXIMO_RESPUESTA:
+            raise RuntimeError("La respuesta del proveedor de IA es demasiado grande.")
+        datos = json.loads(crudo.decode("utf-8"))
         try:
             return str(datos["choices"][0]["message"]["content"] or "")
         except (KeyError, IndexError, TypeError) as e:
@@ -282,7 +293,9 @@ class LLMOpenAICompatible(LLMAdapterBase):
                 except Exception as e:
                     recuperable = self._es_limite(e) or self._es_transitorio(e)
                     if not recuperable:
-                        raise RuntimeError(f"El proveedor de IA rechazó la petición: {e}") from e
+                        raise RuntimeError(
+                            f"El proveedor de IA rechazó la petición: {self._sin_clave(str(e))}"
+                        ) from e
                     if emitido:
                         raise LLMNoDisponible(
                             "La explicación se interrumpió porque el servicio de IA falló. "
@@ -292,12 +305,34 @@ class LLMOpenAICompatible(LLMAdapterBase):
                     if limites < 0:
                         ultimo = e
                         break
-        raise LLMNoDisponible() from ultimo
+        raise _no_disponible(ultimo) from ultimo
+
+
+def _segundos(valor: str | None) -> float | None:
+    """Segundos de un `Retry-After` numérico; None si falta, no es un número finito o es ≤ 0."""
+    try:
+        segundos = float(valor) if valor else None
+    except ValueError:
+        return None
+    if segundos is None or not math.isfinite(segundos) or segundos <= 0:
+        return None
+    return segundos
+
+
+def _no_disponible(ultimo: Exception | None) -> LLMNoDisponible:
+    """El aviso para el estudiante: sin conexión (servidor apagado) o saturado."""
+    if ultimo is not None and not isinstance(ultimo, _ErrorHTTP):
+        return LLMNoDisponible(MENSAJE_SIN_CONEXION)
+    return LLMNoDisponible()
 
 
 def _leer_sse(respuesta: Any) -> Iterator[str]:
     """Trozos de texto de un flujo `text/event-stream` de chat/completions."""
+    leidos = 0
     for linea_bytes in respuesta:
+        leidos += len(linea_bytes)
+        if leidos > TAMANO_MAXIMO_RESPUESTA:
+            raise RuntimeError("La respuesta del proveedor de IA es demasiado grande.")
         linea = linea_bytes.decode("utf-8", "replace").strip()
         if not linea.startswith("data:"):
             continue
