@@ -90,13 +90,6 @@ class SilaboService:
         sugerido = base.replace("SYLLABUS", "").replace("syllabus", "").replace("-", "").strip()
         return sugerido or base
 
-    def slug_materia(self, nombre_materia: str) -> str:
-        return (
-            "".join(c if c.isalnum() or c in (" ", "_", "-") else "" for c in nombre_materia)
-            .strip()
-            .replace(" ", "_")
-        )
-
     def normalizar_cronograma(self, datos: dict | list) -> dict:
         """Devuelve siempre {'clases': [...]} sin importar el envoltorio que devuelva el LLM."""
         if isinstance(datos, list):

@@ -38,7 +38,7 @@ graph TD
 
     subgraph Core_Dominio ["Núcleo de Dominio y Puertos (core.domain & core.ports)"]
         DomainEntities["Modelos y Algoritmos de Dominio<br/>(materias, cronograma, alineador_curricular,<br/>proyectos, repaso_espaciado, guia_offline,<br/>usuarios, rutas, errores, tipos)"]
-        Ports["Puertos Abstractos (Protocols / ABC)<br/>LLMPort, MateriaRepo, CronogramaRepo, RegistroMaterialesRepo,<br/>BovedaNotasPort, LectorDocumentosPort, ConversorPdfPort,<br/>GuiasRepo, ExportadorPdfPort, TarjetasRepo, HistorialRepo,<br/>ProyectosRepo, InspectorProyectosPort, PluginPracticoBase, AjustesPort,<br/>UsuariosRepo, HasheadorContrasenaPort"]
+        Ports["Puertos Abstractos (Protocols / ABC)<br/>LLMPort, MateriaRepo, CronogramaRepo, RegistroMaterialesRepo,<br/>BovedaNotasPort, LectorDocumentosPort, ConversorPdfPort,<br/>GuiasRepo, ExportadorPdfPort, TarjetasRepo, HistorialRepo,<br/>ProyectosRepo, InspectorProyectosPort, PluginPracticoBase, PluginConfigRepoPort, AjustesPort,<br/>UsuariosRepo, HasheadorContrasenaPort"]
     end
 
     subgraph Adaptadores_Salida ["Adaptadores de Salida (modular_learning.infrastructure)"]
@@ -76,7 +76,7 @@ Contiene las entidades, estructuras de valor y algoritmos puros de negocio (sin 
 - **`guia_offline.py`**: Entidades `GuiaOffline` y `ClaseEnGuia` para cuadernos de estudio desconectados y su confirmación posterior.
 - **`usuarios.py`**: Entidad `Usuario` (cuenta con contraseña y sesiones registradas), validación de correo, nombre y contraseña, firma y lectura de tokens de sesión y `LimitadorIntentos` (fallos por clave en una ventana, con espera progresiva).
 - **`rutas.py`**: Reglas puras sobre rutas (`esta_dentro`) para que una carpeta recibida del cliente no salga de la carpeta de material.
-- **`errores.py`**: Familias de errores previstos (`DatoInvalido`, `NoEncontrado`, `Conflicto`, `NoPermitido`, `DemasiadasSolicitudes`). Las excepciones de materias y usuarios heredan de ellas y la API las traduce sola a 422/404/409/403/429.
+- **`errores.py`**: Familias de errores previstos (`DatoInvalido`, `NoEncontrado`, `Conflicto`, `NoPermitido`, `DemasiadasSolicitudes`). Las excepciones de materias y usuarios heredan de ellas y la API las traduce sola a 422/404/409/403/429. `CredencialesInvalidas` no hereda de ninguna a propósito: es un 401 que el router de acceso anota en la actividad.
 - **`tipos.py`**: `TypedDict` de `Clase`, `Cronograma`, `Parcial` y `Pregunta`, usados en las firmas de puertos y servicios. Describen los diccionarios guardados sin cambiarlos.
 - **`json_llm.py`**: Utilidades puras para interpretar el JSON devuelto por un LLM (`parsear_json_tolerante`, que usan los dos adaptadores de IA).
 - **Prompts (`modular_learning.core.prompts`)**: Plantillas Markdown cargadas con `importlib.resources` (`cargar_prompt`) para extracción de sílabos, ingesta, tutoría, guías offline y cuestionarios.
@@ -106,8 +106,8 @@ Doce servicios de casos de uso que orquestan el dominio y los puertos mediante i
 - **`EvaluacionService` (`evaluacion.py`)**: Generación de cuestionarios de recuerdo activo (opción múltiple y preguntas abiertas), calificación de respuestas abiertas con IA y registro del intento en el sistema de repaso espaciado.
 - **`RepasoService` (`repaso.py`)**: Creación de tarjetas al completar sesiones, programación SM-2 tras cada intento y consulta de tarjetas vencidas, puntos débiles e historial.
 - **`PluginsService` (`plugins.py`)**: Configuración de rutas y asignaturas vinculadas de cada plugin práctico y generación/lectura de su memoria técnica (`*_context.md`).
-- **`ConfiguracionService` (`configuracion.py`)**: Consulta y persistencia de ajustes de usuario (`obsidian_vault`, `silabos_dir`, `material_dir`, `gemini_api_key`).
-- **`AutenticacionService` (`autenticacion.py`)**: Cuentas (alta por el administrador o registro propio con código, tope `ML_MAX_CUENTAS`), inicio de sesión con frenos antes del hash (60/min global, 5 por origen+cuenta, 20 por origen; con 20 fallos en una cuenta, un intento cada 45 s para orígenes desconocidos, entrada libre desde los orígenes donde la cuenta ya entró y espera progresiva por origen), sesiones registradas en la cuenta que se pueden cerrar una a una, cambio y restablecimiento de contraseña y sincronización del administrador con `ML_USUARIO`/`ML_CONTRASENA`. Solo existe con `ML_REQUIERE_ACCESO`.
+- **`ConfiguracionService` (`configuracion.py`)**: Consulta y persistencia de los ajustes de carpetas (`carpeta_material` y `ruta_obsidian`).
+- **`AutenticacionService` (`autenticacion.py`)**: Cuentas (alta por el administrador o registro propio con código, tope `ML_MAX_CUENTAS`), inicio de sesión con frenos antes del hash (15/min por origen, mirado antes que el global de 60/min, 5 por origen+cuenta, 20 por origen; con 20 fallos en una cuenta, un intento cada 45 s para orígenes desconocidos, entrada libre desde los orígenes donde la cuenta ya entró y espera progresiva por origen), sesiones registradas en la cuenta que se pueden cerrar una a una, cambio y restablecimiento de contraseña y sincronización del administrador con `ML_USUARIO`/`ML_CONTRASENA`. Solo existe con `ML_REQUIERE_ACCESO`.
 - **`TelemetriaService` (`telemetria.py`)**: Cálculo de estadísticas de avance por asignatura (clases completadas frente al total), porcentaje global del semestre y estado de plugins con memoria activa.
 
 ### 4. Infraestructura (`modular_learning.infrastructure`)
@@ -178,7 +178,7 @@ Implementaciones concretas de los puertos secundarios:
 ### 6. Contenedor de Inversión de Control (`modular_learning.bootstrap`)
 La función `build_container(settings: Any | None = None) -> Container` en `backend/src/modular_learning/bootstrap.py` es el único **Composition Root** del sistema:
 - Instancia todos los adaptadores de infraestructura y plugins.
-- Inyecta las dependencias en los 12 servicios de aplicación (`AutenticacionService` y `RegistroActividad` solo con login).
+- Inyecta las dependencias en los 12 servicios de aplicación (`AutenticacionService` solo con login). También crea siempre `RegistroActividad` (un adaptador, no un servicio), que solo anota algo cuando hay cuentas.
 - Envuelve el LLM elegido por `obtener_llm()` en `LLMConCuota`.
 - Es consumido tanto por la CLI (`get_container()`) como por la API FastAPI (`Depends(get_container)` en `apps/api/dependencies.py`), permitiendo sustituir cualquier dependencia en las pruebas mediante `fake_adapters.py` o `create_app(container=...)`.
 
@@ -202,7 +202,7 @@ El aislamiento entre capas se verifica automáticamente con `import-linter` seg�
 | :--- | :--- | :--- |
 | **Core es agnóstico** | `modular_learning.core` | `modular_learning.infrastructure`, `modular_learning.apps`, `modular_learning.settings`, `modular_learning.bootstrap`, `typer`, `rich`, `questionary`, `halo`, `fastapi`, `google`, `pypdf`, `docx`, `pptx`, `dotenv` |
 | **El dominio no depende de los casos de uso** | `modular_learning.core.domain` | `modular_learning.core.application` |
-| **Infraestructura solo depende de los puertos del core** | `modular_learning.infrastructure` | `modular_learning.apps`, `modular_learning.bootstrap`, `modular_learning.core.application` |
+| **Infraestructura solo depende de los puertos del core** (y del dominio) | `modular_learning.infrastructure` | `modular_learning.apps`, `modular_learning.bootstrap`, `modular_learning.core.application` |
 
 Además, un test de arquitectura en la suite unitaria verifica que ningún módulo de `core/` realice llamadas directas de entrada/salida (`open`, `os.walk`, `os.listdir`, `os.remove`, `os.stat`, `os.path.isdir/isfile/exists`, `print`).
 

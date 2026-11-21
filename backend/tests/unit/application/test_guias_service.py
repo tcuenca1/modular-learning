@@ -69,7 +69,8 @@ def test_crear_respeta_el_orden_del_cronograma(contexto):
 )
 def test_crear_valida_las_clases(contexto, materia, temas, mensaje):
     servicio, *_ = contexto
-    with pytest.raises(ValueError, match=mensaje):
+    # Datos que no valen (ValueError → 422) o asignatura sin cronograma (LookupError → 404)
+    with pytest.raises((ValueError, LookupError), match=mensaje):
         servicio.crear(materia, temas)
 
 
@@ -86,7 +87,7 @@ def test_generar_clase_usa_el_detalle_del_silabo_y_separa_respuestas(contexto):
 def test_generar_clase_fuera_de_rango(contexto):
     servicio, *_ = contexto
     guia = servicio.crear("Redes", ["STP"])
-    with pytest.raises(ValueError, match="no tiene la clase"):
+    with pytest.raises(LookupError, match="no tiene la clase"):  # 404
         servicio.generar_clase(guia.id, 5)
 
 

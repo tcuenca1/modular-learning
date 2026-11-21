@@ -48,6 +48,9 @@ FALLOS_MAXIMOS_POR_ORIGEN = 20
 # Intentos de inicio de sesión por minuto en todo el servidor. Se cuenta ANTES de calcular
 # el hash (scrypt, caro a propósito): una avalancha de intentos no agota la CPU
 INTENTOS_GLOBALES_POR_MINUTO = 60
+# Intentos por minuto desde un mismo origen, mirados ANTES del freno global: así un solo origen
+# no puede gastar todo el cupo global y dejar sin acceso a los demás
+INTENTOS_POR_ORIGEN_Y_MINUTO = 15
 # Registro abierto: intentos de alta que se aceptan desde un mismo origen en una hora
 REGISTROS_POR_ORIGEN = 5
 VENTANA_REGISTRO_SEGUNDOS = 3600
@@ -78,6 +81,9 @@ class AutenticacionService:
         self.limitador_cuenta = LimitadorIntentos(maximo=FALLOS_MAXIMOS_POR_CUENTA)
         self.limitador_origen = LimitadorIntentos(maximo=FALLOS_MAXIMOS_POR_ORIGEN)
         self.limitador_global = LimitadorIntentos(maximo=INTENTOS_GLOBALES_POR_MINUTO, ventana=60)
+        self.limitador_ritmo_origen = LimitadorIntentos(
+            maximo=INTENTOS_POR_ORIGEN_Y_MINUTO, ventana=60
+        )
         # Las sesiones se guardan dentro de la cuenta: un candado evita perder una al abrir
         # dos a la vez
         self._candado_sesiones = threading.Lock()
@@ -99,7 +105,10 @@ class AutenticacionService:
         correo = normalizar_identificador(identificador)
         clave = f"{origen}|{correo}"
         ahora = self._ahora()
-        # Primero los frenos baratos; el hash solo se calcula si ninguno salta
+        # Primero los frenos baratos; el hash solo se calcula si ninguno salta. El ritmo por
+        # origen va antes que el global: lo que rechaza no consume cupo global
+        self.limitador_ritmo_origen.comprobar(origen, ahora)
+        self.limitador_ritmo_origen.registrar_fallo(origen, ahora)
         self.limitador_global.comprobar("*", ahora)
         self.limitador_global.registrar_fallo("*", ahora)
         self.limitador.comprobar(clave, ahora)

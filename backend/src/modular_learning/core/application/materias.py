@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from modular_learning.core.domain.cronograma import buscar_clase, nuevo_id_clase
-from modular_learning.core.domain.errores import NoEncontrado
+from modular_learning.core.domain.errores import DatoInvalido, NoEncontrado
 from modular_learning.core.domain.materias import (
     Materia,
     MateriaDuplicada,
@@ -65,10 +66,20 @@ class MateriasService:
     def crear_materia(self, nombre: str) -> Materia:
         """Crea una asignatura nueva: valida el nombre y rechaza duplicados."""
         materia = Materia.desde_nombre(validar_nombre_materia(nombre))
-        if any(m.slug == materia.slug for m in self.materia_repo.listar()):
+        if self._nombre_ocupado(materia.slug):
             raise MateriaDuplicada(f"Ya existe una asignatura llamada «{materia.nombre}».")
         self.materia_repo.guardar(materia)
         return materia
+
+    def _nombre_ocupado(self, slug: str, excepto: str | None = None) -> bool:
+        """
+        Otra asignatura ya usa ese slug o ese nombre. Al renombrar se conserva el slug, así que
+        «Química» renombrada a «Física» ocupa los dos: no puede crearse otra «Física».
+        """
+        return any(
+            m.slug != excepto and slug in (m.slug, slug_materia(m.nombre))
+            for m in self.materia_repo.listar()
+        )
 
     def validar_materia_recibida(self, texto: str) -> None:
         """
@@ -89,9 +100,7 @@ class MateriasService:
         nuevo_nombre = validar_nombre_materia(nuevo_nombre)
         existente = self._exigir_materia(slug)
         nuevo_slug = slug_materia(nuevo_nombre)
-        if nuevo_slug != existente.slug and any(
-            m.slug == nuevo_slug for m in self.materia_repo.listar()
-        ):
+        if self._nombre_ocupado(nuevo_slug, excepto=existente.slug):
             raise MateriaDuplicada(f"Ya existe una asignatura llamada «{nuevo_nombre}».")
         materia = Materia(slug=existente.slug, nombre=nuevo_nombre)
         self.materia_repo.guardar(materia)
@@ -212,8 +221,22 @@ class MateriasService:
         if not self.cronograma_repo:
             raise ValueError("No hay repositorio de cronogramas.")
         self._exigir_materia(materia)
+        ids = {str(c.get("id")) for c in self.cronograma_repo.obtener_cronograma(materia) or []}
+        for parcial in parciales:
+            nombre = str(parcial.get("nombre") or "").strip()
+            hasta = str(parcial.get("hasta") or "").strip()
+            if not nombre:
+                raise DatoInvalido("Cada parcial necesita un nombre.")
+            # El id de una clase del cronograma; los cortes antiguos guardaban una fecha
+            if hasta not in ids and not _FECHA_ANTIGUA.fullmatch(hasta):
+                raise DatoInvalido(
+                    f"«{nombre[:40]}» termina en una clase que no está en el cronograma."
+                )
         self.cronograma_repo.guardar_parciales(materia, parciales)
         return parciales
 
+
+# Formato de los cortes de parcial antiguos (`hasta` era la fecha de la clase)
+_FECHA_ANTIGUA = re.compile(r"\d{1,2}/\d{1,2}/\d{2,4}|\d{4}-\d{2}-\d{2}")
 
 __all__ = ["MateriasService"]

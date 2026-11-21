@@ -325,3 +325,41 @@ def test_no_sigue_redirecciones_ni_reenvia_la_clave(entorno, servidor):
         assert destino.peticiones == []
     finally:
         destino.cerrar()
+
+
+@pytest.mark.parametrize("valor", ["-5", "nan", "inf", "abc"])
+def test_retry_after_raro_no_rompe_la_llamada(entorno, servidor, valor):
+    # Hallazgo AT-09 de la ronda 3: «-5» o «nan» hacían fallar con ValueError
+    servidor.responder(429, {"error": {"message": "despacio"}}, Retry_After=valor)
+    servidor.texto("ya")
+    llm, esperas = _adaptador()
+    assert llm.generar_texto("hola") == "ya"
+    assert len(esperas) == 1 and 0 < esperas[0] <= 60
+
+
+def test_la_clave_no_aparece_aunque_el_proveedor_la_repita(entorno, servidor, caplog):
+    # Hallazgo AT-10 de la ronda 3
+    servidor.responder(401, {"error": {"message": f"Clave {CLAVE_FALSA} no válida"}})
+    llm, _ = _adaptador()
+    with pytest.raises(RuntimeError) as e:
+        llm.generar_texto("hola")
+    assert CLAVE_FALSA not in str(e.value)
+    assert CLAVE_FALSA not in caplog.text
+
+
+def test_servidor_de_ia_apagado_lo_dice(entorno, monkeypatch):
+    # Hallazgo QA-09 de la ronda 3: un Ollama apagado se anunciaba como «saturado»
+    monkeypatch.setenv("OPENAI_BASE_URL", "http://127.0.0.1:9/v1")  # puerto cerrado
+    llm, _ = _adaptador()
+    with pytest.raises(LLMNoDisponible, match="No se puede conectar"):
+        llm.generar_texto("hola")
+
+
+def test_respuesta_enorme_se_rechaza(entorno, servidor, monkeypatch):
+    from modular_learning.infrastructure.llm import openai_compatible
+
+    monkeypatch.setattr(openai_compatible, "TAMANO_MAXIMO_RESPUESTA", 1000)
+    servidor.texto("x" * 5000)
+    llm, _ = _adaptador()
+    with pytest.raises(RuntimeError, match="demasiado grande"):
+        llm.generar_texto("hola")

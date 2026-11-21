@@ -46,7 +46,8 @@ class ClaveInvalida(ValueError):
 
 
 def _segmentos_validos(segmentos: list[str]) -> bool:
-    return all(s and s not in (".", "..") and "\x00" not in s for s in segmentos)
+    # «:» tampoco: en Windows `a/C:x` se uniría como la unidad `C:` (fuera de la carpeta de datos)
+    return all(s and s not in (".", "..") and "\x00" not in s and ":" not in s for s in segmentos)
 
 
 def validar_clave(clave: str) -> str:

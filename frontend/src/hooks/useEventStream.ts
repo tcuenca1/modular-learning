@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { avisarSesionExpirada } from '@/api/client'
+import { ErrorAPI } from '@/lib/errores'
 
 export interface UseEventStreamOptions<T = unknown> {
   url: string
@@ -103,7 +104,7 @@ export function useEventStream<T = unknown>({
                 err = new Error(customEvent.data)
               }
             } else {
-              err = new Error('Conexión con el servidor interrumpida')
+              err = new ErrorAPI(0) // EventSource no da el código: se trata como corte de conexión
             }
 
             if (isMountedRef.current) {
@@ -127,19 +128,32 @@ export function useEventStream<T = unknown>({
 
         try {
           const payload = overrideBody !== undefined ? overrideBody : body
-          const response = await fetch(url, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              ...headers,
-            },
-            body: payload ? JSON.stringify(payload) : undefined,
-            signal: controller.signal,
-          })
+          let response: Response
+          try {
+            response = await fetch(url, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                ...headers,
+              },
+              body: payload ? JSON.stringify(payload) : undefined,
+              signal: controller.signal,
+            })
+          } catch (e) {
+            if ((e as Error)?.name === 'AbortError') throw e
+            throw new ErrorAPI(0, e instanceof Error ? e.message : String(e)) // sin conexión
+          }
 
           if (response.status === 401) avisarSesionExpirada()
           if (!response.ok) {
-            throw new Error(`Error ${response.status}: ${response.statusText}`)
+            let detalle = ''
+            try {
+              const cuerpo = await response.json()
+              if (typeof cuerpo.detail === 'string') detalle = cuerpo.detail
+            } catch {
+              // sin cuerpo JSON: el mensaje lo pone ErrorAPI según el código
+            }
+            throw new ErrorAPI(response.status, detalle)
           }
 
           if (!response.body) {

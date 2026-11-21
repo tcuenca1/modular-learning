@@ -30,4 +30,14 @@ def test_el_puerto_usa_los_tipos():
 def test_campos_conocidos():
     assert {"id", "tema", "fecha", "estado", "fin_parcial"} <= set(tipos.Clase.__annotations__)
     assert set(tipos.Parcial.__annotations__) == {"nombre", "hasta"}
-    assert {"enunciado", "opciones", "respuesta_correcta"} <= set(tipos.Pregunta.__annotations__)
+    assert {"enunciado", "opciones", "respuesta_correcta", "tarjeta_id"} <= set(
+        tipos.Pregunta.__annotations__
+    )
+
+
+def test_el_puerto_llm_declara_formato_json():
+    import inspect
+
+    from modular_learning.core.ports.llm import LLMPort
+
+    assert "formato_json" in inspect.signature(LLMPort.generar_texto).parameters

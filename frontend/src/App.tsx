@@ -12,10 +12,12 @@ import {
 import { Toaster } from 'sonner'
 import { api, EVENTO_SESION_EXPIRADA } from '@/api/client'
 import type { Usuario } from '@/api/types'
+import { LimiteDeErrores } from '@/components/LimiteDeErrores'
+import { PantallaError } from '@/components/PantallaError'
 import { Sidebar } from '@/components/layout/Sidebar'
-import { Button } from '@/components/ui/button'
 import { SesionContext } from '@/hooks/useSesion'
 import { destinoTrasEntrar, rutaDeAcceso } from '@/lib/acceso'
+import { ErrorAPI } from '@/lib/errores'
 import { borrarTutoria } from '@/lib/tutoriaGuardada'
 import type { ContextoSesion } from '@/hooks/useSesion'
 
@@ -71,6 +73,12 @@ function TrasEntrar() {
   return <Navigate to={destinoTrasEntrar(params.get('volver'))} replace />
 }
 
+/** Una dirección que no existe en la aplicación: lo dice en lugar de llevar a Hoy sin avisar. */
+function PaginaNoEncontrada() {
+  const { pathname } = useLocation()
+  return <PantallaError error={new ErrorAPI(404, `La página «${pathname}» no existe.`)} />
+}
+
 /** Marco de la aplicación: barra lateral y columna de contenido. */
 function Marco() {
   const { pathname } = useLocation()
@@ -87,9 +95,11 @@ function Marco() {
         <div className="mx-auto max-w-5xl px-4 py-8 sm:px-8 md:py-12">
           {/* key={pathname}: cada vista entra con un fundido; las pestañas (?tab=) no la reinician */}
           <div key={pathname} className="animar-entrada">
-            <Suspense fallback={<Cargando />}>
-              <Outlet />
-            </Suspense>
+            <LimiteDeErrores>
+              <Suspense fallback={<Cargando />}>
+                <Outlet />
+              </Suspense>
+            </LimiteDeErrores>
           </div>
         </div>
       </main>
@@ -99,7 +109,7 @@ function Marco() {
 
 type EstadoAcceso =
   | { fase: 'cargando' }
-  | { fase: 'error'; mensaje: string }
+  | { fase: 'error'; error: unknown }
   | {
       fase: 'listo'
       autenticacion: boolean
@@ -137,7 +147,7 @@ function PuertaAcceso({ children }: { children: ReactNode }) {
       .catch((err) =>
         setEstado({
           fase: 'error',
-          mensaje: err instanceof Error ? err.message : 'No hay conexión con el servidor.',
+          error: err,
         })
       )
   }, [])
@@ -193,19 +203,14 @@ function PuertaAcceso({ children }: { children: ReactNode }) {
 
   if (estado.fase === 'error') {
     return (
-      <PantallaCompleta>
-        <div role="alert" className="max-w-sm space-y-3 text-center">
-          <p className="text-sm text-rose-800 dark:text-rose-200">
-            No pude comprobar tu sesión: {estado.mensaje}
-          </p>
-          <Button
-            onClick={() => {
-              setEstado({ fase: 'cargando' })
-              consultar()
-            }}
-          >Reintentar</Button>
-        </div>
-      </PantallaCompleta>
+      <PantallaError
+        pantallaCompleta
+        error={estado.error}
+        alReintentar={() => {
+          setEstado({ fase: 'cargando' })
+          consultar()
+        }}
+      />
     )
   }
 
@@ -246,9 +251,11 @@ export default function App() {
           <Route
             path="/guia/:id/imprimir"
             element={
-              <Suspense fallback={<Cargando />}>
-                <GuiaImprimirView />
-              </Suspense>
+              <LimiteDeErrores>
+                <Suspense fallback={<Cargando />}>
+                  <GuiaImprimirView />
+                </Suspense>
+              </LimiteDeErrores>
             }
           />
           <Route path="/entrar" element={<TrasEntrar />} />
@@ -271,7 +278,7 @@ export default function App() {
             <Route path="/config" element={<RedirigirConQuery ruta="/ajustes" tab="config" />} />
             <Route path="/silabos" element={<RedirigirConQuery ruta="/asignaturas" />} />
             <Route path="/material" element={<RedirigirConQuery ruta="/asignaturas" tab="material" />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<PaginaNoEncontrada />} />
           </Route>
         </Routes>
       </PuertaAcceso>

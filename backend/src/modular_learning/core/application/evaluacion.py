@@ -9,6 +9,7 @@ from typing import Any
 
 from modular_learning.core.application.repaso import RepasoService
 from modular_learning.core.domain.materias import (
+    MateriaNoEncontrada,
     filtro_materia,
     resolver_materia,
     slug_de_filtro,
@@ -83,7 +84,9 @@ class EvaluacionService:
         Obtiene las clases completadas como [{materia, tema}] a través de los cronogramas.
         Con `materia` solo devuelve las de esa asignatura (se compara por slug).
         """
-        es_de = filtro_materia(materia)  # valida antes de tocar nada: «!!!» no es «todas»
+        # Valida antes de tocar nada («!!!» no es «todas») y reconoce nombres antiguos
+        catalogo = self.materia_repo.listar() if self.materia_repo and materia else None
+        es_de = filtro_materia(materia, catalogo)
         buscada = slug_de_filtro(materia)
         cronogramas = self.cronograma_repo.listar_cronogramas()
         if not cronogramas:
@@ -105,7 +108,9 @@ class EvaluacionService:
                     if tema and item not in temas_completados:
                         temas_completados.append(item)
         if buscada and not con_cronograma and not self._en_catalogo(buscada):
-            raise ValueError(f"No encuentro la asignatura «{(materia or '').strip()[:80]}».")
+            raise MateriaNoEncontrada(
+                f"No encuentro la asignatura «{(materia or '').strip()[:80]}»."
+            )
         return temas_completados
 
     def _en_catalogo(self, slug: str) -> bool:
@@ -178,10 +183,14 @@ Devuelve ÚNICAMENTE el JSON válido, sin bloques markdown de código adicionale
                 mezclada = mezclar_opciones(p)
             except (ValueError, AttributeError, TypeError):
                 continue
+            # Sin «materia» la pregunta no crearía tarjeta de repaso: se deduce de las clases
+            materia_p = str(p.get("materia") or "").strip() or _materia_probable(
+                temas_completados, str(p.get("tema") or "")
+            )
             preguntas.append(
                 {
                     **mezclada,
-                    "materia": self._nombre_materia(str(p.get("materia") or "")),
+                    "materia": self._nombre_materia(materia_p),
                     "tema": str(p.get("tema") or ""),
                     "explicacion": str(p.get("explicacion") or ""),
                 }
@@ -189,7 +198,7 @@ Devuelve ÚNICAMENTE el JSON válido, sin bloques markdown de código adicionale
 
         if not preguntas:
             raise RuntimeError("El LLM no generó preguntas válidas para el quiz.")
-        return preguntas
+        return preguntas[:cantidad]  # el modelo a veces devuelve más de las pedidas
 
     def evaluar_respuestas(
         self, preguntas: list[Pregunta], respuestas: list[str]
@@ -223,6 +232,19 @@ Devuelve ÚNICAMENTE el JSON válido, sin bloques markdown de código adicionale
             "porcentaje": round(aciertos / total * 100) if total else 0,
             "detalle": detalle,
         }
+
+
+def _materia_probable(temas_completados: list[dict[str, str]], tema: str) -> str:
+    """
+    La asignatura de una pregunta que no la trae: la de su tema, o la única asignatura de las
+    clases usadas. Vacío si no se puede saber.
+    """
+    clave = " ".join(tema.lower().split())
+    for item in temas_completados:
+        if clave and " ".join(item["tema"].lower().split()) == clave:
+            return item["materia"]
+    materias = {item["materia"] for item in temas_completados}
+    return materias.pop() if len(materias) == 1 else ""
 
 
 __all__ = [

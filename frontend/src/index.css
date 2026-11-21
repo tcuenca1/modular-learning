@@ -196,6 +196,34 @@
     font-size: 0.95rem;
     line-height: 1.7;
   }
+  /* En el móvil, nada de lo que escribe la IA debe ensanchar la página: las palabras largas y el
+     código en línea se parten; tablas, bloques de código y fórmulas en bloque se desplazan
+     dentro de su caja. */
+  .prose,
+  .texto-partible {
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+  .prose .tabla-desplazable,
+  .prose .katex-display {
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  .prose .tabla-desplazable table {
+    overflow-wrap: normal;
+  }
+  @media print {
+    /* En papel no hay desplazamiento: se ve todo y la tabla se ajusta a la hoja */
+    .prose .tabla-desplazable,
+    .prose .katex-display {
+      overflow: visible;
+    }
+    /* break-word (no anywhere): solo parte una palabra si no cabe, sin estrechar columnas */
+    .prose .tabla-desplazable table {
+      overflow-wrap: break-word;
+    }
+  }
   .prose > * + * {
     margin-top: 0.9em;
   }
@@ -378,14 +406,19 @@
 }
 
 @media print {
+  /* Sin margen de página: Chrome y Edge solo imprimen fecha, URL y número de página en ese
+     margen, así que con 0 no aparecen y no hay que desactivarlos en el diálogo. El margen real
+     lo pone el relleno de cada página (abajo), repetido en cada hoja con box-decoration-break. */
   @page {
     size: A5;
-    margin: 13mm 11mm 15mm;
+    margin: 0;
   }
   html,
   body,
   .hoja-fondo {
     background: white !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
   .no-imprimir {
     display: none !important;
@@ -395,7 +428,9 @@
     padding: 0;
   }
   .pagina {
-    padding: 0;
+    padding: 13mm 11mm 15mm;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
     box-shadow: none;
     border-radius: 0;
   }

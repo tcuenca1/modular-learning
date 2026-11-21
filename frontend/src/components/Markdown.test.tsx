@@ -47,3 +47,17 @@ describe('Markdown con fórmulas (KaTeX)', () => {
     expect(salida).toContain('class="katex')
   })
 })
+
+describe('Markdown en el móvil', () => {
+  it('las tablas van dentro de una caja que se desplaza', () => {
+    const salida = renderToStaticMarkup(<Markdown>{'| a | b |\n|---|---|\n| 1 | 2 |'}</Markdown>)
+    expect(salida).toMatch(/<div class="tabla-desplazable"><table>/)
+  })
+
+  it('el texto de una línea se puede partir', () => {
+    expect(renderToStaticMarkup(<TextoConFormulas>{'palabralarguisima'}</TextoConFormulas>)).toContain(
+      'class="texto-partible"'
+    )
+  })
+})
+

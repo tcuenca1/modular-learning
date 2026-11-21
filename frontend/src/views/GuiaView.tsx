@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import type { MateriaConCronograma } from '@/lib/asignaturas'
 import { clave, esCompletada, formatoCorto, materiasConCronograma, parsearFecha } from '@/lib/asignaturas'
 import { describirCorte, resolverIndiceHasta } from '@/lib/parciales'
-import { MAXIMO_CLASES_GUIA, NOMBRE_EXTENSION, extensionPara } from '@/lib/guias'
+import { MAXIMO_CLASES_GUIA, NOMBRE_EXTENSION, enlaceGuardarPdf, extensionPara } from '@/lib/guias'
 import { cn } from '@/lib/utils'
 
 type EstadoClase = 'espera' | 'generando' | 'lista' | 'error'
@@ -87,16 +87,16 @@ function Generacion({
       ) : (
         <div className="flex flex-col gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800">
           <p className="text-sm text-slate-600 dark:text-slate-400">
-            Lista. Descárgala directamente en PDF o ábrela para imprimirla; al volver te preguntaré cómo te fue.
+            Lista. Guárdala en PDF o imprímela; al volver te preguntaré cómo te fue.
           </p>
           <div className="flex items-center gap-2">
-            <a
-              href={`/api/guias/${guia.id}/pdf`}
-              download
+            {/* Abre la vista de impresión y su diálogo: el PDF sale con el mismo diseño */}
+            <Link
+              to={enlaceGuardarPdf(guia.id)}
               className="inline-flex shrink-0 items-center justify-center gap-2 rounded-md bg-indigo-700 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-800 dark:bg-indigo-400 dark:text-slate-950 dark:hover:bg-indigo-300"
             >
               <Download className="h-4 w-4" /> Descargar PDF
-            </a>
+            </Link>
             <Link
               to={`/guia/${guia.id}/imprimir`}
               className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
@@ -159,14 +159,13 @@ function ListaGuias({
                         ¿Cómo te fue?
                       </Link>
                     )}
-                    <a
-                      href={`/api/guias/${g.id}/pdf`}
-                      download
-                      title="Descargar PDF directamente"
+                    <Link
+                      to={enlaceGuardarPdf(g.id)}
+                      title="Guardar como PDF"
                       className="inline-flex items-center gap-1 font-medium text-indigo-700 hover:underline hover:underline-offset-4 dark:text-indigo-300"
                     >
                       <Download className="h-3 w-3" /> PDF
-                    </a>
+                    </Link>
                     <Link
                       to={`/guia/${g.id}/imprimir`}
                       className="text-slate-500 hover:underline hover:underline-offset-4 dark:text-slate-400 text-xs"

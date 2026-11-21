@@ -80,7 +80,7 @@ def test_analizar_e_ingestar_y_trazabilidad(servicio, inspector, boveda):
 
 
 def test_ingestar_proyecto_inexistente_falla(servicio):
-    with pytest.raises(ValueError):
+    with pytest.raises(LookupError):  # 404
         servicio.analizar_e_ingestar_proyecto("Web", "nada", "general", "/no/existe")
 
 

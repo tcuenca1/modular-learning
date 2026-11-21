@@ -416,7 +416,7 @@ export function TutoriaView() {
         {/* Layout en dos columnas: Stepper lateral + Explicación activa */}
         <div className="grid gap-6 lg:grid-cols-12">
           {/* Stepper lateral */}
-          <div className="lg:col-span-4 space-y-4">
+          <div className="min-w-0 lg:col-span-4 space-y-4">
             <Card>
               <CardHeader className="p-4 pb-2 border-b border-slate-100 dark:border-slate-800">
                 <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center justify-between">
@@ -497,7 +497,7 @@ export function TutoriaView() {
           </div>
 
           {/* Área principal de explicación y dudas */}
-          <div className="lg:col-span-8 space-y-6">
+          <div className="min-w-0 lg:col-span-8 space-y-6">
             <Card className="shadow-sm">
               <CardHeader className="border-b border-slate-100 p-6 pb-4 dark:border-slate-800">
                 <div className="flex items-center justify-between">
