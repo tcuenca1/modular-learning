@@ -30,6 +30,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   sesiones abiertas y tutoría retomada.
 - `ML_PROXIES_CONFIABLES` para obtener la IP real del visitante detrás de proxies.
 - Límite global de intentos de inicio de sesión (antes de calcular el hash) y por origen.
+- Cuestionario y repaso por asignatura y con número de preguntas (3, 5 o 10) en Estudiar ›
+  Repaso; en la CLI, `ml quiz --materia "Redes I" --cantidad 5`. Una asignatura escrita solo
+  con símbolos responde 422 en vez de tomarse como «todas».
 
 ### Cambiado
 - Las fuentes se sirven desde la propia app: la web ya no pide nada a Google.

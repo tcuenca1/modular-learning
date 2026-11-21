@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from typing import Any
 
@@ -81,6 +82,32 @@ class Materia:
         return cls(slug=slug, nombre=nombre or slug) if slug else None
 
 
+def slug_de_filtro(texto: str | None) -> str | None:
+    """
+    Slug con el que filtrar por asignatura; None si no se pidió filtro (vacío o solo espacios).
+
+    El texto se valida como el nombre de una asignatura nueva (`validar_nombre_materia`): uno
+    sin letras ni números (`!!!`, `日本語`), demasiado largo o con barras es un error y no se
+    trata como «sin filtro», porque devolvería todas las asignaturas sin avisar.
+    """
+    if texto is None or not texto.strip():
+        return None
+    return slug_materia(validar_nombre_materia(texto))
+
+
+def filtro_materia(texto: str | None) -> Callable[..., bool]:
+    """
+    Función que dice si alguno de los nombres que recibe es de la asignatura pedida.
+
+    Sin filtro (None o vacío) acepta todo. Compara por slug, así que da igual escribir
+    «Redes I», «REDES_I» o «redes-i». Lanza NombreMateriaInvalido como `slug_de_filtro`.
+    """
+    buscada = slug_de_filtro(texto)
+    if buscada is None:
+        return lambda *_nombres: True
+    return lambda *nombres: any(slug_materia(str(n)) == buscada for n in nombres if n)
+
+
 def resolver_materia(materias: list[Materia], texto: str) -> Materia | None:
     """Busca en el catálogo por slug o por nombre, sin importar mayúsculas, tildes ni separadores."""
     buscado = slug_materia(texto)
@@ -101,7 +128,9 @@ __all__ = [
     "MateriaDuplicada",
     "MateriaNoEncontrada",
     "NombreMateriaInvalido",
+    "filtro_materia",
     "resolver_materia",
+    "slug_de_filtro",
     "slug_materia",
     "validar_nombre_materia",
 ]

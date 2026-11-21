@@ -14,21 +14,6 @@ estar ya resueltos; si no se reproduce, anótalo y no cambies nada.
 
 ## 1. Funcionalidad (prioridad alta)
 
-### F1. Cuestionario y repaso por asignatura y con número de preguntas
-Está implementado en el parche `docs/parches/F1-cuestionario-y-repaso-por-asignatura.patch`
-(traído de la carpeta antigua; aplica limpio con `git apply`):
-`EvaluacionService.generar_quiz(materia, cantidad)`, `RepasoService.pendientes/
-preguntas_pendientes/resumen(materia)`, parámetros `materia` y `cantidad` en los routers `quiz`
-y `repaso`, selector en `QuizView.tsx` y tests. Aplicarlo, comprobar que pasa todo, borrar el
-parche y corregir lo que encontró la revisión:
-- Una `materia` no vacía cuyo slug queda vacío (`"???"`, `"日本語"`) no debe convertirse en
-  «todas las asignaturas»: responder 422 / `ValueError`.
-- Limitar `materia` a la longitud máxima de un nombre y validarla como en `NuevaMateria`.
-- Un único helper de filtro en `core/domain/materias.py` (hoy el patrón se repetía en tres sitios).
-- `QuizView`: cancelar la carga del resumen al cambiar rápido de asignatura y avisar si falla
-  la carga del selector; no usar `URLSearchParams.size`.
-- CLI: `ml quiz --materia --cantidad`.
-
 ### F2. Prueba funcional completa con Gemini real
 Nadie ha recorrido todos los flujos con la IA real desde la v1.0.0. Hacerlo en una copia de los
 datos de ejemplo y anotar cada fallo aquí:

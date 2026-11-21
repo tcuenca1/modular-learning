@@ -5,9 +5,12 @@ from __future__ import annotations
 import random
 from datetime import date, timedelta
 
+import pytest
+
 from modular_learning.core.application.evaluacion import EvaluacionService
 from modular_learning.core.application.repaso import RepasoService
 from modular_learning.core.application.tutoria import TutoriaService
+from modular_learning.core.domain.materias import NombreMateriaInvalido
 from tests.unit.application.fake_adapters import (
     FakeLLM,
     InMemoryAjustesPort,
@@ -92,6 +95,41 @@ def test_pendientes_y_preguntas_pendientes_conservan_la_tarjeta():
     # Responder la pendiente usa la misma tarjeta (no crea otra)
     servicio.registrar_resultados(preguntas, _detalle(True), hoy=manana)
     assert len(servicio.tarjetas_repo.listar()) == 2
+
+
+def test_pendientes_y_resumen_se_filtran_por_materia():
+    servicio = _servicio()
+    otra = {
+        "enunciado": "¿Qué es una clave primaria?",
+        "opciones": ["A) Única", "B) Repetida", "C) Nula", "D) Externa"],
+        "respuesta_correcta": "A) Única",
+        "materia": "Bases de Datos",
+        "tema": "Modelo relacional",
+    }
+    servicio.registrar_resultados([*PREGUNTAS, otra], _detalle(False, True, False), hoy=HOY)
+    manana = HOY + timedelta(days=1)
+
+    assert len(servicio.pendientes(manana)) == 3
+    assert [t.materia for t in servicio.pendientes(manana, "bases de datos")] == ["Bases de Datos"]
+    assert len(servicio.pendientes(manana, "REDES")) == 2
+    assert servicio.pendientes(manana, "Inexistente") == []
+    assert servicio.pendientes(manana, "   ") == servicio.pendientes(manana)
+
+    preguntas = servicio.preguntas_pendientes(manana, materia="Redes")
+    assert {p["materia"] for p in preguntas} == {"Redes"}
+
+    assert servicio.resumen(manana, materia="Bases de Datos") == {
+        "pendientes_hoy": 1,
+        "total": 1,
+        "dominadas": 0,
+    }
+    assert servicio.resumen(manana)["total"] == 3
+
+    # Un filtro sin letras ni números es un error, no «todas las asignaturas»
+    with pytest.raises(NombreMateriaInvalido):
+        servicio.pendientes(manana, "!!!")
+    with pytest.raises(NombreMateriaInvalido):
+        servicio.resumen(manana, materia="../../")
 
 
 def test_resumen_y_fallos_previos():

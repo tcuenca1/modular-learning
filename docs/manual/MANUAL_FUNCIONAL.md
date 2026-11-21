@@ -490,8 +490,8 @@ A continuación se especifican los **20 casos de uso (`CU-01` a `CU-20`)** que c
 - **Actor:** Estudiante.
 - **Precondiciones:** Tener al menos una asignatura con clases completadas en su cronograma y clave de Gemini activa.
 - **Flujo principal (Interfaz Web):**
-  1. En **Estudiar › Repaso** (`/estudiar?tab=repaso`, `frontend/src/views/EstudiarView.tsx:16-71` → `frontend/src/views/QuizView.tsx:32-559`), el estudiante pulsa «Preguntas nuevas sobre temas vistos» (`handleGenerarQuiz('nuevas')`, `QuizView.tsx:62-86, 294, 540`).
-  2. El cliente invoca `api.generarQuiz()` (`frontend/src/api/client.ts:361-364`) → `GET /api/quiz/generar` (`backend/src/modular_learning/apps/api/routers/quiz.py:31-42`) → `EvaluacionService.generar_quiz()` (`core/application/evaluacion.py:92-156`):
+  1. En **Estudiar › Repaso** (`/estudiar?tab=repaso`, `frontend/src/views/EstudiarView.tsx:16-71` → `frontend/src/views/QuizView.tsx`), el estudiante elige la asignatura («Todas» por defecto) y la cantidad de preguntas (3, 5 o 10) y pulsa «Preguntas nuevas sobre temas vistos» (`handleGenerarQuiz('nuevas')`, `QuizView.tsx:62-86, 294, 540`).
+  2. El cliente invoca `api.generarQuiz({ materia, cantidad })` → `GET /api/quiz/generar?materia=…&cantidad=…` (`backend/src/modular_learning/apps/api/routers/quiz.py:31-42`) → `EvaluacionService.generar_quiz()` (`core/application/evaluacion.py:92-156`):
      - Obtiene las clases con `estado == "completado"` de los cronogramas (`obtener_temas_completados`, `evaluacion.py:73-90`).
      - Selecciona hasta 5 temas al azar y solicita a Gemini un cuestionario de opción múltiple (`04_generador_quiz.md`, `evaluacion.py:99-125`), mezclando el orden de las opciones con `mezclar_opciones` (`evaluacion.py:24-47`).
   3. El router invoca `publicar_quiz(store, preguntas)` (`routers/quiz.py:23-28`), que guarda las preguntas completas (con `respuesta_correcta` y `explicacion`) en `SessionStore.guardar_quiz` (`apps/api/session_store.py:26-27`) y devuelve al navegador solo la copia pública (`_pregunta_publica`, `routers/quiz.py:15-20`, sin `respuesta_correcta` ni `explicacion`) junto con `quiz_id`.
@@ -499,10 +499,13 @@ A continuación se especifican los **20 casos de uso (`CU-01` a `CU-20`)** que c
   5. El router recupera y elimina el quiz de `SessionStore.eliminar_quiz(req.quiz_id)` (`routers/quiz.py:48`), llama a `EvaluacionService.evaluar_respuestas(preguntas, req.respuestas)` (`core/application/evaluacion.py:158-188`) y registra los resultados en `RepasoService.registrar_resultados` (`core/application/repaso.py:43-87`), que crea o actualiza las tarjetas en `repaso/tarjetas.json` con el algoritmo SM-2 y añade un evento en `repaso/historial.json`.
   6. En la pantalla de resultados (`QuizView.tsx:160-318`), cada pregunta fallada muestra un enlace «Repasar este tema con el tutor» (`enlaceRepaso`, `líneas 134-139, 267-275`), que abre **Estudiar › Tutoría** pre-configurada con la asignatura, el tema y el enunciado fallado como enfoque.
 - **Flujo alternativo (CLI `ml quiz`):**
-  1. El estudiante ejecuta `ml quiz` (`apps/cli/main.py:44-49` → `apps/cli/commands/quiz.py:14-81`).
+  1. El estudiante ejecuta `ml quiz` (opcionalmente `--materia "Redes I"` y `--cantidad 5`, de 1 a 10) (`apps/cli/main.py` → `apps/cli/commands/quiz.py`).
   2. Genera el cuestionario con `evaluacion_service.generar_quiz()`, presenta cada pregunta interactivamente en la terminal, evalúa con `evaluar_respuestas`, registra en `repaso_service.registrar_resultados` y muestra la calificación y explicación de cada respuesta (`apps/cli/commands/quiz.py:28-76`).
 - **Errores:**
-  - Si aún no hay clases completadas en ningún cronograma → `HTTP 400` (`routers/quiz.py:39`).
+  - Si aún no hay clases completadas en ningún cronograma (o en la asignatura elegida) → `HTTP 400`.
+  - Una asignatura sin letras ni números (`???`), de más de 80 caracteres o con barras → `HTTP 422`;
+    nunca se interpreta como «todas las asignaturas». Lo mismo vale para `GET /api/repaso/resumen`
+    y `GET /api/repaso/pendientes`, que también aceptan `?materia=`.
   - `quiz_id` inexistente o ya calificado en `SessionStore` → `HTTP 404` (`routers/quiz.py:50`).
 - **Datos que lee y escribe:**
   - Lee: `schedules/<slug>_cronograma.json`, `config/materias.json`, `SessionStore`.

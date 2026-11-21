@@ -42,11 +42,18 @@ def cmd_im() -> None:
 
 
 @app.command("quiz")
-def cmd_quiz() -> None:
+def cmd_quiz(
+    materia: str | None = typer.Option(
+        None, "--materia", "-m", help="Solo preguntas de esta asignatura (por defecto, todas)."
+    ),
+    cantidad: int = typer.Option(
+        3, "--cantidad", "-n", min=1, max=10, help="Número de preguntas nuevas (1 a 10)."
+    ),
+) -> None:
     """Motor de Recuerdo Activo (Quiz interactivo de temas completados)."""
     from modular_learning.apps.cli.commands import quiz
 
-    quiz.run()
+    quiz.run(materia=materia, cantidad=cantidad)
 
 
 @app.command("stats")

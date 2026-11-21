@@ -7,6 +7,7 @@ from collections import defaultdict
 from datetime import date, datetime
 from typing import Any
 
+from modular_learning.core.domain.materias import filtro_materia
 from modular_learning.core.domain.repaso_espaciado import Tarjeta, id_tarjeta, programar
 from modular_learning.core.ports.repaso import HistorialRepo, TarjetasRepo
 
@@ -119,20 +120,24 @@ class RepasoService:
         self.historial_repo.registrar(evento)
 
     # ------------------------------------------------------------------ consultas
-    def pendientes(self, hoy: date | None = None) -> list[Tarjeta]:
-        """Tarjetas cuya próxima revisión ya llegó, las más atrasadas primero."""
+    def pendientes(self, hoy: date | None = None, materia: str | None = None) -> list[Tarjeta]:
+        """Tarjetas vencidas (de `materia`, si se indica), las más atrasadas primero."""
         hoy = hoy or _hoy()
-        vencidas = [t for t in self.tarjetas_repo.listar() if t.vence(hoy)]
+        es_de = filtro_materia(materia)
+        vencidas = [t for t in self.tarjetas_repo.listar() if t.vence(hoy) and es_de(t.materia)]
         return sorted(vencidas, key=lambda t: t.proxima or "")
 
     def preguntas_pendientes(
-        self, hoy: date | None = None, limite: int = LIMITE_REPASO_DIARIO
+        self,
+        hoy: date | None = None,
+        limite: int = LIMITE_REPASO_DIARIO,
+        materia: str | None = None,
     ) -> list[dict[str, Any]]:
         """Arma un repaso con las tarjetas vencidas, barajando de nuevo sus opciones."""
         from modular_learning.core.application.evaluacion import mezclar_opciones
 
         preguntas = []
-        for t in self.pendientes(hoy)[:limite]:
+        for t in self.pendientes(hoy, materia)[:limite]:
             mezclada = mezclar_opciones(
                 {
                     "enunciado": t.enunciado,
@@ -152,10 +157,11 @@ class RepasoService:
             )
         return preguntas
 
-    def resumen(self, hoy: date | None = None) -> dict[str, Any]:
-        """Conteos para la pantalla de inicio y de repaso."""
+    def resumen(self, hoy: date | None = None, materia: str | None = None) -> dict[str, Any]:
+        """Conteos para la pantalla de inicio y de repaso, de todas las asignaturas o de una."""
         hoy = hoy or _hoy()
-        tarjetas = self.tarjetas_repo.listar()
+        es_de = filtro_materia(materia)
+        tarjetas = [t for t in self.tarjetas_repo.listar() if es_de(t.materia)]
         return {
             "pendientes_hoy": sum(1 for t in tarjetas if t.vence(hoy)),
             "total": len(tarjetas),

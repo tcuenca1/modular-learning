@@ -108,7 +108,7 @@ ml --help         # lista todos los subcomandos
 ml init           # tutoría guiada en la terminal
 ml es             # extrae las clases de un sílabo y genera su cronograma
 ml im             # ingesta interactiva de documentos
-ml quiz           # cuestionario sobre temas completados
+ml quiz           # cuestionario sobre temas completados (--materia, --cantidad)
 ml stats          # progreso por asignatura y plugins activos
 ml up             # actualiza la memoria de un plugin práctico
 ```
