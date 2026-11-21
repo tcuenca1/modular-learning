@@ -140,7 +140,7 @@ Con `ML_REQUIERE_ACCESO=1` (lo fijan el `Dockerfile` y el `docker-compose.yml`) 
 
 | Variable | Para qué |
 |---|---|
-| `ML_PROVEEDOR_IA` | `gemini` (por defecto) u `openai` (cualquier API compatible con la de OpenAI) |
+| `ML_PROVEEDOR_IA` | `gemini` (por defecto) u `openai` (cualquier API compatible con la de OpenAI); otro valor detiene el arranque |
 | `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_MODELO_RESPALDO` | Clave y modelos de Gemini |
 | `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_MODELO_RESPALDO` | URL base, clave y modelos del proveedor compatible con OpenAI (solo con `ML_PROVEEDOR_IA=openai`) |
 | `ML_DATA_DIR` | Carpeta de datos (modo archivos) |

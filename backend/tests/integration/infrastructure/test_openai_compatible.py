@@ -295,3 +295,19 @@ def test_la_api_dice_que_proveedor_usa(entorno, servidor, tmp_path):
     # La cuota por cuenta envuelve también a este proveedor, y la consulta llega al simulado
     servidor.texto("hola desde el simulado")
     assert contenedor.tutoria_service.llm.generar_texto("hola") == "hola desde el simulado"
+
+
+def test_un_proveedor_mal_escrito_detiene_el_arranque(monkeypatch):
+    # Hallazgo QA-03 de la ronda 3: antes arrancaba y toda la API respondía 500
+    from modular_learning.apps.api import main
+
+    monkeypatch.setenv("ML_PROVEEDOR_IA", "claude")
+    with pytest.raises(SystemExit, match="ML_PROVEEDOR_IA"):
+        main.comprobar_proveedor_ia()
+    llamadas: list[object] = []
+    monkeypatch.setattr("uvicorn.run", lambda *a, **k: llamadas.append(a))
+    with pytest.raises(SystemExit):
+        main.run()
+    assert llamadas == []
+    monkeypatch.setenv("ML_PROVEEDOR_IA", "openai")
+    main.comprobar_proveedor_ia()

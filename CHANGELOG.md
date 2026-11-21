@@ -10,7 +10,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   `settings`); la documentación ya lo daba por hecho.
 - Proveedor de IA compatible con OpenAI (OpenAI, Groq, OpenRouter, DeepSeek, Ollama, LM Studio)
   con `ML_PROVEEDOR_IA=openai` y `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `OPENAI_MODEL` y
-  `OPENAI_MODELO_RESPALDO`. Gemini sigue siendo el valor por defecto.
+  `OPENAI_MODELO_RESPALDO`. Gemini sigue siendo el valor por defecto; un valor desconocido en
+  `ML_PROVEEDOR_IA` detiene el arranque con el motivo.
 - Registro de cuenta desde la pantalla de acceso, desactivado por defecto: con código de
   invitación (`ML_CODIGO_REGISTRO`) o abierto (`ML_REGISTRO_ABIERTO=1`), con límite de intentos
   por origen y tope de cuentas (`ML_MAX_CUENTAS`).
