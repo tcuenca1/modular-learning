@@ -22,29 +22,67 @@ logger = logging.getLogger("modular_learning.api")
 
 MENSAJE_ERROR_INTERNO = "Ocurrió un error interno. Revisa el registro del servidor."
 
-# Un trozo de ruta no lleva espacios ni comillas; los siguientes trozos separados por un espacio
-# siguen siendo de la ruta si contienen una barra («Mis documentos\\x.pdf»)
-_TROZO = r"[^\s'\"`<>|]"
-_RUTA_WINDOWS = re.compile(rf"[A-Za-z]:[\\/]{_TROZO}*(?: {_TROZO}*\\{_TROZO}*)*")
-_RUTA_POSIX = re.compile(
-    rf"(?<![\w.:])/(?:[^\s/'\"`<>|]+/)+{_TROZO}*(?: [^\s/'\"`<>|]+/{_TROZO}*)*"
+# Dónde empieza una ruta absoluta: unidad de Windows (no precedida de letra, para no tomar
+# `https:` por una unidad), carpeta compartida UNC (`\\\\servidor\\recurso`) o raíz POSIX.
+_INICIO_RUTA = re.compile(
+    r"(?<![A-Za-z])[A-Za-z]:[\\/]"
+    r"|(?<![\w\\/:])\\\\[^\s\\/]+[\\/]"
+    r"|(?<![\w.:/])/(?=[^\s/'\"`<>|]+/)"
 )
+# Lo que puede formar parte de una ruta: hasta el salto de línea o una comilla
+_RESTO_LINEA = re.compile(r"[^\n'\"`<>|]*")
 # Signos que cierran la frase y no forman parte de la ruta
 _CIERRE = ".,;:)]}»!?"
 
 
-def _reemplazar(coincidencia: re.Match[str]) -> str:
-    ruta = coincidencia.group(0)
-    recortada = ruta.rstrip(_CIERRE)
-    return "<ruta>" + ruta[len(recortada) :]
+def _fin_de_ruta(texto: str, inicio: int) -> int:
+    """
+    Dónde termina la ruta que empieza en `inicio`: al final de la última palabra que aún lleva
+    un separador (`/` o `\\`) antes del salto de línea o de una comilla. Así se tapa entera
+    aunque tenga espacios («Mis documentos\\x.pdf») y se conserva lo que sigue.
+    """
+    resto = _RESTO_LINEA.match(texto, inicio)
+    fin_linea = resto.end() if resto else len(texto)
+    siguiente = _INICIO_RUTA.search(texto, inicio + 2, fin_linea)
+    if siguiente is not None:  # otra ruta en la misma línea: esta acaba antes
+        fin_linea = siguiente.start()
+    tramo = texto[inicio:fin_linea]
+    ultimo = max(tramo.rfind("/"), tramo.rfind("\\"))
+    fin = inicio + ultimo + 1
+    while fin < fin_linea and not texto[fin].isspace():
+        fin += 1
+    while fin > inicio and texto[fin - 1] in _CIERRE:
+        fin -= 1
+    return fin
 
 
 def sin_rutas(texto: str) -> str:
     """
-    Sustituye las rutas absolutas (Windows o POSIX) de un mensaje por «<ruta>» y deja el resto
-    del mensaje intacto, incluida la puntuación que sigue a la ruta.
+    Sustituye las rutas absolutas (Windows, UNC o POSIX) de un mensaje por «<ruta>» y deja el
+    resto del mensaje intacto. Ante la duda tapa de más: es mejor perder una palabra que enseñar
+    el nombre de una carpeta del servidor. Las URL (`https://…`) no se tocan.
     """
-    return _RUTA_POSIX.sub(_reemplazar, _RUTA_WINDOWS.sub(_reemplazar, texto))
+    partes: list[str] = []
+    pos = 0
+    while (inicio := _INICIO_RUTA.search(texto, pos)) is not None:
+        comienzo = inicio.start()
+        if texto[max(0, comienzo - 3) : comienzo].endswith(("//", ":/")) or _es_url(
+            texto, comienzo
+        ):
+            partes.append(texto[pos : inicio.end()])
+            pos = inicio.end()
+            continue
+        fin = _fin_de_ruta(texto, comienzo)
+        partes.append(texto[pos:comienzo] + "<ruta>")
+        pos = fin
+    partes.append(texto[pos:])
+    return "".join(partes)
+
+
+def _es_url(texto: str, comienzo: int) -> bool:
+    """La barra forma parte de una URL (`esquema://host/...`) de la misma palabra."""
+    palabra = texto[:comienzo].rsplit(None, 1)[-1] if texto[:comienzo].strip() else ""
+    return "://" in palabra
 
 
 def error_cliente(e: Exception, status: int | None = None) -> HTTPException:

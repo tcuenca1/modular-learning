@@ -72,8 +72,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   `materia` y `tema` tienen longitud máxima.
 - En Asignaturas › Material y › Proyectos, el filtro por asignatura no encontraba nada en las
   asignaturas de varias palabras (el registro guarda el slug y la vista comparaba el nombre).
-- Los mensajes de error con una ruta en medio quedan legibles: antes una ruta de Windows se
-  comía el resto del mensaje y una con espacios dejaba trozos de la ruta a la vista.
+- Los mensajes de error con una ruta en medio quedan legibles y la ruta se tapa entera: llega
+  hasta la última palabra con separador de la línea (o hasta la comilla), así que una carpeta
+  con espacios («Nombre Segundo Apellido») no queda a la vista. También se tapan las rutas UNC y
+  las URL (`https://…`) ya no se rompen.
 - PostgreSQL: escribir mientras otro hilo lista ya no rompe con «dictionary changed size during
   iteration»; la instantánea en memoria se reemplaza entera en vez de modificarse.
 - Un documento JSON corrupto ya no se pierde: se registra el error y, antes de sobrescribirlo,

@@ -59,3 +59,22 @@ def test_sin_rutas_con_espacios_no_deja_trozos_de_la_ruta():
     )
     assert sin_rutas("Falla /home/ana/Mis documentos/x.pdf: revisa") == "Falla <ruta>: revisa"
     assert sin_rutas("Dos: /a/b/c y D:\\x\\y fin") == "Dos: <ruta> y <ruta> fin"
+
+
+def test_sin_rutas_tapa_carpetas_de_windows_con_varios_espacios():
+    # Hallazgo AT-04 de la ronda 3: «Segundo Apellido» quedaba a la vista
+    assert sin_rutas(
+        "No se pudo leer C:\\Users\\Nombre Segundo Apellido\\Desktop\\x.pdf porque falta"
+    ) == ("No se pudo leer <ruta> porque falta")
+    assert sin_rutas("Falla C:\\Program Files (x86)\\App\\x.exe.") == "Falla <ruta>."
+    assert sin_rutas(
+        "[Errno 2] No such file or directory: 'C:\\\\Users\\\\Nombre Segundo Apellido\\\\x.pdf'"
+    ) == ("[Errno 2] No such file or directory: '<ruta>'")
+    assert "Apellido" not in sin_rutas("Falla /home/Nombre Segundo Apellido/datos/x.json")
+
+
+def test_sin_rutas_tapa_unc_y_respeta_urls():
+    assert sin_rutas("Sin acceso a \\\\servidor\\recurso\\x.pdf hoy") == "Sin acceso a <ruta> hoy"
+    assert (
+        sin_rutas("Ver https://ejemplo.org/a/b para más") == "Ver https://ejemplo.org/a/b para más"
+    )
