@@ -7,6 +7,7 @@ import binascii
 import hashlib
 import hmac
 import json
+import math
 import re
 import secrets
 import threading
@@ -215,6 +216,25 @@ class LimitadorIntentos:
     def limpiar(self, clave: str) -> None:
         with self._candado:
             self._fallos.pop(clave, None)
+
+    def excedida(self, clave: str, ahora: float) -> bool:
+        """True si la clave ya llegó al máximo de fallos en la ventana (sin lanzar)."""
+        with self._candado:
+            return len(self._vigentes(clave, ahora)) >= self.maximo
+
+    def exigir_espera_progresiva(self, clave: str, ahora: float, tope: float) -> None:
+        """
+        Tras n fallos vigentes de la clave, el siguiente intento debe esperar 2**n segundos
+        (hasta `tope`) desde el último fallo; si no, lanza DemasiadosIntentos.
+        """
+        with self._candado:
+            vigentes = self._vigentes(clave, ahora)
+            if not vigentes:
+                return
+            espera = min(2.0 ** len(vigentes), tope)
+            transcurrido = ahora - vigentes[-1]
+            if transcurrido < espera:
+                raise DemasiadosIntentos(max(1, math.ceil(espera - transcurrido)))
 
 
 __all__ = [

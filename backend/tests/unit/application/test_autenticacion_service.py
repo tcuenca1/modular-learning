@@ -261,8 +261,12 @@ def test_tope_de_fallos_por_cuenta_aunque_cambie_el_origen(servicio):
     for i in range(20):
         with pytest.raises(CredencialesInvalidas):
             servicio.iniciar_sesion("ana@correo.com", "mala-clave-123", origen=f"10.0.0.{i}")
-    with pytest.raises(DemasiadosIntentos):
-        servicio.iniciar_sesion("ana@correo.com", CLAVE, origen="10.9.9.9")  # ni desde otro origen
+    # Cuenta atacada: cada origen que ya falló espera antes de volver a probar, aunque acierte
+    for i in range(20):
+        with pytest.raises(DemasiadosIntentos):
+            servicio.iniciar_sesion("ana@correo.com", CLAVE, origen=f"10.0.0.{i}")
+    # pero la cuenta no queda bloqueada para quien no ha fallado
+    servicio.iniciar_sesion("ana@correo.com", CLAVE, origen="10.9.9.9")
 
 
 def test_el_limitador_acota_su_memoria_y_es_seguro_entre_hilos():
@@ -357,3 +361,37 @@ def test_freno_por_origen_aunque_cambie_el_usuario(servicio):
     with pytest.raises(DemasiadosIntentos):
         servicio.iniciar_sesion("ana@correo.com", CLAVE, origen="6.6.6.6")
     servicio.iniciar_sesion("ana@correo.com", CLAVE, origen="7.7.7.7")
+
+
+# ----------------------------------------------------------------------------- bloqueo por terceros
+def _atacar(servicio, origenes: int, fallos_por_origen: int) -> None:
+    for o in range(origenes):
+        for _ in range(fallos_por_origen):
+            with pytest.raises(CredencialesInvalidas):
+                servicio.iniciar_sesion("ana@correo.com", "mala-clave-123", origen=f"6.6.6.{o}")
+
+
+def test_un_tercero_no_bloquea_la_cuenta_para_su_duena(servicio):
+    servicio.crear_usuario("ana@correo.com", "Ana", CLAVE)
+    _atacar(servicio, origenes=4, fallos_por_origen=5)  # 20 fallos: el tope de la cuenta
+    # Ana entra desde su origen, donde no ha fallado
+    servicio.iniciar_sesion("ana@correo.com", CLAVE, origen="1.1.1.1")
+
+
+def test_cuenta_atacada_impone_espera_progresiva_a_los_origenes_que_fallan(servicio, reloj):
+    servicio.crear_usuario("ana@correo.com", "Ana", CLAVE)
+    _atacar(servicio, origenes=10, fallos_por_origen=2)  # 20 fallos, 2 por origen
+    with pytest.raises(DemasiadosIntentos) as e:
+        servicio.iniciar_sesion("ana@correo.com", "otra-mala-123", origen="6.6.6.0")
+    assert 0 < e.value.espera_segundos <= 4  # 2 fallos de ese origen: 2² s
+    reloj.t += 4
+    with pytest.raises(CredencialesInvalidas):
+        servicio.iniciar_sesion("ana@correo.com", "otra-mala-123", origen="6.6.6.0")
+    reloj.t += 4  # ahora le tocan 2³ = 8 s
+    with pytest.raises(DemasiadosIntentos):
+        servicio.iniciar_sesion("ana@correo.com", "otra-mala-123", origen="6.6.6.0")
+    reloj.t += 4
+    with pytest.raises(CredencialesInvalidas):
+        servicio.iniciar_sesion("ana@correo.com", "otra-mala-123", origen="6.6.6.0")
+    # Un origen nuevo no espera para su primer intento
+    servicio.iniciar_sesion("ana@correo.com", CLAVE, origen="1.1.1.1")

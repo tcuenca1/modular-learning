@@ -28,8 +28,11 @@ from modular_learning.core.domain.usuarios import (
 from modular_learning.core.ports.usuarios import HasheadorContrasenaPort, UsuariosRepo
 
 DURACION_SESION_SEGUNDOS = 14 * 24 * 3600
-# Tope de fallos por cuenta sin importar el origen (frena la fuerza bruta distribuida)
+# Fallos por cuenta, sin importar el origen, a partir de los cuales se considera atacada. No se
+# bloquea la cuenta entera (un tercero que conozca el correo la dejaría inutilizable): los
+# orígenes que ya fallaron con ella esperan 2**n segundos entre intentos (n = sus fallos)
 FALLOS_MAXIMOS_POR_CUENTA = 20
+ESPERA_MAXIMA_CUENTA_ATACADA = 900
 # Tope de fallos por origen sin importar el usuario (frena probar muchas cuentas)
 FALLOS_MAXIMOS_POR_ORIGEN = 20
 # Intentos de inicio de sesión por minuto en todo el servidor. Se cuenta ANTES de calcular
@@ -86,7 +89,8 @@ class AutenticacionService:
         self.limitador_global.comprobar("*", ahora)
         self.limitador_global.registrar_fallo("*", ahora)
         self.limitador.comprobar(clave, ahora)
-        self.limitador_cuenta.comprobar(correo, ahora)
+        if self.limitador_cuenta.excedida(correo, ahora):
+            self.limitador.exigir_espera_progresiva(clave, ahora, ESPERA_MAXIMA_CUENTA_ATACADA)
         self.limitador_origen.comprobar(origen, ahora)
         usuario = self.repo.obtener_por_correo(correo)
         # Se verifica siempre (aunque no exista la cuenta) para no revelar cuáles existen por el tiempo

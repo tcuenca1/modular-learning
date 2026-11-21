@@ -35,6 +35,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   con símbolos responde 422 en vez de tomarse como «todas».
 
 ### Cambiado
+- Un tercero que conozca el correo ya no bloquea la cuenta con 20 fallos: con la cuenta atacada,
+  los orígenes que fallaron esperan 2ⁿ segundos entre intentos y la dueña entra desde el suyo.
 - Las fuentes se sirven desde la propia app: la web ya no pide nada a Google.
 - En el menú móvil el foco del teclado no sale del menú mientras está abierto.
 - La CLI valida los nombres de asignatura nuevos con las mismas reglas que la web.

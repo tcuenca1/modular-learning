@@ -35,9 +35,6 @@ Ejecutar `python scripts/evaluar_ia.py` (unas 8 consultas). Si falla la lectura 
 
 ## 2. Robustez de datos (verificar y, si aplica, corregir)
 
-- **Bloqueo de cuenta por terceros:** quien conozca el correo de una cuenta puede mantenerla
-  bloqueada con 20 fallos. Valorar espera progresiva por (origen, cuenta) en lugar de bloquear la
-  cuenta entera.
 - **`sin_rutas` recorta mensajes:** comprobar que un mensaje con una ruta en medio queda legible.
 - **Tutoría al reiniciar el servidor:** la sesión vive en memoria y se pierde (Render duerme el
   servicio). Valorar guardarla en el almacén de la cuenta.
