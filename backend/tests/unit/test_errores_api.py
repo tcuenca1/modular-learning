@@ -39,3 +39,23 @@ def test_error_interno_es_generico_y_registra_la_traza(caplog):
     assert exc.detail == MENSAJE_ERROR_INTERNO
     assert "/srv" not in exc.detail
     assert "/srv/app/secreto.py" in caplog.text
+
+
+def test_sin_rutas_conserva_el_resto_del_mensaje():
+    assert sin_rutas("No pude leer C:\\Users\\ana\\x.pdf porque está dañado.") == (
+        "No pude leer <ruta> porque está dañado."
+    )
+    assert sin_rutas("No existe /home/ana/x.pdf. Súbelo otra vez.") == (
+        "No existe <ruta>. Súbelo otra vez."
+    )
+    assert sin_rutas("Error (en /srv/app/datos/x.json), reintenta") == (
+        "Error (en <ruta>), reintenta"
+    )
+
+
+def test_sin_rutas_con_espacios_no_deja_trozos_de_la_ruta():
+    assert sin_rutas("Falla C:\\Users\\Ana\\Mis documentos\\x.pdf: revisa el archivo") == (
+        "Falla <ruta>: revisa el archivo"
+    )
+    assert sin_rutas("Falla /home/ana/Mis documentos/x.pdf: revisa") == "Falla <ruta>: revisa"
+    assert sin_rutas("Dos: /a/b/c y D:\\x\\y fin") == "Dos: <ruta> y <ruta> fin"

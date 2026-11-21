@@ -13,13 +13,29 @@ logger = logging.getLogger("modular_learning.api")
 
 MENSAJE_ERROR_INTERNO = "Ocurrió un error interno. Revisa el registro del servidor."
 
-_RUTA_WINDOWS = re.compile(r"[A-Za-z]:[\\/][^\n'\"`<>|]*")
-_RUTA_POSIX = re.compile(r"(?<![\w.:])/(?:[^\s/'\"`<>|]+/)+[^\s/'\"`<>|]*")
+# Un trozo de ruta no lleva espacios ni comillas; los siguientes trozos separados por un espacio
+# siguen siendo de la ruta si contienen una barra («Mis documentos\\x.pdf»)
+_TROZO = r"[^\s'\"`<>|]"
+_RUTA_WINDOWS = re.compile(rf"[A-Za-z]:[\\/]{_TROZO}*(?: {_TROZO}*\\{_TROZO}*)*")
+_RUTA_POSIX = re.compile(
+    rf"(?<![\w.:])/(?:[^\s/'\"`<>|]+/)+{_TROZO}*(?: [^\s/'\"`<>|]+/{_TROZO}*)*"
+)
+# Signos que cierran la frase y no forman parte de la ruta
+_CIERRE = ".,;:)]}»!?"
+
+
+def _reemplazar(coincidencia: re.Match[str]) -> str:
+    ruta = coincidencia.group(0)
+    recortada = ruta.rstrip(_CIERRE)
+    return "<ruta>" + ruta[len(recortada) :]
 
 
 def sin_rutas(texto: str) -> str:
-    """Sustituye las rutas absolutas (Windows o POSIX) de un mensaje por «<ruta>»."""
-    return _RUTA_POSIX.sub("<ruta>", _RUTA_WINDOWS.sub("<ruta>", texto))
+    """
+    Sustituye las rutas absolutas (Windows o POSIX) de un mensaje por «<ruta>» y deja el resto
+    del mensaje intacto, incluida la puntuación que sigue a la ruta.
+    """
+    return _RUTA_POSIX.sub(_reemplazar, _RUTA_WINDOWS.sub(_reemplazar, texto))
 
 
 def error_cliente(e: Exception, status: int = 400) -> HTTPException:

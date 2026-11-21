@@ -47,6 +47,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   navegador, por pestaña y por cuenta) y se puede retomar o descartar.
 
 ### Corregido
+- Los mensajes de error con una ruta en medio quedan legibles: antes una ruta de Windows se
+  comía el resto del mensaje y una con espacios dejaba trozos de la ruta a la vista.
 - PostgreSQL: escribir mientras otro hilo lista ya no rompe con «dictionary changed size during
   iteration»; la instantánea en memoria se reemplaza entera en vez de modificarse.
 - Un documento JSON corrupto ya no se pierde: se registra el error y, antes de sobrescribirlo,
