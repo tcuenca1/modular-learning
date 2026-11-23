@@ -37,10 +37,11 @@ export function MaterialView({
   const setMateriaSeleccionada = setInternalMateriaSeleccionada
   const [enNube, setEnNube] = useState(false)
 
+  const materiaDestino = materiaSeleccionada !== '__todas__' ? materiaSeleccionada : ''
+
   const materiales = useMaterialesRegistrados()
   const { setRegistrados, setCargandoRegistrados, cargarRegistrados } = materiales
-  const subida = useSubida(cargarRegistrados)
-  const { setUploadMateria } = subida
+  const subida = useSubida(materiaDestino, cargarRegistrados)
   const proyectosDeAsignatura = useProyectos(materiaSeleccionada, enNube, setEnNube)
   const { cargarProyectos, proyectosFiltrados, candidatosSinRegistrar, proyectosConCambios } =
     proyectosDeAsignatura
@@ -63,9 +64,6 @@ export function MaterialView({
       .getMaterias()
       .then((res) => {
         setMaterias(res.materias)
-        if (res.materias.length > 0) {
-          setUploadMateria((prev) => (prev && res.materias.includes(prev) ? prev : res.materias[0]))
-        }
       })
       .catch((err) => console.error(err))
 
@@ -80,7 +78,7 @@ export function MaterialView({
       .finally(() => {
         setCargandoRegistrados(false)
       })
-  }, [setRegistrados, setCargandoRegistrados, setUploadMateria])
+  }, [setRegistrados, setCargandoRegistrados])
 
 
 
@@ -116,7 +114,7 @@ export function MaterialView({
               </p>
               <p className="text-slate-600 dark:text-slate-300">
                 El servidor en Render no tiene acceso a las carpetas físicas de tu ordenador local.
-                Para procesar nuevos documentos, utiliza la sección <strong>Subir un archivo suelto</strong> de abajo
+                Para procesar nuevos documentos, arrastra o selecciona tus archivos en <strong>Subir material</strong>
                 o ejecuta la aplicación en modo local apuntando a tu base de datos Neon.
               </p>
             </div>
@@ -194,16 +192,11 @@ export function MaterialView({
       {/* CONTENIDO PESTAÑA 1: MATERIALES Y ACTIVIDADES */}
       {subpestaña === 'materiales' && (
         <div className="space-y-8">
-          {/* Historial de Materiales Ingestados */}
-          <TablaMateriales
-            {...materiales}
-            registradosFiltrados={registradosFiltrados}
-            mostrarSubida={subida.mostrarSubida}
-            setMostrarSubida={subida.setMostrarSubida}
-          />
+          {/* Subida múltiple hacia la asignatura activa */}
+          <FormularioSubida materiaDestino={materiaDestino} {...subida} />
 
-          {/* Subida Individual y Anonimización */}
-          {subida.mostrarSubida && <FormularioSubida materias={materias} {...subida} />}
+          {/* Historial de Materiales Ingestados */}
+          <TablaMateriales {...materiales} registradosFiltrados={registradosFiltrados} />
 
           {/* Resultados del Escaneo */}
           {escaneo.escaneos.length > 0 && <EscaneosEncontrados escaneos={escaneo.escaneos} />}

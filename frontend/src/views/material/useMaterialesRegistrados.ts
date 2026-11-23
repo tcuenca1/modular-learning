@@ -1,8 +1,14 @@
-import type React from 'react'
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { api } from '@/api/client'
-import type { IngestarResponse, MaterialRegistrado } from '@/api/types'
+import type { MaterialRegistrado } from '@/api/types'
+import {
+  EXTENSIONES_MATERIAL,
+  agregarArchivosACola,
+  quitarArchivoDeCola,
+  resumenCola,
+  type ArchivoEnCola,
+} from '@/lib/material'
 
 /** Materiales ya convertidos en notas: cargar la lista y desvincular uno. */
 export function useMaterialesRegistrados() {
@@ -56,57 +62,139 @@ export function useMaterialesRegistrados() {
   }
 }
 
-/** Subida de un archivo suelto: sus campos, el envío y el resultado. */
-export function useSubida(cargarRegistrados: () => Promise<void>) {
-  const [uploadFile, setUploadFile] = useState<File | null>(null)
-  const [uploadMateria, setUploadMateria] = useState('')
+/** Subida múltiple de archivos hacia la asignatura seleccionada arriba. */
+export function useSubida(materiaDestino: string, cargarRegistrados: () => Promise<void>) {
+  const [colaSubida, setColaSubida] = useState<ArchivoEnCola[]>([])
   const [uploadTipo, setUploadTipo] = useState('material_complementario')
   const [subiendo, setSubiendo] = useState(false)
-  const [resultadoSubida, setResultadoSubida] = useState<IngestarResponse | null>(null)
-  const [mostrarSubida, setMostrarSubida] = useState(false)
+  const [progresoSubida, setProgresoSubida] = useState<{
+    actual: number
+    total: number
+    nombre: string
+  } | null>(null)
+  const cancelarSubidaRef = useRef(false)
 
-  const handleUploadIndividual = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!uploadFile) {
-      toast.error('Elige un archivo.')
+  const colaVisible = colaSubida.filter(
+    (item) => item.estado !== 'ok' || item.materia === materiaDestino
+  )
+  const estadoCola = resumenCola(colaVisible)
+
+  const agregarArchivos = (lista: FileList | File[] | null) => {
+    if (!lista || lista.length === 0) return
+    const archivos = Array.from(lista)
+    setColaSubida((prev) => {
+      const { cola, rechazados, duplicados } = agregarArchivosACola(prev, archivos)
+      if (rechazados.length > 0) {
+        toast.warning('Formato no soportado', {
+          description: `Se omitieron: ${rechazados.join(', ')}. Formatos válidos: ${EXTENSIONES_MATERIAL.join(', ')}.`,
+        })
+      }
+      if (duplicados > 0 && cola.length === prev.length && rechazados.length === 0) {
+        toast.info('Esos archivos ya estaban en la cola.')
+      }
+      return cola
+    })
+  }
+
+  const quitarArchivo = (id: string) => {
+    setColaSubida((prev) => quitarArchivoDeCola(prev, id))
+  }
+
+  const limpiarCola = () => {
+    setColaSubida([])
+  }
+
+  const detenerSubida = () => {
+    cancelarSubidaRef.current = true
+  }
+
+  const subirCola = async (soloFallidos = false) => {
+    if (!materiaDestino) {
+      toast.error('Selecciona una asignatura arriba antes de subir material.')
       return
     }
-    if (!uploadMateria.trim()) {
-      toast.error('Selecciona una asignatura.')
+    const objetivos = colaVisible.filter((item) =>
+      soloFallidos ? item.estado === 'error' : item.estado === 'pendiente'
+    )
+    if (objetivos.length === 0) {
+      toast.error('Agrega al menos un archivo para subir.')
       return
     }
 
-    try {
-      setSubiendo(true)
-      const res = await api.ingestarArchivo(uploadFile, uploadMateria.trim(), uploadTipo)
-      setResultadoSubida(res)
-      toast.success('Nota creada', {
-        description: `Asignado a Clase ${res.alineacion?.clase_asignada || 'X'} (Afinidad: ${
-          res.alineacion?.peso_afinidad || 0
-        }%)`,
+    cancelarSubidaRef.current = false
+    setSubiendo(true)
+    let exitosos = 0
+    let fallidos = 0
+    let detenido = false
+
+    for (let i = 0; i < objetivos.length; i++) {
+      if (cancelarSubidaRef.current) {
+        detenido = true
+        break
+      }
+      const actual = objetivos[i]
+      setProgresoSubida({ actual: i + 1, total: objetivos.length, nombre: actual.file.name })
+      setColaSubida((prev) =>
+        prev.map((item) =>
+          item.id === actual.id ? { ...item, estado: 'procesando', error: undefined } : item
+        )
+      )
+
+      try {
+        const res = await api.ingestarArchivo(actual.file, materiaDestino, uploadTipo)
+        exitosos++
+        setColaSubida((prev) =>
+          prev.map((item) =>
+            item.id === actual.id
+              ? { ...item, estado: 'ok', materia: materiaDestino, resultado: res, error: undefined }
+              : item
+          )
+        )
+      } catch (err) {
+        fallidos++
+        const msg = err instanceof Error ? err.message : String(err)
+        setColaSubida((prev) =>
+          prev.map((item) =>
+            item.id === actual.id ? { ...item, estado: 'error', error: msg } : item
+          )
+        )
+      }
+    }
+
+    setSubiendo(false)
+    setProgresoSubida(null)
+    void cargarRegistrados()
+
+    if (detenido) {
+      toast.info('Subida detenida', {
+        description: `Procesados: ${exitosos} exitosos, ${fallidos} con error.`,
       })
-      setUploadFile(null)
-      cargarRegistrados()
-    } catch (err) {
-      toast.error('No pude procesar el archivo', {
-        description: err instanceof Error ? err.message : String(err),
+    } else if (fallidos === 0) {
+      toast.success(exitosos === 1 ? 'Nota creada' : `${exitosos} notas creadas`, {
+        description: `Material incorporado en ${materiaDestino}.`,
       })
-    } finally {
-      setSubiendo(false)
+    } else if (exitosos > 0) {
+      toast.warning('Subida completada con avisos', {
+        description: `${exitosos} convertidos en notas, ${fallidos} con error.`,
+      })
+    } else {
+      toast.error('No se pudieron procesar los archivos', {
+        description: 'Revisa el detalle del error en cada archivo e inténtalo de nuevo.',
+      })
     }
   }
 
   return {
-    uploadFile,
-    setUploadFile,
-    uploadMateria,
-    setUploadMateria,
+    colaVisible,
+    estadoCola,
     uploadTipo,
     setUploadTipo,
     subiendo,
-    resultadoSubida,
-    mostrarSubida,
-    setMostrarSubida,
-    handleUploadIndividual,
+    progresoSubida,
+    agregarArchivos,
+    quitarArchivo,
+    limpiarCola,
+    detenerSubida,
+    subirCola,
   }
 }

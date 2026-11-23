@@ -53,6 +53,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   «/» o comillas se aceptan.
 
 ### Cambiado
+- En Asignaturas › Material, la subida de archivos pasa a la parte superior de la pestaña, admite
+  varios archivos a la vez (arrastrar y soltar o selección múltiple, con cola, progreso y reintento
+  de fallidos) y usa directamente la asignatura elegida en el selector único superior, eliminando
+  el selector duplicado.
 - Cronogramas y sílabos: el estado de la vista se reparte en tres hooks
   (`useCatalogoAsignaturas`, `useCronogramaAsignatura` y `useSubidaSilabo`) y cada panel recibe
   su grupo de estado o acciones con nombre en lugar de unas 75 claves con `{...s}`. En
