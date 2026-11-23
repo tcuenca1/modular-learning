@@ -6,6 +6,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 ## [Sin publicar]
 
 ### Añadido
+- Cuota diaria de IA diferenciada para administradores (`500` por defecto, `ML_CUOTA_IA_ADMIN`)
+  y editable desde el panel **Usuarios** del administrador (`GET`/`PUT /api/auth/cuotas`), con
+  tope máximo de seguridad (`2000` por defecto, `ML_CUOTA_IA_MAXIMA`).
 - Aviso en la web cuando un archivo de datos está dañado: qué se dañó (con un nombre
   legible), que se guardó una copia en `respaldos/` y qué hacer; desaparece con «Entendido».
   La copia se guarda ya al leer el archivo (una sola vez por contenido), no solo al

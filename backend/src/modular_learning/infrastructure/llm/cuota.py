@@ -1,7 +1,9 @@
 """Cuota diaria de IA por cuenta: envuelve al adaptador del modelo y cuenta cada consulta.
 
 Con acceso por cuentas todas comparten la clave de IA del servidor; la cuota impide que una
-sola agote el uso de todas. Sin cuentas (modo local) no se cuenta nada.
+sola agote el uso de todas. El administrador tiene un límite propio más amplio y puede ajustar
+ambos límites desde su panel (con un tope máximo de seguridad). Sin cuentas (modo local) no se
+cuenta nada.
 """
 
 from __future__ import annotations
@@ -9,28 +11,124 @@ from __future__ import annotations
 import json
 import os
 from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import datetime, timezone
 from typing import Any
 
+from modular_learning.core.domain.errores import DatoInvalido
 from modular_learning.core.ports.llm import CuotaIAAgotada, LLMAdapterBase
 from modular_learning.infrastructure.persistence.almacen import (
     AlmacenDocumentos,
+    almacen_global,
     almacen_por_defecto,
     cuenta_actual,
     cuentas_activas,
 )
 
 CUOTA_DIARIA_POR_DEFECTO = 100
+CUOTA_ADMIN_POR_DEFECTO = 500
+CUOTA_MAXIMA_POR_DEFECTO = 2000
 CLAVE_USO = "uso_ia.json"
+CLAVE_CONFIG_CUOTAS = "auth/cuotas.json"
+
+_es_admin_actual: ContextVar[bool] = ContextVar("ml_es_admin_actual", default=False)
+
+
+@contextmanager
+def en_rol_admin(es_admin: bool) -> Iterator[None]:
+    """Fija si la petición actual pertenece a una cuenta administradora."""
+    token = _es_admin_actual.set(bool(es_admin))
+    try:
+        yield
+    finally:
+        _es_admin_actual.reset(token)
+
+
+def es_admin_actual() -> bool:
+    """Devuelve True si la petición actual corre bajo una cuenta administradora."""
+    return _es_admin_actual.get()
 
 
 def cuota_diaria() -> int:
-    """Consultas de IA por cuenta y día (`ML_CUOTA_IA_DIARIA`); 0 la desactiva."""
+    """Consultas de IA por cuenta de usuario y día (`ML_CUOTA_IA_DIARIA`); 0 la desactiva."""
     try:
         valor = int(os.environ.get("ML_CUOTA_IA_DIARIA", ""))
     except ValueError:
         return CUOTA_DIARIA_POR_DEFECTO
     return max(valor, 0)
+
+
+def cuota_maxima() -> int:
+    """Tope máximo de seguridad configurable por el administrador (`ML_CUOTA_IA_MAXIMA`)."""
+    try:
+        valor = int(os.environ.get("ML_CUOTA_IA_MAXIMA", ""))
+    except ValueError:
+        return CUOTA_MAXIMA_POR_DEFECTO
+    return max(valor, 1)
+
+
+def cuota_admin() -> int:
+    """Consultas de IA por día para administradores (`ML_CUOTA_IA_ADMIN`)."""
+    crudo = os.environ.get("ML_CUOTA_IA_ADMIN", "").strip()
+    if crudo:
+        try:
+            return max(int(crudo), 0)
+        except ValueError:
+            return CUOTA_ADMIN_POR_DEFECTO
+    # Si las cuotas están desactivadas globalmente (ML_CUOTA_IA_DIARIA=0), también para el admin
+    if cuota_diaria() == 0:
+        return 0
+    return CUOTA_ADMIN_POR_DEFECTO
+
+
+def _leer_overrides(almacen: AlmacenDocumentos) -> dict[str, int]:
+    try:
+        datos = json.loads(almacen.leer(CLAVE_CONFIG_CUOTAS) or "{}")
+    except json.JSONDecodeError:
+        return {}
+    if not isinstance(datos, dict):
+        return {}
+    salida: dict[str, int] = {}
+    for clave in ("usuario", "admin"):
+        valor = datos.get(clave)
+        if isinstance(valor, int) and not isinstance(valor, bool) and valor > 0:
+            salida[clave] = valor
+    return salida
+
+
+def leer_cuotas(almacen: AlmacenDocumentos | None = None) -> dict[str, int]:
+    """Límites efectivos de IA para usuarios y administradores, junto con el tope de seguridad."""
+    maximo = cuota_maxima()
+    overrides = _leer_overrides(almacen or almacen_global())
+    usuario = overrides.get("usuario", cuota_diaria())
+    admin = overrides.get("admin", cuota_admin())
+    return {
+        "usuario": min(usuario, maximo) if usuario > 0 else 0,
+        "admin": min(admin, maximo) if admin > 0 else 0,
+        "maximo": maximo,
+    }
+
+
+def guardar_cuotas(
+    usuario: int, admin: int, almacen: AlmacenDocumentos | None = None
+) -> dict[str, int]:
+    """Guarda los límites diarios de usuarios y administradores respetando el tope de seguridad."""
+    maximo = cuota_maxima()
+    if usuario < 1 or usuario > maximo:
+        raise DatoInvalido(f"El límite diario para usuarios debe estar entre 1 y {maximo}.")
+    if admin < 1 or admin > maximo:
+        raise DatoInvalido(f"El límite diario para administradores debe estar entre 1 y {maximo}.")
+    destino = almacen or almacen_global()
+    with destino.bloquear(CLAVE_CONFIG_CUOTAS):
+        destino.escribir(CLAVE_CONFIG_CUOTAS, json.dumps({"usuario": usuario, "admin": admin}))
+    return {"usuario": usuario, "admin": admin, "maximo": maximo}
+
+
+def cuota_efectiva_actual() -> int:
+    """Límite diario aplicable a la cuenta activa (distingue admin de usuario estándar)."""
+    cuotas = leer_cuotas()
+    return cuotas["admin"] if es_admin_actual() else cuotas["usuario"]
 
 
 def _hoy() -> str:
@@ -43,7 +141,7 @@ class ContadorUsoIA:
     def __init__(
         self,
         almacen: Callable[[], AlmacenDocumentos] = almacen_por_defecto,
-        limite: Callable[[], int] = cuota_diaria,
+        limite: Callable[[], int] = cuota_efectiva_actual,
         hoy: Callable[[], str] = _hoy,
         al_consumir: Callable[[str], None] | None = None,
     ):
@@ -124,4 +222,18 @@ class LLMConCuota(LLMAdapterBase):
         return getattr(self._llm, nombre)
 
 
-__all__ = ["CUOTA_DIARIA_POR_DEFECTO", "ContadorUsoIA", "LLMConCuota", "cuota_diaria"]
+__all__ = [
+    "CUOTA_ADMIN_POR_DEFECTO",
+    "CUOTA_DIARIA_POR_DEFECTO",
+    "CUOTA_MAXIMA_POR_DEFECTO",
+    "ContadorUsoIA",
+    "LLMConCuota",
+    "cuota_admin",
+    "cuota_diaria",
+    "cuota_efectiva_actual",
+    "cuota_maxima",
+    "en_rol_admin",
+    "es_admin_actual",
+    "guardar_cuotas",
+    "leer_cuotas",
+]

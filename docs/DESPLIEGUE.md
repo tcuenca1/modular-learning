@@ -127,7 +127,7 @@ Con `ML_REQUIERE_ACCESO=1` (lo fijan el `Dockerfile` y el `docker-compose.yml`) 
 
 - **Cuentas:** correo o usuario y contraseña de 10 a 128 caracteres, guardada con hash `scrypt`. El administrador crea las cuentas en **Ajustes › Cuenta** y puede desactivarlas o restablecer su contraseña.
 - **Registro (desactivado por defecto):** para que cada persona cree su cuenta desde la pantalla de acceso, define `ML_CODIGO_REGISTRO` (solo quien tenga ese código de invitación) o `ML_REGISTRO_ABIERTO=1` (cualquiera que llegue al servidor). Las cuentas nuevas no son administradoras. Se aceptan 5 intentos por hora desde un mismo origen y `ML_MAX_CUENTAS` cuentas en total (50 por defecto). Toda cuenta usa tu clave de IA: en un servidor abierto a Internet, prefiere el código de invitación.
-- **Cuota de IA:** cada cuenta puede hacer 100 consultas de IA al día (`ML_CUOTA_IA_DIARIA`; `0` la desactiva). Una consulta es una explicación, una duda, un cuestionario o un archivo procesado. Al agotarla la API responde 429 hasta el día siguiente (UTC). El uso del día se ve en **Ajustes**. En modo local sin login no hay cuota.
+- **Cuota de IA:** cada cuenta de usuario puede hacer 100 consultas de IA al día (`ML_CUOTA_IA_DIARIA`; `0` la desactiva) y las cuentas administradoras 500 (`ML_CUOTA_IA_ADMIN`). El administrador puede ajustar ambos límites desde **Usuarios** sin reiniciar, hasta el tope de seguridad (`ML_CUOTA_IA_MAXIMA`, 2000 por defecto). Una consulta es una explicación, una duda, un cuestionario o un archivo procesado. Al agotarla la API responde 429 hasta el día siguiente (UTC). El uso del día se ve en **Ajustes**. En modo local sin login no hay cuota.
 - **Administrador:** se crea al arrancar con `ML_USUARIO` (por defecto `estudiante`) y `ML_CONTRASENA`. La contraseña que cambies en la web se conserva entre reinicios. Si la olvidas, pon un valor distinto en `ML_CONTRASENA` y reinicia: se restablece y se cierran las sesiones anteriores.
 - **Portada:** sin sesión, `/` muestra una página de bienvenida y el acceso está en `/entrar`; cualquier otra ruta lleva al acceso y vuelve a ella tras entrar. En modo local sin login no hay portada.
 - **Sesión:** cookie `HttpOnly`, `SameSite=Lax`, firmada y válida 14 días; `Secure` por HTTPS. Cada sesión queda registrada en el servidor: **Salir** la anula aunque alguien haya copiado la cookie, y en **Ajustes › Cuenta** se ven las sesiones abiertas para cerrarlas una a una o todas las demás. Cambiar o restablecer la contraseña, o desactivar la cuenta, cierra las demás sesiones. Al actualizar desde la 1.0.0 hay que volver a iniciar sesión una vez. `ML_SECRETO_SESION` firma las sesiones; si falta, el servidor genera un secreto aleatorio y lo guarda.
@@ -149,7 +149,7 @@ Con `ML_REQUIERE_ACCESO=1` (lo fijan el `Dockerfile` y el `docker-compose.yml`) 
 | `DATABASE_URL` | Usa PostgreSQL en lugar de archivos |
 | `ML_REQUIERE_ACCESO`, `ML_USUARIO`, `ML_CONTRASENA`, `ML_SECRETO_SESION` | Acceso con cuentas |
 | `ML_REGISTRO_ABIERTO`, `ML_CODIGO_REGISTRO`, `ML_MAX_CUENTAS` | Registro de cuentas por la propia persona |
-| `ML_CUOTA_IA_DIARIA` | Consultas de IA por cuenta y día (100; `0` sin límite) |
+| `ML_CUOTA_IA_DIARIA`, `ML_CUOTA_IA_ADMIN`, `ML_CUOTA_IA_MAXIMA` | Consultas de IA por día: usuarios (100; `0` sin límite), admin (500) y tope de seguridad (2000) |
 | `ML_PROXIES_CONFIABLES` | Proxies propios delante del servidor, para ver la IP real (1 en la nube) |
 | `ML_HOSTS_PERMITIDOS` | Hosts aceptados |
 | `ML_EN_NUBE` | Modo servidor remoto (HSTS, sin carpetas locales); `1`, `true` o `si` |

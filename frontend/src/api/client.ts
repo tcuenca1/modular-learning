@@ -4,6 +4,7 @@ import type {
   ActualizarUsuarioRequest,
   CambiarContrasenaRequest,
   CrearUsuarioRequest,
+  CuotasIAConfig,
   EstadoSesion,
   LoginRequest,
   RegistroRequest,
@@ -191,6 +192,20 @@ export const api = {
       body: JSON.stringify(data),
     })
     return handleResponse<{ usuario: UsuarioAdmin }>(res)
+  },
+
+  async getCuotasIA(): Promise<CuotasIAConfig> {
+    const res = await fetch(`${BASE_URL}/api/auth/cuotas`)
+    return handleResponse<CuotasIAConfig>(res)
+  },
+
+  async guardarCuotasIA(data: { usuario: number; admin: number }): Promise<CuotasIAConfig> {
+    const res = await fetch(`${BASE_URL}/api/auth/cuotas`, {
+      method: 'PUT',
+      headers: JSON_HEADERS,
+      body: JSON.stringify(data),
+    })
+    return handleResponse<CuotasIAConfig>(res)
   },
 
   // Configuración

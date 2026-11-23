@@ -412,6 +412,104 @@ const TEXTO_REGISTRO = {
   },
 } as const
 
+function CuotasIA() {
+  const [usuarioLimite, setUsuarioLimite] = useState('')
+  const [adminLimite, setAdminLimite] = useState('')
+  const [maximo, setMaximo] = useState<number | null>(null)
+  const [cargando, setCargando] = useState(true)
+  const [guardando, setGuardando] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let activo = true
+    api
+      .getCuotasIA()
+      .then((c) => {
+        if (!activo) return
+        setUsuarioLimite(String(c.usuario))
+        setAdminLimite(String(c.admin))
+        setMaximo(c.maximo)
+      })
+      .catch((err) => {
+        if (activo) setError(mensaje(err))
+      })
+      .finally(() => {
+        if (activo) setCargando(false)
+      })
+    return () => {
+      activo = false
+    }
+  }, [])
+
+  const guardar = async (e: FormEvent) => {
+    e.preventDefault()
+    const u = Number(usuarioLimite)
+    const a = Number(adminLimite)
+    const tope = maximo ?? 2000
+    if (!Number.isInteger(u) || u < 1 || u > tope) {
+      setError(`El límite diario para usuarios debe ser un entero entre 1 y ${tope}.`)
+      return
+    }
+    if (!Number.isInteger(a) || a < 1 || a > tope) {
+      setError(`El límite diario para administradores debe ser un entero entre 1 y ${tope}.`)
+      return
+    }
+    setError('')
+    setGuardando(true)
+    try {
+      const res = await api.guardarCuotasIA({ usuario: u, admin: a })
+      setUsuarioLimite(String(res.usuario))
+      setAdminLimite(String(res.admin))
+      setMaximo(res.maximo)
+      toast.success('Cuotas de IA actualizadas')
+    } catch (err) {
+      setError(mensaje(err))
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Cuotas diarias de IA</CardTitle>
+        <CardDescription>
+          Consultas máximas de IA por día para cada rol. Tope máximo de seguridad:{' '}
+          {maximo ?? '…'} consultas/día.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        {cargando ? (
+          <p role="status" className="text-sm text-slate-600 dark:text-slate-400">
+            Cargando cuotas…
+          </p>
+        ) : (
+          <form onSubmit={guardar} noValidate className="max-w-sm space-y-4">
+            <Campo
+              etiqueta="Límite diario para usuarios"
+              type="number"
+              value={usuarioLimite}
+              onChange={setUsuarioLimite}
+              ayuda={maximo ? `Entre 1 y ${maximo} consultas por día.` : undefined}
+            />
+            <Campo
+              etiqueta="Límite diario para administradores"
+              type="number"
+              value={adminLimite}
+              onChange={setAdminLimite}
+              ayuda={maximo ? `Entre 1 y ${maximo} consultas por día.` : undefined}
+            />
+            <AvisoError texto={error} />
+            <Button type="submit" disabled={guardando}>
+              {guardando ? 'Guardando…' : 'Guardar cuotas'}
+            </Button>
+          </form>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
 /** Gestión de cuentas del administrador (ruta `/usuarios`). */
 export function UsuariosView() {
   const { autenticacion, usuario, registro } = useSesion()
@@ -422,13 +520,14 @@ export function UsuariosView() {
       <header>
         <h1 className="text-3xl font-semibold text-slate-900 dark:text-white">Usuarios</h1>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-          Crea cuentas, desactívalas, restablece su contraseña y revisa la actividad.
+          Crea cuentas, desactívalas, restablece su contraseña, ajusta las cuotas de IA y revisa la actividad.
         </p>
       </header>
       <div className="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
         <p className="text-sm font-medium text-slate-900 dark:text-slate-100">{estado.titulo}</p>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{estado.texto}</p>
       </div>
+      <CuotasIA />
       <Usuarios />
       <ActividadReciente />
     </div>
