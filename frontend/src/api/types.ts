@@ -24,6 +24,12 @@ export interface Configuracion {
   cuota_ia?: { usadas: number; limite: number } | null
 }
 
+export interface CuotasIAConfig {
+  usuario: number
+  admin: number
+  maximo: number
+}
+
 export interface GuardarConfig {
   carpeta_material: string
   ruta_obsidian: string

@@ -13,6 +13,7 @@ from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from modular_learning.core.application.autenticacion import AutenticacionService
+from modular_learning.infrastructure.llm.cuota import en_rol_admin
 from modular_learning.infrastructure.persistence.almacen import en_cuenta
 
 NOMBRE_COOKIE = "ml_sesion"
@@ -63,7 +64,10 @@ class Autenticacion:
             await respuesta(scope, receive, send)
             return
 
-        with en_cuenta(usuario.id if usuario else None):
+        with (
+            en_cuenta(usuario.id if usuario else None),
+            en_rol_admin(bool(usuario and usuario.es_admin)),
+        ):
             await self.app(scope, receive, send)
 
 

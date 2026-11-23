@@ -10,7 +10,9 @@ from modular_learning.apps.api.errores import error_interno
 from modular_learning.apps.api.main import create_app
 from modular_learning.core.ports.llm import CuotaIAAgotada, LLMAdapterBase
 from modular_learning.infrastructure.llm.cuota import (
+    CUOTA_ADMIN_POR_DEFECTO,
     CUOTA_DIARIA_POR_DEFECTO,
+    CUOTA_MAXIMA_POR_DEFECTO,
     ContadorUsoIA,
     LLMConCuota,
     cuota_diaria,
@@ -120,12 +122,72 @@ def test_cuota_agotada_responde_429_con_el_mensaje():
 def test_la_configuracion_informa_del_uso_de_la_cuenta(con_cuentas, monkeypatch):
     monkeypatch.setenv("ML_USUARIO", "admin")
     monkeypatch.setenv("ML_CONTRASENA", "clave-del-administrador-1")
-    with TestClient(create_app(bootstrap.build_container())) as c:
-        entrada = c.post(
+    app = create_app(bootstrap.build_container())
+    with TestClient(app) as admin:
+        entrada = admin.post(
             "/api/auth/login", json={"correo": "admin", "contrasena": "clave-del-administrador-1"}
         )
         assert entrada.status_code == 200
-        assert c.get("/api/config").json()["cuota_ia"] == {"usadas": 0, "limite": 3}
+        # El administrador tiene su cuota ampliada por defecto
+        assert admin.get("/api/config").json()["cuota_ia"] == {
+            "usadas": 0,
+            "limite": CUOTA_ADMIN_POR_DEFECTO,
+        }
+        # Un usuario normal recibe la cuota estándar (3 en esta fixture)
+        assert (
+            admin.post(
+                "/api/auth/usuarios",
+                json={
+                    "correo": "ana@ejemplo.com",
+                    "nombre": "Ana",
+                    "contrasena": "clave-de-ana-123",
+                },
+            ).status_code
+            == 201
+        )
+    with TestClient(app) as ana:
+        assert (
+            ana.post(
+                "/api/auth/login",
+                json={"correo": "ana@ejemplo.com", "contrasena": "clave-de-ana-123"},
+            ).status_code
+            == 200
+        )
+        assert ana.get("/api/config").json()["cuota_ia"] == {"usadas": 0, "limite": 3}
+        # Solo el administrador puede ver o modificar las cuotas
+        assert ana.get("/api/auth/cuotas").status_code == 403
+        assert ana.put("/api/auth/cuotas", json={"usuario": 50, "admin": 500}).status_code == 403
+
+
+def test_admin_puede_cambiar_cuotas_dentro_del_tope_de_seguridad(con_cuentas, monkeypatch):
+    monkeypatch.setenv("ML_USUARIO", "admin")
+    monkeypatch.setenv("ML_CONTRASENA", "clave-del-administrador-1")
+    monkeypatch.setenv("ML_CUOTA_IA_MAXIMA", "1000")
+    app = create_app(bootstrap.build_container())
+    with TestClient(app) as admin:
+        assert (
+            admin.post(
+                "/api/auth/login",
+                json={"correo": "admin", "contrasena": "clave-del-administrador-1"},
+            ).status_code
+            == 200
+        )
+        assert admin.get("/api/auth/cuotas").json() == {
+            "usuario": 3,
+            "admin": CUOTA_ADMIN_POR_DEFECTO,
+            "maximo": 1000,
+        }
+        # Rechaza valores fuera del tope de seguridad o menores a 1
+        assert admin.put("/api/auth/cuotas", json={"usuario": 0, "admin": 500}).status_code == 422
+        assert (
+            admin.put("/api/auth/cuotas", json={"usuario": 100, "admin": 1001}).status_code == 422
+        )
+        # Actualiza ambos límites y se reflejan de inmediato
+        res = admin.put("/api/auth/cuotas", json={"usuario": 150, "admin": 800})
+        assert res.status_code == 200
+        assert res.json() == {"usuario": 150, "admin": 800, "maximo": 1000}
+        assert admin.get("/api/config").json()["cuota_ia"] == {"usadas": 0, "limite": 800}
+        assert CUOTA_MAXIMA_POR_DEFECTO == 2000
 
 
 def test_sin_login_la_configuracion_no_trae_cuota(tmp_path, monkeypatch):

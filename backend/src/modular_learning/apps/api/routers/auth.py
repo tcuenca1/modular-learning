@@ -28,6 +28,7 @@ from modular_learning.core.domain.usuarios import (
     DemasiadosIntentos,
     Usuario,
 )
+from modular_learning.infrastructure.llm.cuota import guardar_cuotas, leer_cuotas
 from modular_learning.infrastructure.persistence.actividad import RegistroActividad
 from modular_learning.infrastructure.persistence.almacen import cuentas_activas
 
@@ -57,6 +58,11 @@ class Registro(NuevoUsuario):
 class CambiosUsuario(BaseModel):
     activo: bool | None = None
     contrasena: str | None = Field(default=None, max_length=500)
+
+
+class CuotasIA(BaseModel):
+    usuario: int
+    admin: int
 
 
 def _servicio(contenedor: Annotated[Container, Depends(get_container)]) -> AutenticacionService:
@@ -334,6 +340,23 @@ def actualizar_usuario(
     return {
         "usuario": servicio.actualizar_usuario(usuario_id, body.activo, body.contrasena).publico()
     }
+
+
+@router.get("/cuotas")
+def obtener_cuotas_ia(
+    _: Annotated[Usuario, Depends(_admin)],
+) -> dict[str, int]:
+    """Límites diarios de consultas de IA para usuarios y administradores (solo admin)."""
+    return leer_cuotas()
+
+
+@router.put("/cuotas")
+def actualizar_cuotas_ia(
+    body: CuotasIA,
+    _: Annotated[Usuario, Depends(_admin)],
+) -> dict[str, int]:
+    """Actualiza los límites diarios de IA respetando el tope máximo de seguridad (solo admin)."""
+    return guardar_cuotas(body.usuario, body.admin)
 
 
 __all__ = ["router"]
