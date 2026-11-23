@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@/test/preparar'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -26,7 +26,9 @@ vi.mock('@/api/client', () => ({
   },
 }))
 
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }))
+vi.mock('sonner', () => ({
+  toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
+}))
 
 // El flujo de eventos se controla desde el test
 const flujo = { isStreaming: false, events: [] as unknown[], startStream: vi.fn(), stopStream: vi.fn() }
@@ -113,31 +115,56 @@ describe('MaterialView · materiales', () => {
     expect(screen.getByText('html.pdf')).toBeInTheDocument()
   })
 
-  it('sube un archivo suelto y muestra a qué clase se asignó', async () => {
-    vi.mocked(api.ingestarArchivo).mockResolvedValue({
-      archivo: 'nuevo.pdf',
-      materia: 'Redes',
-      tipo: 'actividad',
-      ruta_salida: '/v/Redes/nuevo.md',
-      contenido_md: '',
-      alineacion: { clase_asignada: 3, peso_afinidad: 80 },
-    })
+  it('sube varios archivos a la asignatura activa sin selector duplicado', async () => {
+    vi.mocked(api.ingestarArchivo)
+      .mockResolvedValueOnce({
+        archivo: 'tema1.pdf',
+        materia: 'Redes',
+        tipo: 'actividad',
+        ruta_salida: '/v/Redes/tema1.md',
+        contenido_md: '',
+        alineacion: { clase_asignada: 3, peso_afinidad: 80 },
+      })
+      .mockResolvedValueOnce({
+        archivo: 'tema2.md',
+        materia: 'Redes',
+        tipo: 'actividad',
+        ruta_salida: '/v/Redes/tema2.md',
+        contenido_md: '',
+        alineacion: { clase_asignada: 4, peso_afinidad: 90 },
+      })
     const usuario = userEvent.setup()
-    const { container } = render(<MaterialView embebido />)
+    const { container } = render(<MaterialView embebido materiaFiltro="Redes" />)
     await screen.findByText('subredes.pdf')
-    await usuario.click(screen.getByRole('button', { name: /Subir un archivo/ }))
-    const formulario = container.querySelector('form') as HTMLFormElement
-    const [selectMateria, selectTipo] = within(formulario).getAllByRole('combobox')
-    await usuario.selectOptions(selectMateria, 'Redes')
-    await usuario.selectOptions(selectTipo, 'actividad')
-    const archivo = new File(['x'], 'nuevo.pdf', { type: 'application/pdf' })
-    await usuario.upload(formulario.querySelector('input[type=file]') as HTMLInputElement, archivo)
-    // jsdom no da por lleno un <input type=file required>: se envía el formulario directamente
-    expect(within(formulario).getByRole('button', { name: /Convertir en nota/ })).toBeEnabled()
-    fireEvent.submit(formulario)
-    expect(api.ingestarArchivo).toHaveBeenCalledWith(archivo, 'Redes', 'actividad')
-    expect(await screen.findByText(/Material convertido en nota: nuevo.pdf/)).toBeInTheDocument()
-    expect(screen.getByText('nuevo.md')).toBeInTheDocument()
+
+    // Solo existe el selector de Tipo (sin selector duplicado de asignatura)
+    const selectores = screen.getAllByRole('combobox')
+    expect(selectores).toHaveLength(1)
+    await usuario.selectOptions(selectores[0], 'actividad')
+
+    const f1 = new File(['a'], 'tema1.pdf', { type: 'application/pdf' })
+    const f2 = new File(['b'], 'tema2.md', { type: 'text/markdown' })
+    const f3 = new File(['c'], 'descartar.txt', { type: 'text/plain' })
+    const inputArchivos = container.querySelector('#upload-material-files') as HTMLInputElement
+    await usuario.upload(inputArchivos, [f1, f2, f3])
+
+    expect(screen.getByText('tema1.pdf')).toBeInTheDocument()
+    expect(screen.getByText('tema2.md')).toBeInTheDocument()
+    expect(screen.getByText('descartar.txt')).toBeInTheDocument()
+
+    // Quitar uno antes de subir
+    await usuario.click(screen.getByRole('button', { name: 'Quitar descartar.txt' }))
+    expect(screen.queryByText('descartar.txt')).not.toBeInTheDocument()
+
+    const botonSubir = screen.getByRole('button', { name: /Convertir en notas \(2\)/ })
+    expect(botonSubir).toBeEnabled()
+    await usuario.click(botonSubir)
+
+    await waitFor(() => expect(api.ingestarArchivo).toHaveBeenCalledTimes(2))
+    expect(api.ingestarArchivo).toHaveBeenNthCalledWith(1, f1, 'Redes', 'actividad')
+    expect(api.ingestarArchivo).toHaveBeenNthCalledWith(2, f2, 'Redes', 'actividad')
+    expect(await screen.findByText(/Clase 3 \(80%\)/)).toBeInTheDocument()
+    expect(await screen.findByText(/Clase 4 \(90%\)/)).toBeInTheDocument()
   })
 
   it('revisa las carpetas y muestra lo encontrado', async () => {

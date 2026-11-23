@@ -1,6 +1,17 @@
-import type React from 'react'
-import { AlertCircle, CheckCircle2, FileText, FileUp, RotateCw, Trash2 } from 'lucide-react'
-import type { EscaneoMaterial, IngestarResponse, MaterialRegistrado } from '@/api/types'
+import { useRef, useState } from 'react'
+import {
+  AlertCircle,
+  CheckCircle2,
+  FileText,
+  FileUp,
+  Pause,
+  RotateCw,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react'
+import type { EscaneoMaterial, MaterialRegistrado } from '@/api/types'
+import { AvisoIA } from '@/components/AvisoIA'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -10,7 +21,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
+import { Progress } from '@/components/ui/progress'
 import {
   Table,
   TableBody,
@@ -19,13 +30,17 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import {
+  EXTENSIONES_MATERIAL,
+  formatearTamano,
+  type ArchivoEnCola,
+} from '@/lib/material'
 import { ultimoTramo } from '@/lib/rutas'
+import { cn } from '@/lib/utils'
 
-/** Tabla «Materiales convertidos en notas», con los botones de subir y actualizar. */
+/** Tabla «Materiales convertidos en notas», con botón para actualizar la lista. */
 export function TablaMateriales({
   registradosFiltrados,
-  mostrarSubida,
-  setMostrarSubida,
   cargandoRegistrados,
   setCargandoRegistrados,
   cargarRegistrados,
@@ -33,8 +48,6 @@ export function TablaMateriales({
   handleEliminarMaterial,
 }: {
   registradosFiltrados: MaterialRegistrado[]
-  mostrarSubida: boolean
-  setMostrarSubida: React.Dispatch<React.SetStateAction<boolean>>
   cargandoRegistrados: boolean
   setCargandoRegistrados: (cargando: boolean) => void
   cargarRegistrados: () => Promise<void>
@@ -52,18 +65,12 @@ export function TablaMateriales({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button
-            variant={mostrarSubida ? 'secondary' : 'default'}
-            size="sm"
-            onClick={() => setMostrarSubida((v) => !v)}
-            className="gap-1.5"
-          >
-            <FileUp className="h-4 w-4" />
-            {mostrarSubida ? 'Cerrar subida' : 'Subir un archivo'}
-          </Button>
-          <Button
             variant="outline"
             size="sm"
-            onClick={() => { setCargandoRegistrados(true); void cargarRegistrados(); }}
+            onClick={() => {
+              setCargandoRegistrados(true)
+              void cargarRegistrados()
+            }}
             disabled={cargandoRegistrados}
             className="gap-1.5"
           >
@@ -132,144 +139,279 @@ export function TablaMateriales({
   )
 }
 
-/** Formulario «Subir un archivo suelto» y el resultado de la última subida. */
+/** Tarjeta «Subir material»: subida múltiple con arrastrar y soltar hacia la asignatura activa. */
 export function FormularioSubida({
-  materias,
-  handleUploadIndividual,
-  uploadMateria,
-  setUploadMateria,
+  materiaDestino,
+  colaVisible,
+  estadoCola,
   uploadTipo,
   setUploadTipo,
-  uploadFile,
-  setUploadFile,
   subiendo,
-  resultadoSubida,
+  progresoSubida,
+  agregarArchivos,
+  quitarArchivo,
+  limpiarCola,
+  detenerSubida,
+  subirCola,
 }: {
-  materias: string[]
-  handleUploadIndividual: (e: React.FormEvent) => void
-  uploadMateria: string
-  setUploadMateria: (materia: string) => void
+  materiaDestino: string
+  colaVisible: ArchivoEnCola[]
+  estadoCola: {
+    total: number
+    pendientes: number
+    procesando: number
+    exitosos: number
+    fallidos: number
+  }
   uploadTipo: string
   setUploadTipo: (tipo: string) => void
-  uploadFile: File | null
-  setUploadFile: (archivo: File | null) => void
   subiendo: boolean
-  resultadoSubida: IngestarResponse | null
+  progresoSubida: { actual: number; total: number; nombre: string } | null
+  agregarArchivos: (lista: FileList | File[] | null) => void
+  quitarArchivo: (id: string) => void
+  limpiarCola: () => void
+  detenerSubida: () => void
+  subirCola: (soloFallidos?: boolean) => Promise<void>
 }) {
+  const [arrastrando, setArrastrando] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const pctSubida =
+    progresoSubida && progresoSubida.total > 0
+      ? Math.round(((progresoSubida.actual - 1) / progresoSubida.total) * 100)
+      : 0
+
   return (
     <Card>
-    <CardHeader>
-      <CardTitle>Subir un archivo suelto</CardTitle>
-      <CardDescription>
-        Se convierte en nota, se quitan los datos personales y se asigna a la clase que corresponda.
-      </CardDescription>
-    </CardHeader>
-    <CardContent>
-      <form onSubmit={handleUploadIndividual} className="space-y-4">
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div>
-            <label className="text-xs font-medium text-slate-600 dark:text-slate-400">
-              Asignatura
-            </label>
-            <select
-              value={uploadMateria}
-              onChange={(e) => setUploadMateria(e.target.value)}
-              className="mt-1 h-9 w-full rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-900 shadow-sm focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200"
-              required
-            >
-              {materias.length === 0 ? (
-                <option value="">Sin asignaturas registradas</option>
-              ) : (
-                materias.map((m) => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))
-              )}
-            </select>
-          </div>
-
-          <div>
-            <label className="text-xs font-medium text-slate-600 dark:text-slate-400">
-              Tipo
-            </label>
-            <select
-              value={uploadTipo}
-              onChange={(e) => setUploadTipo(e.target.value)}
-              className="mt-1 h-9 w-full rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-900 shadow-sm focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200"
-            >
-              <option value="material_complementario">Material de Estudio / Complementario</option>
-              <option value="actividad">Actividad o práctica</option>
-              <option value="diapositiva">Diapositivas</option>
-              <option value="lectura">Lectura o artículo</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="text-xs font-medium text-slate-600 dark:text-slate-400">
-              Archivo (.pdf, .docx, .pptx, .txt, .md)
-            </label>
-            <Input
-              type="file"
-              accept=".pdf,.docx,.pptx,.txt,.md"
-              onChange={(e) => {
-                if (e.target.files && e.target.files[0]) {
-                  setUploadFile(e.target.files[0])
-                }
-              }}
-              className="mt-1"
-              required
-            />
-          </div>
+      <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <CardTitle className="flex flex-wrap items-center gap-2">
+            <span>Subir material</span>
+            {materiaDestino && (
+              <Badge variant="secondary" className="font-medium">
+                {materiaDestino}
+              </Badge>
+            )}
+          </CardTitle>
+          <CardDescription>
+            {materiaDestino
+              ? `Arrastra o elige uno o varios archivos para ${materiaDestino}. Se convierten en notas, se quitan datos personales y se alinean con su clase.`
+              : 'Crea o selecciona una asignatura arriba para subir material.'}
+          </CardDescription>
         </div>
+        <div className="flex items-center gap-2">
+          <label
+            htmlFor="upload-tipo"
+            className="text-xs font-medium text-slate-600 dark:text-slate-400 whitespace-nowrap"
+          >
+            Tipo:
+          </label>
+          <select
+            id="upload-tipo"
+            value={uploadTipo}
+            onChange={(e) => setUploadTipo(e.target.value)}
+            disabled={subiendo || !materiaDestino}
+            className="h-9 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-900 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-50 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200"
+          >
+            <option value="material_complementario">Material de estudio</option>
+            <option value="actividad">Actividad o práctica</option>
+            <option value="diapositiva">Diapositivas</option>
+            <option value="lectura">Lectura o artículo</option>
+          </select>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <input
+          ref={fileInputRef}
+          id="upload-material-files"
+          type="file"
+          multiple
+          accept={EXTENSIONES_MATERIAL.join(',')}
+          onChange={(e) => {
+            agregarArchivos(e.target.files)
+            e.target.value = ''
+          }}
+          className="sr-only"
+          disabled={subiendo || !materiaDestino}
+        />
 
-        <Button
-          type="submit"
-          disabled={subiendo || !uploadFile}
-          className="gap-2 bg-indigo-600 hover:bg-indigo-500 text-white"
+        <div
+          onDragOver={(e) => {
+            e.preventDefault()
+            if (!subiendo && materiaDestino) setArrastrando(true)
+          }}
+          onDragLeave={() => setArrastrando(false)}
+          onDrop={(e) => {
+            e.preventDefault()
+            setArrastrando(false)
+            if (!subiendo && materiaDestino) {
+              agregarArchivos(e.dataTransfer.files)
+            }
+          }}
+          className={cn(
+            'flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 py-6 text-center transition-colors',
+            arrastrando
+              ? 'border-indigo-500 bg-indigo-50/60 dark:border-indigo-400 dark:bg-indigo-950/30'
+              : 'border-slate-200 bg-slate-50/60 dark:border-slate-800 dark:bg-slate-950/40',
+            (!materiaDestino || subiendo) && 'opacity-60'
+          )}
         >
-          {subiendo ? (
-            <>
-              <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-              Procesando…
-            </>
-          ) : (
-            <>
-              <FileUp className="h-4 w-4" /> Convertir en nota
-            </>
-          )}
-        </Button>
-      </form>
-
-      {/* Resultado de la Subida */}
-      {resultadoSubida && (
-        <div className="mt-6 rounded-lg border border-emerald-200 bg-emerald-50/50 p-4 dark:border-emerald-900 dark:bg-emerald-950/20">
-          <div className="flex items-center gap-2 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
-            <CheckCircle2 className="h-4 w-4" />
-            Material convertido en nota: {resultadoSubida.archivo}
-          </div>
-          {resultadoSubida.aviso && (
-            <div className="mt-2 flex items-start gap-1.5 rounded border border-amber-300 bg-amber-50 p-2 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
-              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-amber-600" />
-              <span>{resultadoSubida.aviso}</span>
-            </div>
-          )}
-          <div className="mt-2 grid gap-2 sm:grid-cols-2 text-xs text-emerald-700 dark:text-emerald-400">
-            <div>
-              <span className="font-medium">Alineación Curricular:</span> Clase{' '}
-              {resultadoSubida.alineacion?.clase_asignada ?? 'X'} (Afinidad:{' '}
-              {resultadoSubida.alineacion?.peso_afinidad ?? 0}%)
-            </div>
-            <div>
-              <span className="font-medium">Destino Obsidian:</span>{' '}
-              <span className="font-mono text-[11px] truncate block" title={resultadoSubida.ruta_salida}>
-                {ultimoTramo(resultadoSubida.ruta_salida)}
-              </span>
-            </div>
-          </div>
+          <Upload className="h-6 w-6 text-indigo-500" />
+          <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
+            Arrastra aquí tus archivos o selecciónalos desde tu equipo
+          </p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Puedes agregar varios a la vez ({EXTENSIONES_MATERIAL.join(', ')})
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={subiendo || !materiaDestino}
+            onClick={() => fileInputRef.current?.click()}
+            className="mt-1 gap-1.5"
+          >
+            <FileUp className="h-4 w-4" />
+            Seleccionar archivos
+          </Button>
         </div>
-      )}
-    </CardContent>
+
+        {subiendo && progresoSubida && (
+          <div className="space-y-1.5 rounded-md border border-indigo-200 bg-indigo-50/40 p-3 dark:border-indigo-900 dark:bg-indigo-950/20">
+            <div className="flex items-center justify-between gap-2 text-xs font-medium text-indigo-900 dark:text-indigo-200">
+              <span className="truncate">
+                Procesando {progresoSubida.actual} de {progresoSubida.total}: {progresoSubida.nombre}
+              </span>
+              <span className="shrink-0">{pctSubida}%</span>
+            </div>
+            <Progress value={pctSubida} className="h-2" />
+          </div>
+        )}
+
+        {colaVisible.length > 0 && (
+          <div className="space-y-3">
+            <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-950/40">
+              {colaVisible.map((item) => (
+                <li key={item.id} className="flex flex-col gap-1 px-3 py-2.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <FileText className="h-4 w-4 shrink-0 text-indigo-500" />
+                      <span className="truncate font-medium text-slate-900 dark:text-slate-100">
+                        {item.file.name}
+                      </span>
+                      <span className="shrink-0 text-slate-400">
+                        {formatearTamano(item.file.size)}
+                      </span>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      {item.estado === 'pendiente' && (
+                        <Badge variant="outline" className="text-[11px]">
+                          En cola
+                        </Badge>
+                      )}
+                      {item.estado === 'procesando' && (
+                        <Badge variant="secondary" className="gap-1.5 text-[11px]">
+                          <span className="h-3 w-3 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent" />
+                          Procesando…
+                        </Badge>
+                      )}
+                      {item.estado === 'ok' && (
+                        <Badge className="gap-1 bg-emerald-600 text-white text-[11px]">
+                          <CheckCircle2 className="h-3 w-3" />
+                          Clase {item.resultado?.alineacion?.clase_asignada ?? 'X'} (
+                          {item.resultado?.alineacion?.peso_afinidad ?? 0}%)
+                        </Badge>
+                      )}
+                      {item.estado === 'error' && (
+                        <Badge variant="destructive" className="text-[11px]">
+                          Error
+                        </Badge>
+                      )}
+                      {!subiendo && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => quitarArchivo(item.id)}
+                          aria-label={`Quitar ${item.file.name}`}
+                          className="h-7 w-7 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+
+                  {item.estado === 'ok' && item.resultado?.aviso && (
+                    <div className="flex items-start gap-1.5 text-amber-700 dark:text-amber-300 pl-6">
+                      <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                      <span>{item.resultado.aviso}</span>
+                    </div>
+                  )}
+                  {item.estado === 'error' && item.error && (
+                    <div className="flex items-start gap-1.5 text-rose-600 dark:text-rose-400 pl-6">
+                      <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                      <span>{item.error}</span>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {subiendo ? (
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  onClick={detenerSubida}
+                  className="gap-1.5"
+                >
+                  <Pause className="h-4 w-4" />
+                  Detener después del actual
+                </Button>
+              ) : (
+                <>
+                  {estadoCola.pendientes > 0 && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={!materiaDestino}
+                      onClick={() => void subirCola(false)}
+                      className="gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white"
+                    >
+                      <FileUp className="h-4 w-4" />
+                      Convertir en {estadoCola.pendientes === 1 ? 'nota' : `notas (${estadoCola.pendientes})`}{' '}
+                      <AvisoIA />
+                    </Button>
+                  )}
+                  {estadoCola.fallidos > 0 && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={!materiaDestino}
+                      onClick={() => void subirCola(true)}
+                      className="gap-1.5"
+                    >
+                      <RotateCw className="h-4 w-4" />
+                      Reintentar fallidos ({estadoCola.fallidos})
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={limpiarCola}
+                    className="text-slate-500"
+                  >
+                    Limpiar lista
+                  </Button>
+                </>
+              )}
+            </div>
+          </div>
+        )}
+      </CardContent>
     </Card>
   )
 }
