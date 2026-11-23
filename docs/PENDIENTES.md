@@ -19,8 +19,27 @@ antes de arreglarlo**; si no se reproduce, anótalo y no cambies nada.
   todo los parciales), ajustar `core/prompts/04_extraccion_silabo.md`.
 - **Ronda de agentes con navegador** (novato, móvil y accesibilidad).
 
-## 2. Diseño (mejoras, no fallos)
+## 2. Diseño y mejoras acordadas
 
+- **Diálogo de confirmación propio:** reemplazar los 7 `window.confirm(...)` nativos del navegador
+  (`useMaterialesRegistrados`, `useProyectos`, `useVaciado`, `useCatalogoAsignaturas`,
+  `useCronogramaAsignatura` y `RevisionGuiaView`) por un modal propio accesible (claro/oscuro,
+  Escape, foco atrapado y botón destructivo).
+- **Persistir y visualizar notas `.md` en la web:** guardar también el contenido `.md` generado en
+  `AlmacenDocumentos` (evita perderlas en el disco efímero de Render) y añadir «Ver nota» /
+  «Descargar `.md`» en la tabla de *Materiales convertidos en notas*.
+- **Detectar material duplicado o muy similar (≥ 90 %):** guardar SHA-256 y huella ligera de texto
+  normalizado en `registro_materiales.json` para avisar (`409`) antes de llamar a la IA, con
+  opciones «Omitir» o «Subir de todas formas» (`forzar=true`).
+- **Carpetas / colecciones y archivado de materias o cursos:** añadir `carpeta` y `archivada`
+  opcionales en `Materia` para agrupar por semestre o cursos libres (generados con IA) y ocultar
+  los archivados en *Hoy* y *Calendario* sin borrarlos.
+- **Procesos largos que no se cancelan al cambiar de pestaña:** extender el soporte en segundo
+  plano (hoy solo en Tutoría) a la subida múltiple de material, generación de guías offline,
+  extracción de sílabos y cuestionarios, con indicador global en la interfaz.
+- **Modelo separado para texto puro (`GEMINI_MODELO_TEXTO`):** permitir un modelo gratuito de alta
+  cuota diaria (p. ej. `gemma-3-27b-it`) para tareas de texto (tutoría, cuestionarios, guías) y
+  reservar Flash-Lite para PDFs e imágenes.
 - `SessionStore` usa `DocumentoJson` directamente: un puerto `SesionesTutoriaRepo` inyectado
   desde `bootstrap` (con fake) dejaría la persistencia de tutorías en un solo sitio.
 - El formato del historial de tutoría (`role`/`parts`) se guarda sin estar descrito en
