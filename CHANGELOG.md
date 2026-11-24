@@ -5,6 +5,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Sin publicar]
 
+## [1.1.0] - 2026-11-23
+
 ### Añadido
 - Gestor global de tareas en segundo plano (`TareasSegundoPlanoProvider` y
   `BarraTareasSegundoPlano`) para que la subida múltiple de material, la generación de guías
