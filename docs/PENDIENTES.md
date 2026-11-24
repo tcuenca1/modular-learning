@@ -21,10 +21,6 @@ antes de arreglarlo**; si no se reproduce, anótalo y no cambies nada.
 
 ## 2. Diseño y mejoras acordadas
 
-- **Carpetas / colecciones y archivado de materias o cursos:** añadir `carpeta` (una carpeta por
-  materia/curso) y `archivada` opcionales en `Materia` para agrupar por semestre o cursos libres
-  (generados con IA); al archivar se ocultan y pausan también en *Hoy*, *Calendario* y *Repaso*
-  sin borrarlas.
 - **Procesos largos que no se cancelan al cambiar de pestaña:** extender el soporte en segundo
   plano (hoy solo en Tutoría) en PRs separados: primero subida múltiple de material + guías
   offline, y luego sílabos y cuestionarios, con indicador global en la interfaz.

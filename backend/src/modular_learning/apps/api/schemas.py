@@ -9,10 +9,22 @@ from pydantic import BaseModel, Field
 
 class NuevaMateria(BaseModel):
     nombre: str = Field(min_length=1)
+    carpeta: str = ""
 
 
 class RenombrarMateria(BaseModel):
     nombre: str = Field(min_length=1)
+
+
+class ActualizarMateria(BaseModel):
+    nombre: str | None = None
+    carpeta: str | None = None
+    archivada: bool | None = None
+
+
+class ArchivarCarpeta(BaseModel):
+    carpeta: str = Field(min_length=1)
+    archivada: bool = True
 
 
 class IniciarTutoria(BaseModel):
