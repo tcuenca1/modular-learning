@@ -6,6 +6,8 @@ import { api } from '@/api/client'
 import { AvisoIA } from '@/components/AvisoIA'
 import type { Guia, GuiaResumen, ParcialItem } from '@/api/types'
 import { Button } from '@/components/ui/button'
+import { useConfirmar } from '@/hooks/useConfirmar'
+import { useTareasSegundoPlano } from '@/hooks/useTareasSegundoPlano'
 import type { MateriaConCronograma } from '@/lib/asignaturas'
 import { clave, esCompletada, formatoCorto, materiasConCronograma, parsearFecha } from '@/lib/asignaturas'
 import { describirCorte, resolverIndiceHasta } from '@/lib/parciales'
@@ -73,7 +75,7 @@ function Generacion({
 
       {generando ? (
         <p className="text-sm text-slate-500">
-          Escribiendo una clase cada vez; puede tardar un poco. No cierres esta página.
+          Escribiendo una clase cada vez; puedes cambiar de pestaña mientras se genera.
         </p>
       ) : fallidas > 0 ? (
         <div className="flex flex-wrap items-center gap-3">
@@ -206,6 +208,8 @@ function ListaGuias({
 
 export function GuiaView() {
   const [params] = useSearchParams()
+  const confirmar = useConfirmar()
+  const tareas = useTareasSegundoPlano()
   const [materias, setMaterias] = useState<MateriaConCronograma[] | null>(null)
   const [guias, setGuias] = useState<GuiaResumen[]>([])
   const [parciales, setParciales] = useState<ParcialItem[]>([])
@@ -217,9 +221,12 @@ export function GuiaView() {
   const [tiempoMinutos, setTiempoMinutos] = useState<number | null>(null)
   const [tiempoCustom, setTiempoCustom] = useState('')
 
-  const [guia, setGuia] = useState<Guia | null>(null)
-  const [estados, setEstados] = useState<EstadoClase[]>([])
+  const [guiaLocal, setGuiaLocal] = useState<Guia | null>(null)
+  const [estadosLocal, setEstadosLocal] = useState<EstadoClase[]>([])
   const [creando, setCreando] = useState(false)
+
+  const guia = tareas ? tareas.guiaEnCurso : guiaLocal
+  const estados = tareas ? tareas.estadosGuia : estadosLocal
 
   const [editandoParciales, setEditandoParciales] = useState(false)
   const [nuevoNombreParcial, setNuevoNombreParcial] = useState('')
@@ -274,14 +281,21 @@ export function GuiaView() {
     cargarParciales(nombre)
   }
 
+  const versionGuias = tareas?.versionGuias ?? 0
+  useEffect(() => {
+    if (versionGuias > 0) {
+      cargarGuias()
+    }
+  }, [versionGuias])
+
   const generar = async (g: Guia, indices: number[]) => {
     for (const i of indices) {
-      setEstados((prev) => prev.map((e, j) => (j === i ? 'generando' : e)))
+      setEstadosLocal((prev) => prev.map((e, j) => (j === i ? 'generando' : e)))
       try {
         await api.generarClaseGuia(g.id, i)
-        setEstados((prev) => prev.map((e, j) => (j === i ? 'lista' : e)))
+        setEstadosLocal((prev) => prev.map((e, j) => (j === i ? 'lista' : e)))
       } catch (err) {
-        setEstados((prev) => prev.map((e, j) => (j === i ? 'error' : e)))
+        setEstadosLocal((prev) => prev.map((e, j) => (j === i ? 'error' : e)))
         toast.error(`No pude escribir «${g.clases[i].tema}»`, {
           description: err instanceof Error ? err.message : String(err),
         })
@@ -291,10 +305,14 @@ export function GuiaView() {
   }
 
   const empezar = (g: Guia) => {
+    if (tareas) {
+      tareas.iniciarGuia(g)
+      return
+    }
     const iniciales = g.clases.map((c): EstadoClase => (c.contenido ? 'lista' : 'espera'))
-    setGuia(g)
-    setEstados(iniciales)
-    generar(g, iniciales.flatMap((e, i) => (e === 'lista' ? [] : [i])))
+    setGuiaLocal(g)
+    setEstadosLocal(iniciales)
+    void generar(g, iniciales.flatMap((e, i) => (e === 'lista' ? [] : [i])))
   }
 
   const crear = async () => {
@@ -321,7 +339,13 @@ export function GuiaView() {
   }
 
   const eliminarGuia = async (id: string) => {
-    if (!confirm('¿Seguro que deseas eliminar esta guía?')) return
+    const ok = await confirmar({
+      titulo: '¿Eliminar esta guía?',
+      descripcion: 'Se borrará la guía offline guardada. Tus clases del cronograma no se modifican.',
+      textoConfirmar: 'Eliminar guía',
+      destructivo: true,
+    })
+    if (!ok) return
     try {
       await api.eliminarGuia(id)
       toast.success('Guía eliminada')
@@ -332,7 +356,13 @@ export function GuiaView() {
   }
 
   const deshacerRevision = async (id: string) => {
-    if (!confirm('¿Deshacer confirmación? Las clases volverán al estado pendiente.')) return
+    const ok = await confirmar({
+      titulo: '¿Deshacer confirmación?',
+      descripcion: 'Las clases volverán al estado pendiente en el cronograma.',
+      textoConfirmar: 'Deshacer confirmación',
+      destructivo: true,
+    })
+    if (!ok) return
     try {
       await api.deshacerRevisionGuia(id)
       toast.success('Confirmación revertida')
@@ -397,14 +427,24 @@ export function GuiaView() {
           <Generacion
             guia={guia}
             estados={estados}
-            onReintentar={() => generar(guia, estados.flatMap((e, i) => (e === 'error' ? [i] : [])))}
+            onReintentar={() => {
+              if (tareas) {
+                tareas.reintentarGuia()
+              } else {
+                void generar(guia, estados.flatMap((e, i) => (e === 'error' ? [i] : [])))
+              }
+            }}
           />
           {!generando && (
             <button
               type="button"
               onClick={() => {
-                setGuia(null)
-                setEstados([])
+                if (tareas) {
+                  tareas.limpiarGuia()
+                } else {
+                  setGuiaLocal(null)
+                  setEstadosLocal([])
+                }
               }}
               className="cursor-pointer text-sm text-slate-500 underline underline-offset-4 hover:text-slate-800 dark:hover:text-slate-200"
             >

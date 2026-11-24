@@ -1,8 +1,9 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { api } from '@/api/client'
 import type { MaterialRegistrado } from '@/api/types'
 import { useConfirmar } from '@/hooks/useConfirmar'
+import { useTareasSegundoPlano } from '@/hooks/useTareasSegundoPlano'
 import { ErrorAPI } from '@/lib/errores'
 import {
   EXTENSIONES_MATERIAL,
@@ -68,15 +69,29 @@ export function useMaterialesRegistrados() {
 
 /** Subida múltiple de archivos hacia la asignatura seleccionada arriba. */
 export function useSubida(materiaDestino: string, cargarRegistrados: () => Promise<void>) {
-  const [colaSubida, setColaSubida] = useState<ArchivoEnCola[]>([])
-  const [uploadTipo, setUploadTipo] = useState('material_complementario')
-  const [subiendo, setSubiendo] = useState(false)
-  const [progresoSubida, setProgresoSubida] = useState<{
+  const global = useTareasSegundoPlano()
+  const [colaLocal, setColaLocal] = useState<ArchivoEnCola[]>([])
+  const [tipoLocal, setTipoLocal] = useState('material_complementario')
+  const [subiendoLocal, setSubiendoLocal] = useState(false)
+  const [progresoLocal, setProgresoLocal] = useState<{
     actual: number
     total: number
     nombre: string
   } | null>(null)
   const cancelarSubidaRef = useRef(false)
+
+  const versionGlobal = global?.versionMaterial ?? 0
+  useEffect(() => {
+    if (versionGlobal > 0) {
+      void cargarRegistrados()
+    }
+  }, [versionGlobal, cargarRegistrados])
+
+  const colaSubida = global ? global.colaSubida : colaLocal
+  const uploadTipo = global ? global.uploadTipo : tipoLocal
+  const setUploadTipo = global ? global.setUploadTipo : setTipoLocal
+  const subiendo = global ? global.subiendoMaterial : subiendoLocal
+  const progresoSubida = global ? global.progresoSubida : progresoLocal
 
   const colaVisible = colaSubida.filter(
     (item) => item.estado !== 'ok' || item.materia === materiaDestino
@@ -84,9 +99,13 @@ export function useSubida(materiaDestino: string, cargarRegistrados: () => Promi
   const estadoCola = resumenCola(colaVisible)
 
   const agregarArchivos = (lista: FileList | File[] | null) => {
+    if (global) {
+      global.agregarArchivos(lista)
+      return
+    }
     if (!lista || lista.length === 0) return
     const archivos = Array.from(lista)
-    setColaSubida((prev) => {
+    setColaLocal((prev) => {
       const { cola, rechazados, duplicados } = agregarArchivosACola(prev, archivos)
       if (rechazados.length > 0) {
         toast.warning('Formato no soportado', {
@@ -101,18 +120,34 @@ export function useSubida(materiaDestino: string, cargarRegistrados: () => Promi
   }
 
   const quitarArchivo = (id: string) => {
-    setColaSubida((prev) => quitarArchivoDeCola(prev, id))
+    if (global) {
+      global.quitarArchivo(id)
+      return
+    }
+    setColaLocal((prev) => quitarArchivoDeCola(prev, id))
   }
 
   const limpiarCola = () => {
-    setColaSubida([])
+    if (global) {
+      global.limpiarCola()
+      return
+    }
+    setColaLocal([])
   }
 
   const detenerSubida = () => {
+    if (global) {
+      global.detenerSubida()
+      return
+    }
     cancelarSubidaRef.current = true
   }
 
   const subirCola = async (soloFallidos = false) => {
+    if (global) {
+      await global.subirCola(materiaDestino, soloFallidos)
+      return
+    }
     if (!materiaDestino) {
       toast.error('Selecciona una asignatura arriba antes de subir material.')
       return
@@ -126,7 +161,7 @@ export function useSubida(materiaDestino: string, cargarRegistrados: () => Promi
     }
 
     cancelarSubidaRef.current = false
-    setSubiendo(true)
+    setSubiendoLocal(true)
     let exitosos = 0
     let fallidos = 0
     let detenido = false
@@ -137,8 +172,8 @@ export function useSubida(materiaDestino: string, cargarRegistrados: () => Promi
         break
       }
       const actual = objetivos[i]
-      setProgresoSubida({ actual: i + 1, total: objetivos.length, nombre: actual.file.name })
-      setColaSubida((prev) =>
+      setProgresoLocal({ actual: i + 1, total: objetivos.length, nombre: actual.file.name })
+      setColaLocal((prev) =>
         prev.map((item) =>
           item.id === actual.id ? { ...item, estado: 'procesando', error: undefined } : item
         )
@@ -147,7 +182,7 @@ export function useSubida(materiaDestino: string, cargarRegistrados: () => Promi
       try {
         const res = await api.ingestarArchivo(actual.file, materiaDestino, uploadTipo)
         exitosos++
-        setColaSubida((prev) =>
+        setColaLocal((prev) =>
           prev.map((item) =>
             item.id === actual.id
               ? {
@@ -165,7 +200,7 @@ export function useSubida(materiaDestino: string, cargarRegistrados: () => Promi
         fallidos++
         const msg = err instanceof Error ? err.message : String(err)
         const esDuplicado = err instanceof ErrorAPI && err.estado === 409
-        setColaSubida((prev) =>
+        setColaLocal((prev) =>
           prev.map((item) =>
             item.id === actual.id
               ? { ...item, estado: 'error', error: msg, duplicado: esDuplicado }
@@ -175,8 +210,8 @@ export function useSubida(materiaDestino: string, cargarRegistrados: () => Promi
       }
     }
 
-    setSubiendo(false)
-    setProgresoSubida(null)
+    setSubiendoLocal(false)
+    setProgresoLocal(null)
     void cargarRegistrados()
 
     if (detenido) {
@@ -199,12 +234,16 @@ export function useSubida(materiaDestino: string, cargarRegistrados: () => Promi
   }
 
   const forzarArchivo = async (id: string) => {
+    if (global) {
+      await global.forzarArchivo(materiaDestino, id)
+      return
+    }
     if (!materiaDestino || subiendo) return
     const objetivo = colaVisible.find((item) => item.id === id)
     if (!objetivo) return
-    setSubiendo(true)
-    setProgresoSubida({ actual: 1, total: 1, nombre: objetivo.file.name })
-    setColaSubida((prev) =>
+    setSubiendoLocal(true)
+    setProgresoLocal({ actual: 1, total: 1, nombre: objetivo.file.name })
+    setColaLocal((prev) =>
       prev.map((item) =>
         item.id === id ? { ...item, estado: 'procesando', error: undefined, duplicado: false } : item
       )
@@ -213,7 +252,7 @@ export function useSubida(materiaDestino: string, cargarRegistrados: () => Promi
       const res = await api.ingestarArchivo(objetivo.file, materiaDestino, uploadTipo, {
         forzar: true,
       })
-      setColaSubida((prev) =>
+      setColaLocal((prev) =>
         prev.map((item) =>
           item.id === id
             ? {
@@ -231,13 +270,13 @@ export function useSubida(materiaDestino: string, cargarRegistrados: () => Promi
       void cargarRegistrados()
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
-      setColaSubida((prev) =>
+      setColaLocal((prev) =>
         prev.map((item) => (item.id === id ? { ...item, estado: 'error', error: msg } : item))
       )
       toast.error('No se pudo procesar el archivo', { description: msg })
     } finally {
-      setSubiendo(false)
-      setProgresoSubida(null)
+      setSubiendoLocal(false)
+      setProgresoLocal(null)
     }
   }
 
