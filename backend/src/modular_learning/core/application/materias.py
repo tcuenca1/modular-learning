@@ -13,6 +13,7 @@ from modular_learning.core.domain.materias import (
     MateriaNoEncontrada,
     resolver_materia,
     slug_materia,
+    validar_nombre_carpeta,
     validar_nombre_materia,
 )
 from modular_learning.core.domain.tipos import Clase, Cronograma, Parcial
@@ -42,13 +43,20 @@ class MateriasService:
         self.proyectos_service = proyectos_service
 
     # ------------------------------------------------------------------ Catálogo de materias
-    def listar_materias(self) -> list[str]:
-        """Retorna los nombres de las asignaturas registradas (compatibilidad)."""
-        return self.materia_repo.cargar_materias()
+    def listar_materias(self, incluir_archivadas: bool = False) -> list[str]:
+        """Retorna los nombres de las asignaturas registradas (por defecto solo activas)."""
+        if incluir_archivadas:
+            return self.materia_repo.cargar_materias()
+        return [m.nombre for m in self.materia_repo.listar() if not m.archivada]
 
-    def listar_catalogo(self) -> list[dict[str, str]]:
-        """Retorna las materias como [{slug, nombre}] ordenadas por nombre."""
+    def listar_catalogo(self) -> list[dict[str, Any]]:
+        """Retorna las materias como [{slug, nombre, carpeta, archivada}] ordenadas por nombre."""
         return [m.a_dict() for m in self.materia_repo.listar()]
+
+    def listar_carpetas(self) -> list[str]:
+        """Nombres distintos de carpetas no vacías usados en el catálogo, ordenados."""
+        carpetas = {m.carpeta for m in self.materia_repo.listar() if m.carpeta}
+        return sorted(carpetas, key=str.casefold)
 
     def obtener_materia(self, slug_o_nombre: str) -> Materia | None:
         """Busca una asignatura por su slug o por su nombre."""
@@ -63,9 +71,12 @@ class MateriasService:
         self.materia_repo.agregar_materia(nueva_materia)
         return self.materia_repo.cargar_materias()
 
-    def crear_materia(self, nombre: str) -> Materia:
-        """Crea una asignatura nueva: valida el nombre y rechaza duplicados."""
-        materia = Materia.desde_nombre(validar_nombre_materia(nombre))
+    def crear_materia(self, nombre: str, carpeta: str = "") -> Materia:
+        """Crea una asignatura o curso nuevo: valida el nombre y la carpeta y rechaza duplicados."""
+        materia = Materia.desde_nombre(
+            validar_nombre_materia(nombre),
+            carpeta=validar_nombre_carpeta(carpeta),
+        )
         if self._nombre_ocupado(materia.slug):
             raise MateriaDuplicada(f"Ya existe una asignatura llamada «{materia.nombre}».")
         self.materia_repo.guardar(materia)
@@ -96,15 +107,56 @@ class MateriasService:
         return encontrada
 
     def renombrar_materia(self, slug: str, nuevo_nombre: str) -> Materia:
-        """Cambia el nombre para mostrar de una asignatura conservando su slug."""
-        nuevo_nombre = validar_nombre_materia(nuevo_nombre)
+        """Cambia el nombre para mostrar de una asignatura conservando su slug, carpeta y estado."""
+        return self.actualizar_materia(slug, nombre=nuevo_nombre)
+
+    def actualizar_materia(
+        self,
+        slug: str,
+        *,
+        nombre: str | None = None,
+        carpeta: str | None = None,
+        archivada: bool | None = None,
+    ) -> Materia:
+        """Actualiza nombre, carpeta y/o estado archivado de una asignatura existente."""
         existente = self._exigir_materia(slug)
-        nuevo_slug = slug_materia(nuevo_nombre)
-        if self._nombre_ocupado(nuevo_slug, excepto=existente.slug):
-            raise MateriaDuplicada(f"Ya existe una asignatura llamada «{nuevo_nombre}».")
-        materia = Materia(slug=existente.slug, nombre=nuevo_nombre)
+        nombre_final = existente.nombre
+        if nombre is not None:
+            nombre_final = validar_nombre_materia(nombre)
+            nuevo_slug = slug_materia(nombre_final)
+            if self._nombre_ocupado(nuevo_slug, excepto=existente.slug):
+                raise MateriaDuplicada(f"Ya existe una asignatura llamada «{nombre_final}».")
+        carpeta_final = (
+            validar_nombre_carpeta(carpeta) if carpeta is not None else existente.carpeta
+        )
+        archivada_final = existente.archivada if archivada is None else bool(archivada)
+        materia = Materia(
+            slug=existente.slug,
+            nombre=nombre_final,
+            carpeta=carpeta_final,
+            archivada=archivada_final,
+        )
         self.materia_repo.guardar(materia)
         return materia
+
+    def archivar_carpeta(self, carpeta: str, archivada: bool = True) -> int:
+        """Archiva o restaura todas las asignaturas de una carpeta; retorna cuántas cambiaron."""
+        objetivo = validar_nombre_carpeta(carpeta)
+        if not objetivo:
+            raise DatoInvalido("Debes indicar el nombre de la carpeta.")
+        actualizadas = 0
+        for m in self.materia_repo.listar():
+            if m.carpeta.casefold() == objetivo.casefold():
+                self.materia_repo.guardar(
+                    Materia(
+                        slug=m.slug,
+                        nombre=m.nombre,
+                        carpeta=m.carpeta,
+                        archivada=bool(archivada),
+                    )
+                )
+                actualizadas += 1
+        return actualizadas
 
     def eliminar_materia(self, slug_o_nombre: str, borrar_cronograma: bool = True) -> bool:
         """
@@ -138,11 +190,20 @@ class MateriasService:
             return []
         return self.cronograma_repo.obtener_proximas_clases(materia)
 
-    def listar_cronogramas(self) -> dict[str, Cronograma]:
-        """Todas las clases de todos los cronogramas, para el calendario."""
+    def listar_cronogramas(self, incluir_archivadas: bool = False) -> dict[str, Cronograma]:
+        """Todas las clases de los cronogramas (excluye asignaturas archivadas por defecto)."""
         if not self.cronograma_repo:
             return {}
-        return self.cronograma_repo.listar_cronogramas()
+        todos = self.cronograma_repo.listar_cronogramas()
+        if incluir_archivadas:
+            return todos
+        catalogo = self.materia_repo.listar()
+        archivadas = {
+            s for m in catalogo if m.archivada for s in (m.slug, slug_materia(m.nombre)) if s
+        }
+        if not archivadas:
+            return todos
+        return {k: v for k, v in todos.items() if slug_materia(k) not in archivadas}
 
     def eliminar_cronograma(self, materia: str, borrar_materia: bool = True) -> bool:
         """Elimina el cronograma de una asignatura y opcionalmente la materia del catálogo."""

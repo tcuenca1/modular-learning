@@ -61,8 +61,10 @@ beforeEach(() => {
 describe('GuiaImprimirView', () => {
   it('«Descargar PDF» abre el diálogo de imprimir una sola vez y quita el parámetro', async () => {
     mostrar(enlaceGuardarPdf('g1'))
-    await waitFor(() => expect(window.print).toHaveBeenCalledTimes(1))
-    expect(screen.getByLabelText('búsqueda')).toHaveTextContent(/^$/)
+    await waitFor(() => {
+      expect(window.print).toHaveBeenCalledTimes(1)
+      expect(screen.getByLabelText('búsqueda')).toHaveTextContent(/^$/)
+    })
     expect(screen.getByRole('heading', { name: 'Subredes' })).toBeInTheDocument()
   })
 

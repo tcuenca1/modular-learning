@@ -7,7 +7,7 @@ from collections import defaultdict
 from datetime import date, datetime
 from typing import Any
 
-from modular_learning.core.domain.materias import filtro_materia, slug_de_filtro
+from modular_learning.core.domain.materias import filtro_materia, slug_de_filtro, slug_materia
 from modular_learning.core.domain.repaso_espaciado import Tarjeta, id_tarjeta, programar
 from modular_learning.core.domain.tipos import Pregunta
 from modular_learning.core.ports.repaso import HistorialRepo, TarjetasRepo
@@ -46,8 +46,16 @@ class RepasoService:
         self.materia_repo = materia_repo
 
     def _filtro(self, materia: str | None):
-        catalogo = self.materia_repo.listar() if self.materia_repo and materia else None
-        return filtro_materia(materia, catalogo)
+        catalogo = self.materia_repo.listar() if self.materia_repo else None
+        if not materia and catalogo:
+            archivadas = {
+                s for m in catalogo if m.archivada for s in (m.slug, slug_materia(m.nombre)) if s
+            }
+            if archivadas:
+                return lambda *nombres: (
+                    not any(slug_materia(str(n)) in archivadas for n in nombres if n)
+                )
+        return filtro_materia(materia, catalogo if materia else None)
 
     # ------------------------------------------------------------------ registro
     def registrar_resultados(

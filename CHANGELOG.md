@@ -6,6 +6,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 ## [Sin publicar]
 
 ### Añadido
+- Carpetas/colecciones y archivado para asignaturas y cursos: cada materia puede agruparse en una
+  carpeta (p. ej. «6.º Semestre» o «Cursos IA») y archivarse individualmente o por carpeta entera
+  (`PATCH /api/materias/{slug}`, `POST /api/materias/carpetas/archivar`); lo archivado se oculta
+  y pausa automáticamente en Hoy, Calendario, Telemetría y Repaso sin borrar nada.
 - Detección de material duplicado (SHA-256) o con similitud textual ≥ 90 % dentro de la misma
   asignatura antes de llamar a la IA (`409 Conflict` sin gastar cuota), con botones «Subir de
   todas formas» (`forzar=true`) y «Omitir» en la cola de subida.

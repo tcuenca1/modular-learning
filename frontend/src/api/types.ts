@@ -38,11 +38,14 @@ export interface GuardarConfig {
 export interface MateriaItem {
   slug: string
   nombre: string
+  carpeta?: string
+  archivada?: boolean
 }
 
 export interface MateriasResponse {
   materias: string[]
   catalogo?: MateriaItem[]
+  carpetas?: string[]
 }
 
 export interface ClaseCronograma {
