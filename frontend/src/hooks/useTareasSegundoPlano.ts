@@ -1,5 +1,10 @@
 import { createContext, useContext } from 'react'
-import type { Guia } from '@/api/types'
+import type {
+  ClaseCronograma,
+  DetalleEvaluacion,
+  Guia,
+  PreguntaQuiz,
+} from '@/api/types'
 import type { ArchivoEnCola } from '@/lib/material'
 
 export type EstadoClaseGuia = 'espera' | 'generando' | 'lista' | 'error'
@@ -9,6 +14,43 @@ export interface ProgresoSubidaMaterial {
   total: number
   nombre: string
   materia: string
+}
+
+export interface SilaboEnCurso {
+  tipo: 'extraer' | 'generar'
+  etiqueta: string
+  materia?: string
+}
+
+export interface BorradorSilabo {
+  clases: ClaseCronograma[]
+  origen: 'silabo' | 'ia'
+  materiaSugerida?: string
+  materiaSolicitada?: string
+}
+
+export type ModoQuiz = 'nuevas' | 'vencidas'
+
+export interface QuizGenerando {
+  modo: ModoQuiz
+  materia: string
+  cantidad: number
+}
+
+export interface ResultadoQuiz {
+  aciertos: number
+  total: number
+  porcentaje: number
+  detalle: DetalleEvaluacion[]
+}
+
+export interface EstadoQuizActivo {
+  quizId: string | null
+  preguntas: PreguntaQuiz[]
+  respuestasUsuario: Record<number, string>
+  preguntaActual: number
+  resultado: ResultadoQuiz | null
+  errorMensaje: string | null
 }
 
 export interface ContextoTareasSegundoPlano {
@@ -34,6 +76,28 @@ export interface ContextoTareasSegundoPlano {
   iniciarGuia: (g: Guia) => void
   reintentarGuia: () => void
   limpiarGuia: () => void
+
+  // Lectura / generación de sílabos y cronogramas con IA
+  silaboEnCurso: SilaboEnCurso | null
+  borradorSilabo: BorradorSilabo | null
+  extraerSilabo: (file: File, materia: string) => Promise<BorradorSilabo | null>
+  generarCronogramaIA: (materia: string) => Promise<BorradorSilabo | null>
+  actualizarBorradorSilabo: (
+    updater: (prev: ClaseCronograma[]) => ClaseCronograma[]
+  ) => void
+  limpiarBorradorSilabo: () => void
+
+  // Generación y estado de cuestionarios (Repaso)
+  quizGenerando: QuizGenerando | null
+  quizActivo: EstadoQuizActivo
+  generarQuiz: (
+    modo: ModoQuiz,
+    opciones: { materia?: string; cantidad?: number }
+  ) => Promise<void>
+  actualizarQuizActivo: (
+    updater: (prev: EstadoQuizActivo) => EstadoQuizActivo
+  ) => void
+  limpiarQuizActivo: () => void
 }
 
 export const TareasSegundoPlanoContext = createContext<ContextoTareasSegundoPlano | null>(null)
