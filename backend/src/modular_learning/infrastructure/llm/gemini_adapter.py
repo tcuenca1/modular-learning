@@ -52,6 +52,9 @@ class LLM_GeminiAdapter(LLMAdapterBase):
 
     def __init__(self):
         self.modelo_nombre = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+        # Modelo opcional para tareas de solo texto (p. ej. gemma-3-27b-it), reservando el
+        # principal para PDFs e imágenes. Si se satura, cae al principal y luego al respaldo.
+        self.modelo_texto = os.getenv("GEMINI_MODELO_TEXTO", "").strip()
         # Modelo al que pasar si el principal sigue saturado tras los reintentos (opcional)
         self.modelo_respaldo = os.getenv("GEMINI_MODELO_RESPALDO", "").strip()
         self._esperas = ESPERAS_REINTENTO
@@ -105,12 +108,23 @@ class LLM_GeminiAdapter(LLMAdapterBase):
         return historial_normalizado
 
     # ------------------------------------------------------------------ reintentos
-    def _modelos(self) -> list[str]:
-        """El modelo principal y, si está configurado (GEMINI_MODELO_RESPALDO), uno de respaldo."""
-        modelos = [self.modelo_nombre]
-        if self.modelo_respaldo and self.modelo_respaldo != self.modelo_nombre:
-            modelos.append(self.modelo_respaldo)
+    def _modelos(self, *, solo_texto: bool = False) -> list[str]:
+        """Cadena de modelos a probar (sin repetidos): texto → principal → respaldo."""
+        candidatos = (
+            [self.modelo_texto, self.modelo_nombre, self.modelo_respaldo]
+            if solo_texto
+            else [self.modelo_nombre, self.modelo_respaldo]
+        )
+        modelos: list[str] = []
+        for m in candidatos:
+            if m and m not in modelos:
+                modelos.append(m)
         return modelos
+
+    @staticmethod
+    def _soporta_json_nativo(modelo: str) -> bool:
+        """Los modelos Gemma no aceptan `response_mime_type='application/json'` en Gemini API."""
+        return not modelo.lower().startswith("gemma")
 
     @staticmethod
     def _es_limite(e: Exception) -> bool:
@@ -122,14 +136,14 @@ class LLM_GeminiAdapter(LLMAdapterBase):
         texto = f"{type(e).__name__} {e}"
         return bool(_PATRON_TRANSITORIO.search(texto))
 
-    def _llamar(self, operacion: Callable[[str], T]) -> T:
+    def _llamar(self, operacion: Callable[[str], T], *, solo_texto: bool = False) -> T:
         """
         Ejecuta `operacion(modelo)` reintentando los fallos pasajeros con espera creciente y, si
-        siguen, con el modelo de respaldo. Un error que no es pasajero (clave inválida, petición
-        rechazada) se propaga de inmediato; si se agotan los reintentos, LLMNoDisponible.
+        siguen, con el siguiente modelo de la cadena. Un error que no es pasajero (clave inválida,
+        petición rechazada) se propaga de inmediato; si se agotan los reintentos, LLMNoDisponible.
         """
         ultimo: Exception | None = None
-        for modelo in self._modelos():
+        for modelo in self._modelos(solo_texto=solo_texto):
             transitorios = limites = 0
             while True:
                 try:
@@ -153,14 +167,13 @@ class LLM_GeminiAdapter(LLMAdapterBase):
     def generar_texto(
         self, prompt: str, contexto_previo: list[dict] | None = None, formato_json: bool = False
     ) -> str:
-        config = (
-            types.GenerateContentConfig(response_mime_type="application/json")
-            if formato_json
-            else None
-        )
-
         def operacion(modelo: str) -> str:
             client = self._configurar()
+            config = (
+                types.GenerateContentConfig(response_mime_type="application/json")
+                if formato_json and self._soporta_json_nativo(modelo)
+                else None
+            )
             if contexto_previo:
                 historial = self._normalizar_historial(contexto_previo)
                 chat = client.chats.create(model=modelo, history=historial)
@@ -168,7 +181,7 @@ class LLM_GeminiAdapter(LLMAdapterBase):
             return client.models.generate_content(model=modelo, contents=prompt, config=config).text
 
         try:
-            return self._llamar(operacion)
+            return self._llamar(operacion, solo_texto=True)
         except LLMNoDisponible:
             raise
         except Exception as e:
@@ -192,22 +205,25 @@ class LLM_GeminiAdapter(LLMAdapterBase):
             return client.models.generate_content(model=modelo, contents=contents).text
 
         try:
-            return self._llamar(operacion)
+            return self._llamar(operacion, solo_texto=False)
         except LLMNoDisponible:
             raise
         except Exception as e:
             raise RuntimeError(f"Error al procesar archivo con Gemini: {e}") from e
 
     def generar_json_estructurado(self, prompt: str) -> dict[str, Any]:
-        config = types.GenerateContentConfig(response_mime_type="application/json")
-
         def operacion(modelo: str) -> Any:
             client = self._configurar()
+            config = (
+                types.GenerateContentConfig(response_mime_type="application/json")
+                if self._soporta_json_nativo(modelo)
+                else None
+            )
             response = client.models.generate_content(model=modelo, contents=prompt, config=config)
             return self._parsear_json(response.text)
 
         try:
-            return self._llamar(operacion)
+            return self._llamar(operacion, solo_texto=True)
         except LLMNoDisponible:
             raise
         except Exception as e:
@@ -225,7 +241,7 @@ class LLM_GeminiAdapter(LLMAdapterBase):
             raise RuntimeError(f"Error en streaming con la API de Google Gemini: {e}") from e
 
         ultimo: Exception | None = None
-        for modelo in self._modelos():
+        for modelo in self._modelos(solo_texto=True):
             transitorios = limites = 0
             while True:
                 emitido = False
