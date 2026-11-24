@@ -6,6 +6,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 ## [Sin publicar]
 
 ### Añadido
+- Variable opcional `GEMINI_MODELO_TEXTO` (p. ej. `gemma-3-27b-it`) para enrutar las tareas de
+  solo texto (tutoría, dudas, cuestionarios, guías y generación de cronogramas) a un modelo con
+  mayor cuota gratuita diaria, reservando `GEMINI_MODEL` (Flash-Lite) para PDFs e imágenes y
+  manteniendo respaldo automático si se satura.
 - Carpetas/colecciones y archivado para asignaturas y cursos: cada materia puede agruparse en una
   carpeta (p. ej. «6.º Semestre» o «Cursos IA») y archivarse individualmente o por carpeta entera
   (`PATCH /api/materias/{slug}`, `POST /api/materias/carpetas/archivar`); lo archivado se oculta
