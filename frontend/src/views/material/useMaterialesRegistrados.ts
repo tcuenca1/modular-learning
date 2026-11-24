@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { api } from '@/api/client'
 import type { MaterialRegistrado } from '@/api/types'
+import { useConfirmar } from '@/hooks/useConfirmar'
 import {
   EXTENSIONES_MATERIAL,
   agregarArchivosACola,
@@ -12,6 +13,7 @@ import {
 
 /** Materiales ya convertidos en notas: cargar la lista y desvincular uno. */
 export function useMaterialesRegistrados() {
+  const confirmar = useConfirmar()
   const [registrados, setRegistrados] = useState<MaterialRegistrado[]>([])
   const [cargandoRegistrados, setCargandoRegistrados] = useState(true)
   const [eliminandoArchivo, setEliminandoArchivo] = useState<string | null>(null)
@@ -28,11 +30,12 @@ export function useMaterialesRegistrados() {
   }, [])
 
   const handleEliminarMaterial = async (archivo: string) => {
-    const borrarNota = window.confirm(
-      `¿Deseas desvincular el material "${archivo}"?\n\n` +
-      `Presiona Aceptar para desvincularlo y BORRAR también su nota en Obsidian.\n` +
-      `Presiona Cancelar si no deseas continuar.`
-    )
+    const borrarNota = await confirmar({
+      titulo: `¿Desvincular «${archivo}»?`,
+      descripcion: 'Se desvinculará de las clases y se borrará también su nota en Obsidian.',
+      textoConfirmar: 'Desvincular y borrar',
+      destructivo: true,
+    })
     if (!borrarNota) return
 
     try {

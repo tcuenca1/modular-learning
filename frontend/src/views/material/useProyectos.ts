@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { api } from '@/api/client'
 import type { EstadoProyectoResponse, ProyectoCandidato, ProyectoInfo } from '@/api/types'
+import { useConfirmar } from '@/hooks/useConfirmar'
 import { esDeLaMateria } from '@/lib/asignaturas'
 import { formatTipoProyecto } from './formato'
 
@@ -14,6 +15,7 @@ export function useProyectos(
   enNube: boolean,
   setEnNube: (enNube: boolean) => void
 ) {
+  const confirmar = useConfirmar()
   const [proyectos, setProyectos] = useState<ProyectoInfo[]>([])
   const [candidatos, setCandidatos] = useState<ProyectoCandidato[]>([])
   const [estadosProyectos, setEstadosProyectos] = useState<Record<string, EstadoProyectoResponse>>({})
@@ -148,10 +150,12 @@ export function useProyectos(
   }
 
   const handleEliminarProyecto = async (id: string, nombre: string) => {
-    const conf = window.confirm(
-      `¿Deseas desvincular el proyecto "${nombre}" del registro?\n\n` +
-      `Presiona Aceptar para continuar. Tu carpeta original de archivos no será modificada.`
-    )
+    const conf = await confirmar({
+      titulo: `¿Desvincular el proyecto «${nombre}»?`,
+      descripcion: 'Se quitará del registro de proyectos. Tu carpeta original de archivos no será modificada.',
+      textoConfirmar: 'Desvincular',
+      destructivo: true,
+    })
     if (!conf) return
 
     try {

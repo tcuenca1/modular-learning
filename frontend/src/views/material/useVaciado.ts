@@ -1,24 +1,29 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { api } from '@/api/client'
+import { useConfirmar } from '@/hooks/useConfirmar'
 
 /**
  * «Vaciar materiales y proyectos» de la zona peligrosa: pide confirmación, vacía el registro y
  * las notas generadas, y llama a `alVaciar` para recargar lo que se muestra.
  */
 export function useVaciado(alVaciar: () => Promise<unknown>) {
+  const confirmar = useConfirmar()
   const [vaciando, setVaciando] = useState(false)
 
   const vaciar = async () => {
-    const conf = window.confirm(
-      '⚠️ ATENCIÓN: VACIADO DE MATERIALES Y PROYECTOS\n\n' +
-      '¿Estás seguro de que deseas vaciar todos los materiales y proyectos convertidos en notas?\n\n' +
-      '• Se limpiará el registro de materiales y proyectos.\n' +
-      '• Se borrarán las notas autogeneradas en Obsidian (Material, Actividades, Proyectos).\n' +
-      '• Tu configuración (.obsidian/), sílabos y cronogramas quedarán intactos.\n' +
-      '• Tus carpetas originales de OneDrive quedan 100% protegidas en solo lectura.\n\n' +
-      '¿Deseas continuar?'
-    )
+    const conf = await confirmar({
+      titulo: '¿Vaciar todos los materiales y proyectos?',
+      descripcion: 'Esta acción limpia todos los materiales y proyectos convertidos en notas:',
+      detalles: [
+        'Se limpiará el registro de materiales y proyectos.',
+        'Se borrarán las notas autogeneradas en Obsidian (Material, Actividades y Proyectos).',
+        'Tu configuración, sílabos y cronogramas quedarán intactos.',
+        'Tus carpetas originales en disco no se modifican.',
+      ],
+      textoConfirmar: 'Vaciar todo',
+      destructivo: true,
+    })
     if (!conf) return
 
     try {

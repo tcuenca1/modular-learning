@@ -13,6 +13,7 @@ import { Toaster } from 'sonner'
 import { api, EVENTO_SESION_EXPIRADA } from '@/api/client'
 import type { Usuario } from '@/api/types'
 import { AvisoDatosDanados } from '@/components/AvisoDatosDanados'
+import { ConfirmacionProvider } from '@/components/Confirmacion'
 import { LimiteDeErrores } from '@/components/LimiteDeErrores'
 import { PantallaError } from '@/components/PantallaError'
 import { Sidebar } from '@/components/layout/Sidebar'
@@ -247,7 +248,8 @@ function PuertaAcceso({ children }: { children: ReactNode }) {
 export default function App() {
   return (
     <BrowserRouter>
-      <PuertaAcceso>
+      <ConfirmacionProvider>
+        <PuertaAcceso>
         <Routes>
           {/* Sin barra lateral: es la hoja que se imprime o guarda como PDF */}
           <Route
@@ -284,6 +286,7 @@ export default function App() {
           </Route>
         </Routes>
       </PuertaAcceso>
+      </ConfirmacionProvider>
       <Toaster position="bottom-right" closeButton />
     </BrowserRouter>
   )
