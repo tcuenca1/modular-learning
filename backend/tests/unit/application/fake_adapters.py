@@ -242,13 +242,23 @@ class InMemoryRegistroMaterialesRepo(RegistroMaterialesRepo):
         return any(r.get("nombre", "").lower() == buscado for r in self.registros)
 
     def registrar_material(
-        self, nombre_archivo: str, materia: str, nota: str | None = None
+        self,
+        nombre_archivo: str,
+        materia: str,
+        nota: str | None = None,
+        *,
+        sha256: str | None = None,
+        huella_texto: list[str] | None = None,
     ) -> None:
         buscado = nombre_archivo.lower()
         self.registros = [r for r in self.registros if r.get("nombre", "").lower() != buscado]
-        entrada = {"nombre": nombre_archivo, "materia": materia}
+        entrada: dict[str, Any] = {"nombre": nombre_archivo, "materia": materia}
         if nota:
             entrada["nota"] = nota
+        if sha256:
+            entrada["sha256"] = sha256
+        if huella_texto:
+            entrada["huella_texto"] = huella_texto
         self.registros.append(entrada)
 
     def listar_materiales(self) -> list[dict[str, Any]]:

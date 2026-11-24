@@ -171,6 +171,7 @@ export function FormularioSubida({
   limpiarCola,
   detenerSubida,
   subirCola,
+  forzarArchivo,
 }: {
   materiaDestino: string
   colaVisible: ArchivoEnCola[]
@@ -190,6 +191,7 @@ export function FormularioSubida({
   limpiarCola: () => void
   detenerSubida: () => void
   subirCola: (soloFallidos?: boolean) => Promise<void>
+  forzarArchivo: (id: string) => Promise<void>
 }) {
   const [arrastrando, setArrastrando] = useState(false)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
@@ -339,7 +341,12 @@ export function FormularioSubida({
                           {item.resultado?.alineacion?.peso_afinidad ?? 0}%)
                         </Badge>
                       )}
-                      {item.estado === 'error' && (
+                      {item.estado === 'error' && item.duplicado && (
+                        <Badge className="bg-amber-500/15 text-amber-700 border border-amber-300 dark:text-amber-300 dark:border-amber-800 text-[11px]">
+                          Duplicado
+                        </Badge>
+                      )}
+                      {item.estado === 'error' && !item.duplicado && (
                         <Badge variant="destructive" className="text-[11px]">
                           Error
                         </Badge>
@@ -366,9 +373,40 @@ export function FormularioSubida({
                     </div>
                   )}
                   {item.estado === 'error' && item.error && (
-                    <div className="flex items-start gap-1.5 text-rose-600 dark:text-rose-400 pl-6">
-                      <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-                      <span>{item.error}</span>
+                    <div
+                      className={cn(
+                        'flex flex-col gap-2 pl-6',
+                        item.duplicado
+                          ? 'text-amber-700 dark:text-amber-300'
+                          : 'text-rose-600 dark:text-rose-400'
+                      )}
+                    >
+                      <div className="flex items-start gap-1.5">
+                        <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                        <span>{item.error}</span>
+                      </div>
+                      {item.duplicado && !subiendo && (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="h-7 px-2.5 text-xs"
+                            onClick={() => void forzarArchivo(item.id)}
+                          >
+                            Subir de todas formas
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 px-2.5 text-xs text-slate-500"
+                            onClick={() => quitarArchivo(item.id)}
+                          >
+                            Omitir
+                          </Button>
+                        </div>
+                      )}
                     </div>
                   )}
                 </li>

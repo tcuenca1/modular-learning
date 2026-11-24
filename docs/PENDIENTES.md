@@ -21,9 +21,6 @@ antes de arreglarlo**; si no se reproduce, anótalo y no cambies nada.
 
 ## 2. Diseño y mejoras acordadas
 
-- **Detectar material duplicado o muy similar (≥ 90 %):** guardar SHA-256 y huella ligera de texto
-  normalizado en `registro_materiales.json` para avisar (`409`) antes de llamar a la IA dentro de
-  la misma asignatura, con opciones «Omitir» o «Subir de todas formas» (`forzar=true`).
 - **Carpetas / colecciones y archivado de materias o cursos:** añadir `carpeta` (una carpeta por
   materia/curso) y `archivada` opcionales en `Materia` para agrupar por semestre o cursos libres
   (generados con IA); al archivar se ocultan y pausan también en *Hoy*, *Calendario* y *Repaso*
