@@ -11,6 +11,7 @@ export interface ArchivoEnCola {
   materia?: string
   resultado?: IngestarResponse
   error?: string
+  duplicado?: boolean
 }
 
 export function esExtensionSoportada(nombre: string): boolean {

@@ -400,7 +400,13 @@ class JsonRegistroMaterialesRepo(RegistroMaterialesRepo):
         return any(str(r.get("nombre", "")).lower() == buscado for r in self._cargar())
 
     def registrar_material(
-        self, nombre_archivo: str, materia: str, nota: str | None = None
+        self,
+        nombre_archivo: str,
+        materia: str,
+        nota: str | None = None,
+        *,
+        sha256: str | None = None,
+        huella_texto: list[str] | None = None,
     ) -> None:
         with self._documento.bloqueo():
             buscado = nombre_archivo.lower()
@@ -412,6 +418,10 @@ class JsonRegistroMaterialesRepo(RegistroMaterialesRepo):
             }
             if nota:
                 entrada["nota"] = nota
+            if sha256:
+                entrada["sha256"] = sha256
+            if huella_texto:
+                entrada["huella_texto"] = huella_texto
             registro.append(entrada)
             self._escribir(registro)
 

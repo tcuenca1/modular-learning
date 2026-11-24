@@ -126,9 +126,15 @@ class RegistroMaterialesRepo(ABC):
 
     @abstractmethod
     def registrar_material(
-        self, nombre_archivo: str, materia: str, nota: str | None = None
+        self,
+        nombre_archivo: str,
+        materia: str,
+        nota: str | None = None,
+        *,
+        sha256: str | None = None,
+        huella_texto: list[str] | None = None,
     ) -> None:
-        """Registra un archivo procesado con su fecha, asignatura (slug) y nota generada."""
+        """Registra un archivo procesado con su fecha, asignatura (slug), nota y huellas."""
 
     @abstractmethod
     def listar_materiales(self) -> list[dict[str, Any]]:

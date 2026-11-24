@@ -14,9 +14,10 @@ from typing import Any
 from modular_learning.core.application.plugins import PluginsService
 from modular_learning.core.application.proyectos import ProyectosService
 from modular_learning.core.domain import alineador_curricular
-from modular_learning.core.domain.errores import NoEncontrado
+from modular_learning.core.domain.errores import Conflicto, NoEncontrado
 from modular_learning.core.domain.materias import resolver_materia
 from modular_learning.core.domain.rutas import unir_dentro
+from modular_learning.core.domain.similitud import buscar_duplicado, huella_texto
 from modular_learning.core.ports.boveda import BovedaNotasPort
 from modular_learning.core.ports.config import AjustesPort
 from modular_learning.core.ports.conversor_pdf import ConversorPdfPort
@@ -228,17 +229,47 @@ class IngestaService:
                 return m_obj.nombre
         return materia
 
+    def _huella_de_archivo(self, ruta_archivo: str) -> list[str]:
+        """Extrae texto plano del archivo (si es posible) para construir su huella de similitud."""
+        try:
+            texto = self.lector_docs.extraer_texto(ruta_archivo)
+        except Exception:
+            return []
+        return huella_texto(texto)
+
     def ingestar_archivo(
         self,
         ruta_archivo: str,
         nombre_original: str,
         materia: str,
         tipo: str = "material_complementario",
+        *,
+        forzar: bool = False,
+        sha256: str | None = None,
     ) -> dict[str, Any]:
         """Ingesta un archivo individual, extrae contenido anonimizado y lo sincroniza."""
         materia = self._nombre_materia(materia)
         if tipo not in TIPOS_MATERIAL:
             tipo = "material_complementario"
+
+        huella = self._huella_de_archivo(ruta_archivo)
+        if not forzar:
+            duplicado = buscar_duplicado(
+                self.registro_repo.listar_materiales(),
+                materia,
+                sha256=sha256,
+                huella=huella,
+            )
+            if duplicado:
+                if duplicado["exacto"]:
+                    raise Conflicto(
+                        f"Este archivo es idéntico a «{duplicado['archivo']}», "
+                        f"que ya fue procesado en {materia}."
+                    )
+                raise Conflicto(
+                    f"Este archivo coincide en un {duplicado['similitud']} % con "
+                    f"«{duplicado['archivo']}», que ya fue procesado en {materia}."
+                )
 
         ruta_boveda = self.ajustes_port.ruta_boveda()
         try:
@@ -261,7 +292,13 @@ class IngestaService:
             materia, tipo.capitalize(), f"{base}_Notas", contenido_md, ruta_boveda
         )
 
-        self.registro_repo.registrar_material(nombre_original, materia, nota=ruta_salida)
+        self.registro_repo.registrar_material(
+            nombre_original,
+            materia,
+            nota=ruta_salida,
+            sha256=sha256,
+            huella_texto=huella or None,
+        )
 
         alineacion: dict[str, Any] = {}
         try:
