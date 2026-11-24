@@ -21,22 +21,20 @@ antes de arreglarlo**; si no se reproduce, anótalo y no cambies nada.
 
 ## 2. Diseño y mejoras acordadas
 
-- **Diálogo de confirmación propio:** reemplazar los 7 `window.confirm(...)` nativos del navegador
-  (`useMaterialesRegistrados`, `useProyectos`, `useVaciado`, `useCatalogoAsignaturas`,
-  `useCronogramaAsignatura` y `RevisionGuiaView`) por un modal propio accesible (claro/oscuro,
-  Escape, foco atrapado y botón destructivo).
-- **Persistir y visualizar notas `.md` en la web:** guardar también el contenido `.md` generado en
-  `AlmacenDocumentos` (evita perderlas en el disco efímero de Render) y añadir «Ver nota» /
-  «Descargar `.md`» en la tabla de *Materiales convertidos en notas*.
+- **Persistir y visualizar notas `.md` en la web:** guardar también el contenido `.md` generado
+  (materiales convertidos y cierres de tutoría) en `AlmacenDocumentos` (evita perderlas en el
+  disco efímero de Render) y añadir «Ver nota» / «Descargar `.md`» en la web. *(Editar el `.md`
+  en la web queda como pendiente menor para después.)*
 - **Detectar material duplicado o muy similar (≥ 90 %):** guardar SHA-256 y huella ligera de texto
-  normalizado en `registro_materiales.json` para avisar (`409`) antes de llamar a la IA, con
-  opciones «Omitir» o «Subir de todas formas» (`forzar=true`).
-- **Carpetas / colecciones y archivado de materias o cursos:** añadir `carpeta` y `archivada`
-  opcionales en `Materia` para agrupar por semestre o cursos libres (generados con IA) y ocultar
-  los archivados en *Hoy* y *Calendario* sin borrarlos.
+  normalizado en `registro_materiales.json` para avisar (`409`) antes de llamar a la IA dentro de
+  la misma asignatura, con opciones «Omitir» o «Subir de todas formas» (`forzar=true`).
+- **Carpetas / colecciones y archivado de materias o cursos:** añadir `carpeta` (una carpeta por
+  materia/curso) y `archivada` opcionales en `Materia` para agrupar por semestre o cursos libres
+  (generados con IA); al archivar se ocultan y pausan también en *Hoy*, *Calendario* y *Repaso*
+  sin borrarlas.
 - **Procesos largos que no se cancelan al cambiar de pestaña:** extender el soporte en segundo
-  plano (hoy solo en Tutoría) a la subida múltiple de material, generación de guías offline,
-  extracción de sílabos y cuestionarios, con indicador global en la interfaz.
+  plano (hoy solo en Tutoría) en PRs separados: primero subida múltiple de material + guías
+  offline, y luego sílabos y cuestionarios, con indicador global en la interfaz.
 - **Modelo separado para texto puro (`GEMINI_MODELO_TEXTO`):** permitir un modelo gratuito de alta
   cuota diaria (p. ej. `gemma-3-27b-it`) para tareas de texto (tutoría, cuestionarios, guías) y
   reservar Flash-Lite para PDFs e imágenes.
