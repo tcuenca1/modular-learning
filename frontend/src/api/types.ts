@@ -138,6 +138,19 @@ export interface MaterialRegistrado {
   nota?: string
 }
 
+export interface NotaMarkdownResumen {
+  id: string
+  titulo: string
+  archivo: string
+  materia: string
+  tipo: string
+  fecha: string
+}
+
+export interface NotaMarkdownDetalle extends NotaMarkdownResumen {
+  contenido: string
+}
+
 export interface IngestarResponse {
   archivo: string
   materia: string

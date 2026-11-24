@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from typing import Any
 
 
 class BovedaNotasPort(ABC):
@@ -34,6 +35,18 @@ class BovedaNotasPort(ABC):
     @abstractmethod
     def eliminar_nota(self, ruta: str, ruta_boveda: str | None = None) -> bool:
         """Borra una nota Markdown de la bóveda; solo actúa dentro de ella. False si no existía."""
+
+    @abstractmethod
+    def listar_notas(
+        self, materia: str | None = None, tipo: str | None = None
+    ) -> list[dict[str, Any]]:
+        """Lista los metadatos de las notas Markdown persistidas (filtrables por materia y tipo)."""
+
+    @abstractmethod
+    def leer_nota(
+        self, nota_id: str | None = None, ruta: str | None = None
+    ) -> dict[str, Any] | None:
+        """Devuelve una nota Markdown con su contenido por `nota_id` o `ruta`, o None si no existe."""
 
 
 __all__ = ["BovedaNotasPort"]

@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react'
 import {
   AlertCircle,
+  BookOpen,
   CheckCircle2,
+  Eye,
   FileText,
   FileUp,
   Pause,
@@ -10,7 +12,7 @@ import {
   Upload,
   X,
 } from 'lucide-react'
-import type { EscaneoMaterial, MaterialRegistrado } from '@/api/types'
+import type { EscaneoMaterial, MaterialRegistrado, NotaMarkdownResumen } from '@/api/types'
 import { AvisoIA } from '@/components/AvisoIA'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -38,7 +40,7 @@ import {
 import { ultimoTramo } from '@/lib/rutas'
 import { cn } from '@/lib/utils'
 
-/** Tabla «Materiales convertidos en notas», con botón para actualizar la lista. */
+/** Tabla «Materiales convertidos en notas», con botón para actualizar, ver nota o desvincular. */
 export function TablaMateriales({
   registradosFiltrados,
   cargandoRegistrados,
@@ -46,6 +48,7 @@ export function TablaMateriales({
   cargarRegistrados,
   eliminandoArchivo,
   handleEliminarMaterial,
+  onVerNota,
 }: {
   registradosFiltrados: MaterialRegistrado[]
   cargandoRegistrados: boolean
@@ -53,6 +56,7 @@ export function TablaMateriales({
   cargarRegistrados: () => Promise<void>
   eliminandoArchivo: string | null
   handleEliminarMaterial: (archivo: string) => void
+  onVerNota: (ruta: string) => void
 }) {
   return (
     <Card>
@@ -93,7 +97,7 @@ export function TablaMateriales({
                   <TableHead className="w-40">Asignatura</TableHead>
                   <TableHead className="w-32">Tipo</TableHead>
                   <TableHead>Nota de Obsidian</TableHead>
-                  <TableHead className="w-16 text-right">Acción</TableHead>
+                  <TableHead className="w-28 text-right">Acciones</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -116,16 +120,30 @@ export function TablaMateriales({
                         <span title={m.nota || undefined}>{ultimoTramo(m.nota) || '—'}</span>
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          disabled={estaEliminando}
-                          onClick={() => handleEliminarMaterial(nombreArchivo)}
-                          title="Desvincular y eliminar nota en Obsidian"
-                          className="h-8 w-8 text-slate-400 hover:text-red-600"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
+                        <div className="inline-flex items-center justify-end gap-1">
+                          {m.nota && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => onVerNota(m.nota!)}
+                              title="Ver y descargar nota Markdown"
+                              aria-label={`Ver nota de ${nombreArchivo}`}
+                              className="h-8 w-8 text-slate-400 hover:text-indigo-600"
+                            >
+                              <Eye className="h-4 w-4" />
+                            </Button>
+                          )}
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            disabled={estaEliminando}
+                            onClick={() => handleEliminarMaterial(nombreArchivo)}
+                            title="Desvincular y eliminar nota en Obsidian"
+                            className="h-8 w-8 text-slate-400 hover:text-red-600"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   )
@@ -411,6 +429,57 @@ export function FormularioSubida({
             </div>
           </div>
         )}
+      </CardContent>
+    </Card>
+  )
+}
+
+/** Notas generadas al cerrar sesiones de tutoría, visibles y descargables en la web. */
+export function TablaNotasTutoria({
+  notas,
+  onVerNotaId,
+}: {
+  notas: NotaMarkdownResumen[]
+  onVerNotaId: (id: string) => void
+}) {
+  if (notas.length === 0) return null
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Notas de tutoría ({notas.length})</CardTitle>
+        <CardDescription>
+          Resúmenes guardados al finalizar tus sesiones de tutoría; puedes leerlos o descargar su archivo .md.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+          {notas.map((n) => (
+            <li key={n.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <BookOpen className="h-4 w-4 shrink-0 text-indigo-500" />
+                <div className="min-w-0">
+                  <p className="truncate font-medium text-slate-900 dark:text-slate-100">
+                    {n.titulo || n.archivo}
+                  </p>
+                  <p className="truncate font-mono text-xs text-slate-500">{n.archivo}</p>
+                </div>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                {n.materia && <Badge variant="outline">{n.materia}</Badge>}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5"
+                  onClick={() => onVerNotaId(n.id)}
+                >
+                  <Eye className="h-4 w-4" />
+                  Ver nota
+                </Button>
+              </div>
+            </li>
+          ))}
+        </ul>
       </CardContent>
     </Card>
   )

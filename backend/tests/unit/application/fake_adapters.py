@@ -312,6 +312,75 @@ class InMemoryBovedaPort(BovedaNotasPort):
             return True
         return False
 
+    def listar_notas(
+        self, materia: str | None = None, tipo: str | None = None
+    ) -> list[dict[str, Any]]:
+        salida: list[dict[str, Any]] = []
+        for ruta in self.notas:
+            partes = ruta.split("/")
+            mat = partes[-3] if len(partes) >= 3 else ""
+            sub = partes[-2].lower() if len(partes) >= 2 else "material"
+            arch = partes[-1]
+            t = "proyecto" if sub == "proyectos" else "material"
+            if materia and materia != "__todas__" and mat.lower() != materia.lower():
+                continue
+            if tipo and t != tipo:
+                continue
+            salida.append(
+                {
+                    "id": ruta,
+                    "titulo": arch.removesuffix(".md"),
+                    "archivo": arch,
+                    "materia": mat,
+                    "tipo": t,
+                    "fecha": "",
+                }
+            )
+        for mat, tema in self.resumenes:
+            if materia and materia != "__todas__" and mat.lower() != materia.lower():
+                continue
+            if tipo and tipo != "tutoria":
+                continue
+            salida.append(
+                {
+                    "id": f"tutoria/{mat}/{tema}",
+                    "titulo": tema,
+                    "archivo": f"{tema}.md",
+                    "materia": mat,
+                    "tipo": "tutoria",
+                    "fecha": "",
+                }
+            )
+        return salida
+
+    def leer_nota(
+        self, nota_id: str | None = None, ruta: str | None = None
+    ) -> dict[str, Any] | None:
+        clave = nota_id or ruta
+        if clave and clave in self.notas:
+            arch = clave.split("/")[-1]
+            return {
+                "id": clave,
+                "titulo": arch.removesuffix(".md"),
+                "archivo": arch,
+                "materia": "",
+                "tipo": "material",
+                "fecha": "",
+                "contenido": self.notas[clave],
+            }
+        for (mat, tema), contenido in self.resumenes.items():
+            if nota_id == f"tutoria/{mat}/{tema}":
+                return {
+                    "id": nota_id,
+                    "titulo": tema,
+                    "archivo": f"{tema}.md",
+                    "materia": mat,
+                    "tipo": "tutoria",
+                    "fecha": "",
+                    "contenido": contenido,
+                }
+        return None
+
 
 class InMemoryLectorDocumentosPort(LectorDocumentosPort):
     """Adaptador de lectura de documentos y plantillas en memoria."""

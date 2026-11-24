@@ -32,6 +32,8 @@ import type {
   ListaGuiasResponse,
   MaterialRegistrado,
   MateriasResponse,
+  NotaMarkdownDetalle,
+  NotaMarkdownResumen,
   ParcialItem,
   PluginInfo,
   PluginsResponse,
@@ -408,6 +410,25 @@ export const api = {
   async getMaterialesRegistrados(): Promise<{ materiales: MaterialRegistrado[] }> {
     const res = await fetch(`${BASE_URL}/api/material/registrados`)
     return handleResponse(res)
+  },
+
+  async getNotasMarkdown(opciones: { materia?: string; tipo?: string } = {}): Promise<{
+    notas: NotaMarkdownResumen[]
+  }> {
+    const q = new URLSearchParams()
+    if (opciones.materia && opciones.materia !== '__todas__') q.set('materia', opciones.materia)
+    if (opciones.tipo) q.set('tipo', opciones.tipo)
+    const sufijo = q.size > 0 ? `?${q.toString()}` : ''
+    const res = await fetch(`${BASE_URL}/api/material/notas${sufijo}`)
+    return handleResponse<{ notas: NotaMarkdownResumen[] }>(res)
+  },
+
+  async leerNotaMarkdown(opciones: { id?: string; ruta?: string }): Promise<NotaMarkdownDetalle> {
+    const q = new URLSearchParams()
+    if (opciones.id) q.set('id', opciones.id)
+    if (opciones.ruta) q.set('ruta', opciones.ruta)
+    const res = await fetch(`${BASE_URL}/api/material/notas/ver?${q.toString()}`)
+    return handleResponse<NotaMarkdownDetalle>(res)
   },
 
   async eliminarMaterial(archivo: string, borrarNota: boolean = true): Promise<{ ok: boolean }> {
