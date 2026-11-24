@@ -16,6 +16,10 @@ import { AvisoDatosDanados } from '@/components/AvisoDatosDanados'
 import { ConfirmacionProvider } from '@/components/Confirmacion'
 import { LimiteDeErrores } from '@/components/LimiteDeErrores'
 import { PantallaError } from '@/components/PantallaError'
+import {
+  BarraTareasSegundoPlano,
+  TareasSegundoPlanoProvider,
+} from '@/components/TareasSegundoPlano'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { SesionContext } from '@/hooks/useSesion'
 import { destinoTrasEntrar, rutaDeAcceso } from '@/lib/acceso'
@@ -97,6 +101,7 @@ function Marco() {
         <div className="mx-auto max-w-5xl px-4 py-8 sm:px-8 md:py-12">
           {/* key={pathname}: cada vista entra con un fundido; las pestañas (?tab=) no la reinician */}
           <AvisoDatosDanados />
+          <BarraTareasSegundoPlano />
           <div key={pathname} className="animar-entrada">
             <LimiteDeErrores>
               <Suspense fallback={<Cargando />}>
@@ -249,7 +254,8 @@ export default function App() {
   return (
     <BrowserRouter>
       <ConfirmacionProvider>
-        <PuertaAcceso>
+        <TareasSegundoPlanoProvider>
+          <PuertaAcceso>
         <Routes>
           {/* Sin barra lateral: es la hoja que se imprime o guarda como PDF */}
           <Route
@@ -286,6 +292,7 @@ export default function App() {
           </Route>
         </Routes>
       </PuertaAcceso>
+        </TareasSegundoPlanoProvider>
       </ConfirmacionProvider>
       <Toaster position="bottom-right" closeButton />
     </BrowserRouter>
