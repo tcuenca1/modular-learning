@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { api } from '@/api/client'
 import type { ClaseCronograma, MateriaItem } from '@/api/types'
+import { useTareasSegundoPlano } from '@/hooks/useTareasSegundoPlano'
 import { resolverMateriaSubida } from '@/lib/asignaturas'
 import { ultimoTramo } from '@/lib/rutas'
 
@@ -26,26 +27,58 @@ export function useSubidaSilabo({
   nombreActiva?: string
   alGuardar: (materia: string) => Promise<void>
 }) {
-  const [tabActiva, setTabActiva] = useState<'gestionar' | 'subir'>('gestionar')
-  const [mostrandoSubirSilabo, setMostrandoSubirSilabo] = useState(false)
+  const tareas = useTareasSegundoPlano()
+  const hayBorradorOExtraccion = Boolean(
+    tareas?.borradorSilabo?.clases.length || tareas?.silaboEnCurso?.tipo === 'extraer'
+  )
+
+  const [tabActiva, setTabActiva] = useState<'gestionar' | 'subir'>(
+    hayBorradorOExtraccion ? 'subir' : 'gestionar'
+  )
+  const [mostrandoSubirSilabo, setMostrandoSubirSilabo] = useState(hayBorradorOExtraccion)
 
   const [file, setFile] = useState<File | null>(null)
-  const [subidaMateria, setSubidaMateria] = useState('')
-  const [materiaSelect, setMateriaSelect] = useState('__nueva__')
+  const materiaInicialBorrador =
+    tareas?.borradorSilabo?.materiaSugerida || tareas?.borradorSilabo?.materiaSolicitada || ''
+  const [subidaMateria, setSubidaMateria] = useState(materiaInicialBorrador)
+  const [materiaSelect, setMateriaSelect] = useState(
+    materiaInicialBorrador || '__nueva__'
+  )
   const [isDragging, setIsDragging] = useState(false)
-  const [extracting, setExtracting] = useState(false)
+  const [extractingLocal, setExtractingLocal] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [clasesExtraidas, setClasesExtraidas] = useState<ClaseCronograma[]>([])
+  const [clasesExtraidasLocal, setClasesExtraidasLocal] = useState<ClaseCronograma[]>([])
   // De dónde salen las clases que se están revisando: un sílabo subido o un borrador de la IA
-  const [origenBorrador, setOrigenBorrador] = useState<'silabo' | 'ia'>('silabo')
-  const [generando, setGenerando] = useState(false)
+  const [origenBorradorLocal, setOrigenBorradorLocal] = useState<'silabo' | 'ia'>('silabo')
+  const [generandoLocal, setGenerandoLocal] = useState(false)
+
+  const extracting = tareas ? tareas.silaboEnCurso?.tipo === 'extraer' : extractingLocal
+  const generando = tareas ? tareas.silaboEnCurso?.tipo === 'generar' : generandoLocal
+  const clasesExtraidas = tareas ? (tareas.borradorSilabo?.clases ?? []) : clasesExtraidasLocal
+  const origenBorrador = tareas ? (tareas.borradorSilabo?.origen ?? 'silabo') : origenBorradorLocal
 
   // El panel de subir sílabo parte de la asignatura activa, no de «Nueva asignatura…»
   const [nombreSincronizado, setNombreSincronizado] = useState<string>()
-  if (nombreActiva && nombreActiva !== nombreSincronizado) {
+  if (nombreActiva && nombreActiva !== nombreSincronizado && !tareas?.borradorSilabo) {
     setNombreSincronizado(nombreActiva)
     setMateriaSelect(nombreActiva)
     setSubidaMateria(nombreActiva)
+  }
+
+  // Si un borrador terminó en segundo plano mientras el usuario estaba en la vista, sincroniza destino
+  const [borradorSincronizado, setBorradorSincronizado] = useState(tareas?.borradorSilabo ?? null)
+  if (tareas && tareas.borradorSilabo !== borradorSincronizado) {
+    setBorradorSincronizado(tareas.borradorSilabo)
+    const borrador = tareas.borradorSilabo
+    if (borrador && borrador.clases.length > 0) {
+      const nombre = borrador.materiaSugerida || borrador.materiaSolicitada
+      if (nombre) {
+        const nueva = resolverMateriaSubida(materias, nombre, { materiaSelect, subidaMateria })
+        setMateriaSelect(nueva.materiaSelect)
+        setSubidaMateria(nueva.subidaMateria)
+      }
+      setMostrandoSubirSilabo(true)
+    }
   }
 
   const validateAndSetFile = (f: File) => {
@@ -79,8 +112,21 @@ export function useSubidaSilabo({
       return
     }
 
+    if (tareas) {
+      const borrador = await tareas.extraerSilabo(file, subidaMateria)
+      if (borrador?.materiaSugerida) {
+        const nueva = resolverMateriaSubida(materias, borrador.materiaSugerida, {
+          materiaSelect,
+          subidaMateria,
+        })
+        setMateriaSelect(nueva.materiaSelect)
+        setSubidaMateria(nueva.subidaMateria)
+      }
+      return
+    }
+
     try {
-      setExtracting(true)
+      setExtractingLocal(true)
       const res = await api.extraerSilabo(file, subidaMateria)
       if (res.materia) {
         const nueva = resolverMateriaSubida(materias, res.materia, {
@@ -90,27 +136,39 @@ export function useSubidaSilabo({
         setMateriaSelect(nueva.materiaSelect)
         setSubidaMateria(nueva.subidaMateria)
       }
-      setClasesExtraidas(res.datos.clases || [])
-      setOrigenBorrador('silabo')
+      setClasesExtraidasLocal(res.datos.clases || [])
+      setOrigenBorradorLocal('silabo')
       toast.success('Clases extraídas', {
         description: `Se estructuraron ${res.datos.clases?.length || 0} sesiones de clase.`,
       })
     } catch (err) {
       toast.error('No pude leer el sílabo', descripcion(err))
     } finally {
-      setExtracting(false)
+      setExtractingLocal(false)
     }
   }
 
   const generarConIA = async () => {
     const nombre = nombreActiva
     if (!nombre || generando) return
+
+    if (tareas) {
+      const borrador = await tareas.generarCronogramaIA(nombre)
+      if (borrador) {
+        setFile(null)
+        setMateriaSelect(nombre)
+        setSubidaMateria(nombre)
+        setMostrandoSubirSilabo(true)
+      }
+      return
+    }
+
     try {
-      setGenerando(true)
+      setGenerandoLocal(true)
       const res = await api.generarCronograma(nombre)
       const clases = res.datos.clases || []
-      setClasesExtraidas(clases)
-      setOrigenBorrador('ia')
+      setClasesExtraidasLocal(clases)
+      setOrigenBorradorLocal('ia')
       setFile(null)
       setMateriaSelect(nombre)
       setSubidaMateria(nombre)
@@ -121,7 +179,7 @@ export function useSubidaSilabo({
     } catch (err) {
       toast.error('No pude generar las clases', descripcion(err))
     } finally {
-      setGenerando(false)
+      setGenerandoLocal(false)
     }
   }
 
@@ -141,8 +199,12 @@ export function useSubidaSilabo({
       toast.success('Cronograma guardado', {
         description: `Guardado en ${ultimoTramo(res.ruta)}`,
       })
-      setClasesExtraidas([])
-      setOrigenBorrador('silabo')
+      if (tareas) {
+        tareas.limpiarBorradorSilabo()
+      } else {
+        setClasesExtraidasLocal([])
+        setOrigenBorradorLocal('silabo')
+      }
       setFile(null)
       setMostrandoSubirSilabo(false)
       await alGuardar(subidaMateria.trim())
@@ -154,8 +216,18 @@ export function useSubidaSilabo({
     }
   }
 
-  const actualizarClase = (idx: number, campos: Partial<ClaseCronograma>) =>
-    setClasesExtraidas((prev) => prev.map((c, i) => (i === idx ? { ...c, ...campos } : c)))
+  const actualizarClase = (idx: number, campos: Partial<ClaseCronograma>) => {
+    const actualizar = (prev: ClaseCronograma[]) =>
+      prev.map((c, i) => (i === idx ? { ...c, ...campos } : c))
+    if (tareas) tareas.actualizarBorradorSilabo(actualizar)
+    else setClasesExtraidasLocal(actualizar)
+  }
+
+  const quitarClase = (idx: number) => {
+    const filtrar = (prev: ClaseCronograma[]) => prev.filter((_, i) => i !== idx)
+    if (tareas) tareas.actualizarBorradorSilabo(filtrar)
+    else setClasesExtraidasLocal(filtrar)
+  }
 
   return {
     vista: {
@@ -206,8 +278,7 @@ export function useSubidaSilabo({
       clases: clasesExtraidas,
       origen: origenBorrador,
       actualizarClase,
-      quitarClase: (idx: number) =>
-        setClasesExtraidas((prev) => prev.filter((_, i) => i !== idx)),
+      quitarClase,
       guardando: saving,
       guardar,
     },

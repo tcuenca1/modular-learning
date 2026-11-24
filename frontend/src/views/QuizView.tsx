@@ -26,9 +26,11 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
+import { useConfirmar } from '@/hooks/useConfirmar'
+import { useTareasSegundoPlano, type ModoQuiz } from '@/hooks/useTareasSegundoPlano'
 import { clave, enlaceTutoria } from '@/lib/asignaturas'
 
-type Modo = 'nuevas' | 'vencidas'
+type Modo = ModoQuiz
 
 const CANTIDADES = [3, 5, 10] as const
 
@@ -37,21 +39,43 @@ const CLASE_SELECTOR =
 
 export function QuizView() {
   const navigate = useNavigate()
-  const [generando, setGenerando] = useState<Modo | null>(null)
+  const confirmar = useConfirmar()
+  const tareas = useTareasSegundoPlano()
+
+  const [generandoLocal, setGenerandoLocal] = useState<Modo | null>(null)
   const [evaluando, setEvaluando] = useState(false)
-  const [quizId, setQuizId] = useState<string | null>(null)
-  const [preguntas, setPreguntas] = useState<PreguntaQuiz[]>([])
-  const [respuestasUsuario, setRespuestasUsuario] = useState<Record<number, string>>({})
-  const [preguntaActual, setPreguntaActual] = useState(0)
-  const [errorMensaje, setErrorMensaje] = useState<string | null>(null)
+  const [quizIdLocal, setQuizIdLocal] = useState<string | null>(null)
+  const [preguntasLocal, setPreguntasLocal] = useState<PreguntaQuiz[]>([])
+  const [respuestasLocal, setRespuestasLocal] = useState<Record<number, string>>({})
+  const [preguntaActualLocal, setPreguntaActualLocal] = useState(0)
+  const [errorMensajeLocal, setErrorMensajeLocal] = useState<string | null>(null)
 
   // Resultado tras evaluar
-  const [resultado, setResultado] = useState<{
+  const [resultadoLocal, setResultadoLocal] = useState<{
     aciertos: number
     total: number
     porcentaje: number
     detalle: DetalleEvaluacion[]
   } | null>(null)
+
+  const generando = tareas ? (tareas.quizGenerando?.modo ?? null) : generandoLocal
+  const quizId = tareas ? tareas.quizActivo.quizId : quizIdLocal
+  const preguntas = tareas ? tareas.quizActivo.preguntas : preguntasLocal
+  const respuestasUsuario = tareas ? tareas.quizActivo.respuestasUsuario : respuestasLocal
+  const preguntaActual = tareas ? tareas.quizActivo.preguntaActual : preguntaActualLocal
+  const errorMensaje = tareas ? tareas.quizActivo.errorMensaje : errorMensajeLocal
+  const resultado = tareas ? tareas.quizActivo.resultado : resultadoLocal
+
+  const setPreguntaActual = (valor: number | ((p: number) => number)) => {
+    if (tareas) {
+      tareas.actualizarQuizActivo((prev) => ({
+        ...prev,
+        preguntaActual: typeof valor === 'function' ? valor(prev.preguntaActual) : valor,
+      }))
+    } else {
+      setPreguntaActualLocal(valor)
+    }
+  }
 
   // Preguntas vencidas según el repaso espaciado
   const [resumen, setResumen] = useState<ResumenRepaso | null>(null)
@@ -107,19 +131,24 @@ export function QuizView() {
     (materia ? completadasDeLaMateria === 0 : totalCompletadas === 0)
 
   const handleGenerarQuiz = async (modo: Modo = 'nuevas') => {
+    if (tareas) {
+      await tareas.generarQuiz(modo, { materia: materia || undefined, cantidad })
+      return
+    }
+
     try {
-      setGenerando(modo)
-      setErrorMensaje(null)
-      setResultado(null)
-      setRespuestasUsuario({})
-      setPreguntaActual(0)
+      setGenerandoLocal(modo)
+      setErrorMensajeLocal(null)
+      setResultadoLocal(null)
+      setRespuestasLocal({})
+      setPreguntaActualLocal(0)
 
       const res =
         modo === 'vencidas'
           ? await api.repasoPendiente(materia || undefined)
           : await api.generarQuiz({ materia: materia || undefined, cantidad })
-      setQuizId(res.quiz_id)
-      setPreguntas(res.preguntas)
+      setQuizIdLocal(res.quiz_id)
+      setPreguntasLocal(res.preguntas)
       toast.success('Repaso listo', {
         description:
           modo === 'vencidas'
@@ -128,18 +157,25 @@ export function QuizView() {
       })
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
-      setErrorMensaje(msg)
+      setErrorMensajeLocal(msg)
       toast.error('No pude preparar el repaso', { description: msg })
     } finally {
-      setGenerando(null)
+      setGenerandoLocal(null)
     }
   }
 
   const handleSeleccionarOpcion = (opcion: string) => {
-    setRespuestasUsuario((prev) => ({
-      ...prev,
-      [preguntaActual]: opcion,
-    }))
+    if (tareas) {
+      tareas.actualizarQuizActivo((prev) => ({
+        ...prev,
+        respuestasUsuario: { ...prev.respuestasUsuario, [prev.preguntaActual]: opcion },
+      }))
+    } else {
+      setRespuestasLocal((prev) => ({
+        ...prev,
+        [preguntaActual]: opcion,
+      }))
+    }
   }
 
   const handleEnviarQuiz = async () => {
@@ -150,10 +186,12 @@ export function QuizView() {
 
     const sinResponder = respuestasArray.filter((r) => !r.trim()).length
     if (sinResponder > 0) {
-      const confirmar = confirm(
-        `Te faltan ${sinResponder} por responder. ¿Corregir de todos modos?`
-      )
-      if (!confirmar) return
+      const ok = await confirmar({
+        titulo: '¿Corregir con preguntas sin responder?',
+        descripcion: `Te faltan ${sinResponder} ${sinResponder === 1 ? 'pregunta' : 'preguntas'} por responder. Las vacías contarán como incorrectas.`,
+        textoConfirmar: 'Corregir de todos modos',
+      })
+      if (!ok) return
     }
 
     try {
@@ -162,7 +200,11 @@ export function QuizView() {
         quiz_id: quizId,
         respuestas: respuestasArray,
       })
-      setResultado(res)
+      if (tareas) {
+        tareas.actualizarQuizActivo((prev) => ({ ...prev, resultado: res }))
+      } else {
+        setResultadoLocal(res)
+      }
       cargarResumen()
       toast.success('Repaso corregido', {
         description: `Acertaste ${res.aciertos} de ${res.total}.`,
@@ -404,10 +446,20 @@ export function QuizView() {
               variant="outline"
               size="sm"
               onClick={() => {
-                if (confirm('¿Dejar el repaso? Perderás tus respuestas.')) {
-                  setPreguntas([])
-                  setQuizId(null)
-                }
+                void confirmar({
+                  titulo: '¿Dejar este repaso?',
+                  descripcion: 'Perderás las respuestas que llevas seleccionadas.',
+                  textoConfirmar: 'Dejar repaso',
+                  destructivo: true,
+                }).then((ok) => {
+                  if (!ok) return
+                  if (tareas) {
+                    tareas.limpiarQuizActivo()
+                  } else {
+                    setPreguntasLocal([])
+                    setQuizIdLocal(null)
+                  }
+                })
               }}
               className="text-xs text-slate-500"
             >
