@@ -43,8 +43,8 @@ class TelemetriaService:
 
         for materia, clases in self.cronograma_repo.listar_cronogramas().items():
             m_obj = resolver_materia(catalogo, materia) if catalogo else None
-            if catalogo and m_obj is None:
-                # Cronograma de una asignatura borrada o renombrada: no cuenta en el avance
+            if catalogo and (m_obj is None or m_obj.archivada):
+                # Cronograma de una asignatura borrada, renombrada o archivada: no cuenta en el avance
                 continue
             clave_materia = m_obj.nombre if m_obj else materia
 

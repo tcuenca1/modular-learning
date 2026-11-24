@@ -23,6 +23,7 @@ def slug_materia(texto: str) -> str:
 
 
 LONGITUD_MAXIMA_NOMBRE = 80
+LONGITUD_MAXIMA_CARPETA = 60
 _SIGNOS_PERMITIDOS = frozenset(" -_.,()'&+:#ºª°")
 
 
@@ -62,26 +63,56 @@ def validar_nombre_materia(nombre: str) -> str:
     return limpio
 
 
+def validar_nombre_carpeta(carpeta: str) -> str:
+    """Normaliza y valida el nombre de una carpeta o colección; cadena vacía significa sin carpeta."""
+    limpio = " ".join(str(carpeta or "").split())
+    if not limpio:
+        return ""
+    if len(limpio) > LONGITUD_MAXIMA_CARPETA:
+        raise NombreMateriaInvalido(
+            f"El nombre de la carpeta no puede superar {LONGITUD_MAXIMA_CARPETA} caracteres."
+        )
+    if ".." in limpio or any(not (c.isalnum() or c in _SIGNOS_PERMITIDOS) for c in limpio):
+        raise NombreMateriaInvalido(
+            "El nombre de la carpeta solo admite letras, números, espacios y signos básicos "
+            "(sin barras ni «..»)."
+        )
+    return limpio
+
+
 @dataclass(frozen=True)
 class Materia:
-    """Asignatura del catálogo. El slug no cambia aunque se corrija el nombre."""
+    """Asignatura o curso del catálogo. El slug no cambia aunque se corrija el nombre."""
 
     slug: str
     nombre: str
+    carpeta: str = ""
+    archivada: bool = False
 
     @classmethod
-    def desde_nombre(cls, nombre: str) -> Materia:
+    def desde_nombre(cls, nombre: str, carpeta: str = "", archivada: bool = False) -> Materia:
         nombre = " ".join(nombre.split())
-        return cls(slug=slug_materia(nombre), nombre=nombre)
+        return cls(
+            slug=slug_materia(nombre),
+            nombre=nombre,
+            carpeta=" ".join(carpeta.split()),
+            archivada=bool(archivada),
+        )
 
-    def a_dict(self) -> dict[str, str]:
+    def a_dict(self) -> dict[str, Any]:
         return asdict(self)
 
     @classmethod
     def desde_dict(cls, datos: dict[str, Any]) -> Materia | None:
         nombre = " ".join(str(datos.get("nombre") or "").split())
         slug = str(datos.get("slug") or "").strip() or slug_materia(nombre)
-        return cls(slug=slug, nombre=nombre or slug) if slug else None
+        carpeta = " ".join(str(datos.get("carpeta") or "").split())
+        archivada = bool(datos.get("archivada", False))
+        return (
+            cls(slug=slug, nombre=nombre or slug, carpeta=carpeta, archivada=archivada)
+            if slug
+            else None
+        )
 
 
 def slug_de_filtro(texto: str | None) -> str | None:
@@ -142,6 +173,7 @@ def resolver_materia(materias: list[Materia], texto: str) -> Materia | None:
 
 
 __all__ = [
+    "LONGITUD_MAXIMA_CARPETA",
     "LONGITUD_MAXIMA_NOMBRE",
     "Materia",
     "MateriaDuplicada",
@@ -151,5 +183,6 @@ __all__ = [
     "resolver_materia",
     "slug_de_filtro",
     "slug_materia",
+    "validar_nombre_carpeta",
     "validar_nombre_materia",
 ]

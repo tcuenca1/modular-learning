@@ -9,6 +9,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from modular_learning.apps.api.dependencies import get_materias_service
 from modular_learning.apps.api.errores import error_cliente, error_interno
 from modular_learning.apps.api.schemas import (
+    ActualizarMateria,
+    ArchivarCarpeta,
     EditarClase,
     GuardarParciales,
     NuevaClase,
@@ -28,6 +30,7 @@ def listar_materias(
     return {
         "materias": servicio.listar_materias(),
         "catalogo": servicio.listar_catalogo(),
+        "carpetas": servicio.listar_carpetas(),
     }
 
 
@@ -36,8 +39,26 @@ def crear_materia(
     body: NuevaMateria,
     servicio: Annotated[MateriasService, Depends(get_materias_service)],
 ) -> dict[str, Any]:
-    servicio.crear_materia(body.nombre)  # inválido → 422, duplicada → 409 (manejador central)
-    return {"materias": servicio.listar_materias(), "catalogo": servicio.listar_catalogo()}
+    servicio.crear_materia(body.nombre, carpeta=body.carpeta)  # inválido → 422, duplicada → 409
+    return {
+        "materias": servicio.listar_materias(),
+        "catalogo": servicio.listar_catalogo(),
+        "carpetas": servicio.listar_carpetas(),
+    }
+
+
+@router.post("/carpetas/archivar")
+def archivar_carpeta(
+    body: ArchivarCarpeta,
+    servicio: Annotated[MateriasService, Depends(get_materias_service)],
+) -> dict[str, Any]:
+    actualizadas = servicio.archivar_carpeta(body.carpeta, archivada=body.archivada)
+    return {
+        "actualizadas": actualizadas,
+        "materias": servicio.listar_materias(),
+        "catalogo": servicio.listar_catalogo(),
+        "carpetas": servicio.listar_carpetas(),
+    }
 
 
 @router.put("/{slug}")
@@ -47,7 +68,28 @@ def renombrar_materia(
     servicio: Annotated[MateriasService, Depends(get_materias_service)],
 ) -> dict[str, Any]:
     materia = servicio.renombrar_materia(slug, body.nombre)
-    return {"materia": materia.a_dict(), "catalogo": servicio.listar_catalogo()}
+    return {
+        "materia": materia.a_dict(),
+        "catalogo": servicio.listar_catalogo(),
+        "carpetas": servicio.listar_carpetas(),
+    }
+
+
+@router.patch("/{slug}")
+def actualizar_materia(
+    slug: str,
+    body: ActualizarMateria,
+    servicio: Annotated[MateriasService, Depends(get_materias_service)],
+) -> dict[str, Any]:
+    materia = servicio.actualizar_materia(
+        slug, nombre=body.nombre, carpeta=body.carpeta, archivada=body.archivada
+    )
+    return {
+        "materia": materia.a_dict(),
+        "materias": servicio.listar_materias(),
+        "catalogo": servicio.listar_catalogo(),
+        "carpetas": servicio.listar_carpetas(),
+    }
 
 
 @router.delete("/{slug}")

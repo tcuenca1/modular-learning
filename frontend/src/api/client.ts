@@ -246,11 +246,11 @@ export const api = {
     return handleResponse<MateriasResponse>(res)
   },
 
-  async createMateria(nombre: string): Promise<MateriasResponse> {
+  async createMateria(nombre: string, carpeta: string = ''): Promise<MateriasResponse> {
     const res = await fetch(`${BASE_URL}/api/materias`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nombre }),
+      body: JSON.stringify({ nombre, carpeta }),
     })
     return handleResponse<MateriasResponse>(res)
   },
@@ -260,6 +260,27 @@ export const api = {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ nombre }),
+    })
+    return handleResponse(res)
+  },
+
+  async actualizarMateria(
+    slug: string,
+    datos: { nombre?: string; carpeta?: string; archivada?: boolean }
+  ): Promise<MateriasResponse & { materia: { slug: string; nombre: string; carpeta?: string; archivada?: boolean } }> {
+    const res = await fetch(`${BASE_URL}/api/materias/${encodeURIComponent(slug)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(datos),
+    })
+    return handleResponse(res)
+  },
+
+  async archivarCarpeta(carpeta: string, archivada: boolean = true): Promise<MateriasResponse & { actualizadas: number }> {
+    const res = await fetch(`${BASE_URL}/api/materias/carpetas/archivar`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ carpeta, archivada }),
     })
     return handleResponse(res)
   },
