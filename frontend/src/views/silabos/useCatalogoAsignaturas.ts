@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { api } from '@/api/client'
 import type { MateriaItem } from '@/api/types'
+import { useConfirmar } from '@/hooks/useConfirmar'
 import { buscarMateriaPorClave } from '@/lib/asignaturas'
 
 function descripcion(err: unknown) {
@@ -29,6 +30,7 @@ export function useCatalogoAsignaturas({
   materiaActivaSlug?: string
   onRecargarCatalogo?: (seleccionar?: string) => Promise<void>
 }) {
+  const confirmar = useConfirmar()
   const [materias, setMaterias] = useState<MateriaItem[]>([])
   const [internalMateriaActiva, setMateriaActiva] = useState<string>('')
   const materiaActiva = materiaActivaSlug || internalMateriaActiva
@@ -135,12 +137,14 @@ export function useCatalogoAsignaturas({
 
   const eliminar = async () => {
     const nombre = seleccionada?.nombre || materiaActiva
-    if (
-      !window.confirm(
-        `¿Eliminar la asignatura "${nombre}"?\n\n` +
-        `Esto eliminará permanentemente su cronograma y desvinculará sus materiales registrados.`
-      )
-    ) {
+    const aceptado = await confirmar({
+      titulo: `¿Eliminar la asignatura «${nombre}»?`,
+      descripcion:
+        'Esto eliminará permanentemente su cronograma y desvinculará sus materiales registrados.',
+      textoConfirmar: 'Eliminar asignatura',
+      destructivo: true,
+    })
+    if (!aceptado) {
       return
     }
 

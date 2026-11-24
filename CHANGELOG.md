@@ -56,6 +56,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   «/» o comillas se aceptan.
 
 ### Cambiado
+- Diálogo de confirmación propio y accesible (`ConfirmacionProvider` / `useConfirmar`) en lugar de
+  los `window.confirm` nativos del navegador al eliminar materiales, proyectos, clases, asignaturas,
+  vaciar el cronograma o deshacer una revisión de guía.
 - En Asignaturas › Material, la subida de archivos pasa a la parte superior de la pestaña, admite
   varios archivos a la vez (arrastrar y soltar o selección múltiple, con cola, progreso y reintento
   de fallidos) y usa directamente la asignatura elegida en el selector único superior, eliminando

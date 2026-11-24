@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { api } from '@/api/client'
 import type { ClaseCronograma, ParcialItem } from '@/api/types'
+import { useConfirmar } from '@/hooks/useConfirmar'
 
 function descripcion(err: unknown) {
   return { description: err instanceof Error ? err.message : String(err) }
@@ -15,6 +16,7 @@ function descripcion(err: unknown) {
  * Al cambiar de asignatura se cierran los formularios abiertos.
  */
 export function useCronogramaAsignatura(materiaActiva: string, recarga: number) {
+  const confirmar = useConfirmar()
   // Cronograma activo
   const [clasesCronograma, setClasesCronograma] = useState<ClaseCronograma[]>([])
   const [cargandoClases, setCargandoClases] = useState(true)
@@ -135,7 +137,13 @@ export function useCronogramaAsignatura(materiaActiva: string, recarga: number) 
   }
 
   const eliminarClase = async (clase: ClaseCronograma) => {
-    if (!window.confirm(`¿Eliminar la clase "${clase.tema}" del cronograma?`)) return
+    const aceptado = await confirmar({
+      titulo: '¿Eliminar esta clase?',
+      descripcion: `Se eliminará «${clase.tema}» del cronograma.`,
+      textoConfirmar: 'Eliminar clase',
+      destructivo: true,
+    })
+    if (!aceptado) return
     const id = clase.id || clase.tema
     try {
       await api.eliminarClase(materiaActiva, id)
@@ -148,12 +156,13 @@ export function useCronogramaAsignatura(materiaActiva: string, recarga: number) 
 
   /** Borra todas las clases de la asignatura (la asignatura sigue en el catálogo). */
   const vaciarCronograma = async (nombre: string) => {
-    if (
-      !window.confirm(
-        `¿Vaciar el cronograma de "${nombre}"?\n\n` +
-        `Se borrarán todas sus clases pero se conservará la asignatura en el catálogo.`
-      )
-    ) {
+    const aceptado = await confirmar({
+      titulo: `¿Vaciar el cronograma de «${nombre}»?`,
+      descripcion: 'Se borrarán todas sus clases, pero la asignatura se conservará en el catálogo.',
+      textoConfirmar: 'Vaciar cronograma',
+      destructivo: true,
+    })
+    if (!aceptado) {
       return
     }
 

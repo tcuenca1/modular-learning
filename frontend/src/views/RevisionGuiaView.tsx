@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { api } from '@/api/client'
 import type { Guia, ResultadoClaseGuia, RevisionGuiaResponse } from '@/api/types'
 import { Button } from '@/components/ui/button'
+import { useConfirmar } from '@/hooks/useConfirmar'
 import { PantallaError } from '@/components/PantallaError'
 import { enlaceTutoria, formatoCorto, parsearFecha } from '@/lib/asignaturas'
 import { cn } from '@/lib/utils'
@@ -118,6 +119,7 @@ function Resultado({
 }
 
 export function RevisionGuiaView() {
+  const confirmar = useConfirmar()
   const { id = '' } = useParams()
   const [guia, setGuia] = useState<Guia | null>(null)
   const [error, setError] = useState<unknown>(null)
@@ -169,7 +171,13 @@ export function RevisionGuiaView() {
 
   const handleDeshacer = async () => {
     if (!guia) return
-    if (!window.confirm('¿Quieres deshacer la confirmación de esta guía? Las clases volverán a quedar pendientes en el cronograma.')) {
+    const aceptado = await confirmar({
+      titulo: '¿Deshacer la confirmación de esta guía?',
+      descripcion: 'Las clases volverán a quedar pendientes en el cronograma.',
+      textoConfirmar: 'Deshacer confirmación',
+      destructivo: true,
+    })
+    if (!aceptado) {
       return
     }
     try {
