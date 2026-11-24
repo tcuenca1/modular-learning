@@ -9,7 +9,7 @@ import tempfile
 from collections.abc import Iterator
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import StreamingResponse
 
 from modular_learning.apps.api.dependencies import (
@@ -45,6 +45,28 @@ def listar_materiales_registrados(
     servicio: Annotated[IngestaService, Depends(get_ingesta_service)],
 ) -> dict[str, list[dict[str, Any]]]:
     return {"materiales": servicio.listar_materiales_ingestados()}
+
+
+@router.get("/notas")
+def listar_notas(
+    servicio: Annotated[IngestaService, Depends(get_ingesta_service)],
+    materia: str | None = None,
+    tipo: str | None = None,
+) -> dict[str, list[dict[str, Any]]]:
+    """Lista las notas Markdown guardadas (materiales y cierres de tutoría)."""
+    return {"notas": servicio.listar_notas(materia=materia, tipo=tipo)}
+
+
+@router.get("/notas/ver")
+def ver_nota(
+    servicio: Annotated[IngestaService, Depends(get_ingesta_service)],
+    nota_id: Annotated[str | None, Query(alias="id")] = None,
+    ruta: str | None = None,
+) -> dict[str, Any]:
+    """Devuelve el contenido Markdown de una nota por su id o ruta registrada."""
+    if not nota_id and not ruta:
+        raise HTTPException(status_code=422, detail="Debes indicar el identificador de la nota.")
+    return servicio.leer_nota(nota_id=nota_id, ruta=ruta)
 
 
 @router.post("/vaciar")

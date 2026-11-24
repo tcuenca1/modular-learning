@@ -21,10 +21,6 @@ antes de arreglarlo**; si no se reproduce, anótalo y no cambies nada.
 
 ## 2. Diseño y mejoras acordadas
 
-- **Persistir y visualizar notas `.md` en la web:** guardar también el contenido `.md` generado
-  (materiales convertidos y cierres de tutoría) en `AlmacenDocumentos` (evita perderlas en el
-  disco efímero de Render) y añadir «Ver nota» / «Descargar `.md`» en la web. *(Editar el `.md`
-  en la web queda como pendiente menor para después.)*
 - **Detectar material duplicado o muy similar (≥ 90 %):** guardar SHA-256 y huella ligera de texto
   normalizado en `registro_materiales.json` para avisar (`409`) antes de llamar a la IA dentro de
   la misma asignatura, con opciones «Omitir» o «Subir de todas formas» (`forzar=true`).
@@ -46,6 +42,8 @@ antes de arreglarlo**; si no se reproduce, anótalo y no cambies nada.
   `load_dotenv()` se llama en tres sitios.
 - Cada explicación de un paso se guarda dos veces en la sesión de tutoría (historial y
   `explicaciones`).
+- *Pendiente menor:* permitir editar las notas `.md` directamente desde el visor web (hoy solo
+  se leen y descargan).
 
 ## Hallazgos
 

@@ -13,6 +13,8 @@ vi.mock('@/api/client', () => ({
     getConfig: vi.fn(),
     getMaterias: vi.fn(),
     getMaterialesRegistrados: vi.fn(),
+    getNotasMarkdown: vi.fn(),
+    leerNotaMarkdown: vi.fn(),
     getProyectos: vi.fn(),
     escanearProyectos: vi.fn(),
     getEstadoProyecto: vi.fn(),
@@ -69,6 +71,7 @@ beforeEach(() => {
       { archivo: 'html.pdf', materia: 'Web', fecha: '' },
     ],
   })
+  vi.mocked(api.getNotasMarkdown).mockResolvedValue({ notas: [] })
   vi.mocked(api.getProyectos).mockResolvedValue({ proyectos: [PROYECTO] })
   vi.mocked(api.escanearProyectos).mockResolvedValue({ candidatos: [CANDIDATO] })
   vi.mocked(api.getEstadoProyecto).mockResolvedValue({ existe: true, estado: 'cambios_detectados' })
@@ -165,6 +168,44 @@ describe('MaterialView · materiales', () => {
     expect(api.ingestarArchivo).toHaveBeenNthCalledWith(2, f2, 'Redes', 'actividad')
     expect(await screen.findByText(/Clase 3 \(80%\)/)).toBeInTheDocument()
     expect(await screen.findByText(/Clase 4 \(90%\)/)).toBeInTheDocument()
+  })
+
+  it('permite ver notas de material y resúmenes de tutoría en el visor Markdown', async () => {
+    vi.mocked(api.getNotasMarkdown).mockResolvedValue({
+      notas: [
+        {
+          id: 'redes/tutoria/OSPF.md',
+          titulo: 'Enrutamiento OSPF',
+          archivo: 'OSPF.md',
+          materia: 'Redes',
+          tipo: 'tutoria',
+          fecha: '2026-11-23T10:00:00+00:00',
+        },
+      ],
+    })
+    vi.mocked(api.leerNotaMarkdown).mockResolvedValueOnce({
+      id: 'redes/material/subredes.md',
+      titulo: 'subredes',
+      archivo: 'subredes.md',
+      materia: 'Redes',
+      tipo: 'material',
+      fecha: '',
+      contenido: '# Apuntes de subredes\nContenido persistido.',
+    })
+    const usuario = userEvent.setup()
+    render(<MaterialView embebido materiaFiltro="Redes" />)
+
+    expect(await screen.findByText('Notas de tutoría (1)')).toBeInTheDocument()
+    expect(screen.getByText('Enrutamiento OSPF')).toBeInTheDocument()
+
+    await usuario.click(screen.getByRole('button', { name: 'Ver nota de subredes.pdf' }))
+    expect(api.leerNotaMarkdown).toHaveBeenCalledWith({ ruta: '/v/Redes/subredes.md' })
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    expect(screen.getByText('Contenido persistido.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Descargar \.md/ })).toBeInTheDocument()
+
+    await usuario.click(screen.getByRole('button', { name: 'Cerrar nota' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('revisa las carpetas y muestra lo encontrado', async () => {
