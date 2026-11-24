@@ -6,6 +6,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 ## [Sin publicar]
 
 ### Añadido
+- Detección de material duplicado (SHA-256) o con similitud textual ≥ 90 % dentro de la misma
+  asignatura antes de llamar a la IA (`409 Conflict` sin gastar cuota), con botones «Subir de
+  todas formas» (`forzar=true`) y «Omitir» en la cola de subida.
 - Persistencia de las notas `.md` generadas (materiales convertidos y cierres de tutoría) en
   `AlmacenDocumentos` por cuenta (sobreviven a reinicios en Render/Neon), endpoints
   `GET /api/material/notas` y `GET /api/material/notas/ver`, visor Markdown en la web con

@@ -444,12 +444,14 @@ export const api = {
   async ingestarArchivo(
     archivo: File,
     materia: string,
-    tipo: string = 'material_complementario'
+    tipo: string = 'material_complementario',
+    opciones: { forzar?: boolean } = {}
   ): Promise<IngestarResponse> {
     const formData = new FormData()
     formData.append('archivo', archivo)
     formData.append('materia', materia)
     formData.append('tipo', tipo)
+    if (opciones.forzar) formData.append('forzar', 'true')
 
     const res = await fetch(`${BASE_URL}/api/material/ingestar`, {
       method: 'POST',

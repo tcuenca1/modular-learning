@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { api } from '@/api/client'
 import type { MaterialRegistrado } from '@/api/types'
 import { useConfirmar } from '@/hooks/useConfirmar'
+import { ErrorAPI } from '@/lib/errores'
 import {
   EXTENSIONES_MATERIAL,
   agregarArchivosACola,
@@ -149,16 +150,26 @@ export function useSubida(materiaDestino: string, cargarRegistrados: () => Promi
         setColaSubida((prev) =>
           prev.map((item) =>
             item.id === actual.id
-              ? { ...item, estado: 'ok', materia: materiaDestino, resultado: res, error: undefined }
+              ? {
+                  ...item,
+                  estado: 'ok',
+                  materia: materiaDestino,
+                  resultado: res,
+                  error: undefined,
+                  duplicado: false,
+                }
               : item
           )
         )
       } catch (err) {
         fallidos++
         const msg = err instanceof Error ? err.message : String(err)
+        const esDuplicado = err instanceof ErrorAPI && err.estado === 409
         setColaSubida((prev) =>
           prev.map((item) =>
-            item.id === actual.id ? { ...item, estado: 'error', error: msg } : item
+            item.id === actual.id
+              ? { ...item, estado: 'error', error: msg, duplicado: esDuplicado }
+              : item
           )
         )
       }
@@ -187,6 +198,49 @@ export function useSubida(materiaDestino: string, cargarRegistrados: () => Promi
     }
   }
 
+  const forzarArchivo = async (id: string) => {
+    if (!materiaDestino || subiendo) return
+    const objetivo = colaVisible.find((item) => item.id === id)
+    if (!objetivo) return
+    setSubiendo(true)
+    setProgresoSubida({ actual: 1, total: 1, nombre: objetivo.file.name })
+    setColaSubida((prev) =>
+      prev.map((item) =>
+        item.id === id ? { ...item, estado: 'procesando', error: undefined, duplicado: false } : item
+      )
+    )
+    try {
+      const res = await api.ingestarArchivo(objetivo.file, materiaDestino, uploadTipo, {
+        forzar: true,
+      })
+      setColaSubida((prev) =>
+        prev.map((item) =>
+          item.id === id
+            ? {
+                ...item,
+                estado: 'ok',
+                materia: materiaDestino,
+                resultado: res,
+                error: undefined,
+                duplicado: false,
+              }
+            : item
+        )
+      )
+      toast.success('Nota creada', { description: `Material incorporado en ${materiaDestino}.` })
+      void cargarRegistrados()
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      setColaSubida((prev) =>
+        prev.map((item) => (item.id === id ? { ...item, estado: 'error', error: msg } : item))
+      )
+      toast.error('No se pudo procesar el archivo', { description: msg })
+    } finally {
+      setSubiendo(false)
+      setProgresoSubida(null)
+    }
+  }
+
   return {
     colaVisible,
     estadoCola,
@@ -199,5 +253,6 @@ export function useSubida(materiaDestino: string, cargarRegistrados: () => Promi
     limpiarCola,
     detenerSubida,
     subirCola,
+    forzarArchivo,
   }
 }

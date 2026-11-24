@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
-import shutil
 import tempfile
 from collections.abc import Iterator
 from typing import Annotated, Any
@@ -26,6 +26,7 @@ from modular_learning.apps.api.schemas import SincronizarMaterial, VaciarMateria
 from modular_learning.apps.api.seguridad import en_nube
 from modular_learning.core.application.ingesta import EXTENSIONES_MATERIAL, IngestaService
 from modular_learning.core.application.materias import MateriasService
+from modular_learning.core.domain.errores import Conflicto
 
 router = APIRouter(prefix="/api/material", tags=["material"])
 
@@ -133,6 +134,7 @@ def ingestar_material(
     servicio: Annotated[IngestaService, Depends(get_ingesta_service)],
     materias_srv: Annotated[MateriasService, Depends(get_materias_service)],
     tipo: Annotated[str, Form()] = "material_complementario",
+    forzar: Annotated[bool, Form()] = False,
 ) -> dict[str, Any]:
     nombre = os.path.basename(archivo.filename or "material")
     ext = os.path.splitext(nombre)[1].lower()
@@ -153,10 +155,17 @@ def ingestar_material(
 
     with tempfile.TemporaryDirectory() as tmp:
         ruta = os.path.join(tmp, nombre)
+        hasher = hashlib.sha256()
         with open(ruta, "wb") as f:
-            shutil.copyfileobj(archivo.file, f)
+            while bloque := archivo.file.read(65536):
+                hasher.update(bloque)
+                f.write(bloque)
         try:
-            return servicio.ingestar_archivo(ruta, nombre, materia_limpia, tipo)
+            return servicio.ingestar_archivo(
+                ruta, nombre, materia_limpia, tipo, forzar=forzar, sha256=hasher.hexdigest()
+            )
+        except Conflicto:
+            raise
         except (ValueError, FileNotFoundError) as e:
             raise error_cliente(e) from e
         except Exception as e:

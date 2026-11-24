@@ -3,9 +3,10 @@ import '@/test/preparar'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { api } from '@/api/client'
 import type { ProyectoCandidato, ProyectoInfo } from '@/api/types'
+import { ErrorAPI } from '@/lib/errores'
 import { MaterialView } from './MaterialView'
 
 vi.mock('@/api/client', () => ({
@@ -206,6 +207,43 @@ describe('MaterialView · materiales', () => {
 
     await usuario.click(screen.getByRole('button', { name: 'Cerrar nota' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('ante un duplicado (409) muestra aviso y permite subir de todas formas', async () => {
+    const original = api.ingestarArchivo
+    let intentos = 0
+    api.ingestarArchivo = async (_archivo, _materia, _tipo, opciones) => {
+      intentos++
+      if (!opciones?.forzar) {
+        throw new ErrorAPI(409, 'Este archivo coincide en un 95 % con «subredes.pdf».')
+      }
+      return {
+        archivo: 'copia.pdf',
+        materia: 'Redes',
+        tipo: 'material_complementario',
+        ruta_salida: '/v/Redes/copia.md',
+        contenido_md: '',
+        alineacion: { clase_asignada: 2, peso_afinidad: 88 },
+      }
+    }
+    onTestFinished(() => {
+      api.ingestarArchivo = original
+    })
+
+    const usuario = userEvent.setup()
+    const { container } = render(<MaterialView embebido materiaFiltro="Redes" />)
+    await screen.findByText('subredes.pdf')
+
+    const archivo = new File(['x'], 'copia.pdf', { type: 'application/pdf' })
+    await usuario.upload(container.querySelector('#upload-material-files') as HTMLInputElement, archivo)
+    await usuario.click(screen.getByRole('button', { name: /Convertir en nota/ }))
+
+    expect(await screen.findByText('Duplicado')).toBeInTheDocument()
+    expect(screen.getByText(/coincide en un 95 %/)).toBeInTheDocument()
+
+    await usuario.click(screen.getByRole('button', { name: 'Subir de todas formas' }))
+    expect(await screen.findByText(/Clase 2 \(88%\)/)).toBeInTheDocument()
+    expect(intentos).toBe(2)
   })
 
   it('revisa las carpetas y muestra lo encontrado', async () => {

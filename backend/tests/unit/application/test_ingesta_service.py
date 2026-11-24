@@ -512,3 +512,50 @@ def test_la_ingesta_no_pisa_una_edicion_hecha_mientras_responde_la_ia():
     assert clases[0]["estado"] == "completado"  # la edición manual sigue ahí
     assert clases[1]["materiales_asociados"] == ["ospf.txt"]
     assert clases[1]["subtemas_adicionales"] == ["OSPF"]
+
+
+def test_ingestar_rechaza_duplicado_o_similar_antes_de_llamar_al_llm():
+    from modular_learning.core.domain.errores import Conflicto
+
+    lector = InMemoryLectorDocumentosPort()
+    texto_base = (
+        "El protocolo OSPF utiliza el algoritmo de Dijkstra para calcular el arbol de rutas "
+        "mas cortas en redes IP. Cada router mantiene una base de datos de estado de enlace "
+        "sincronizada dentro de su area y calcula el costo acumulado de cada interfaz. "
+        "Cuando cambia la topologia de la red, los routers inundan paquetes LSA para converger "
+        "de manera rapida y evitar bucles de enrutamiento en sistemas autonomos grandes."
+    )
+    lector.materiales["semana9.txt"] = texto_base
+    lector.materiales["semana9_copia.txt"] = texto_base.replace("costo", "coste")
+    llm = FakeLLM(texto_default="# Resumen OSPF")
+    service = IngestaService(
+        llm=llm,
+        registro_repo=InMemoryRegistroMaterialesRepo(),
+        boveda_port=InMemoryBovedaPort(),
+        lector_docs=lector,
+        ajustes_port=InMemoryAjustesPort(),
+    )
+
+    service.ingestar_archivo("semana9.txt", "semana9.txt", "Redes", sha256="hash-1")
+    llamadas_tras_primero = len(llm.llamadas_texto)
+
+    # Mismo hash exacto -> Conflicto sin llamar al LLM
+    with pytest.raises(Conflicto, match="idéntico a «semana9.txt»"):
+        service.ingestar_archivo("semana9_copia.txt", "semana9_copia.txt", "Redes", sha256="hash-1")
+    assert len(llm.llamadas_texto) == llamadas_tras_primero
+
+    # Distinto hash pero texto >= 90% similar en la misma materia -> Conflicto sin llamar al LLM
+    with pytest.raises(Conflicto, match="coincide en un"):
+        service.ingestar_archivo("semana9_copia.txt", "semana9_copia.txt", "Redes", sha256="hash-2")
+    assert len(llm.llamadas_texto) == llamadas_tras_primero
+
+    # Con forzar=True sí se procesa
+    res = service.ingestar_archivo(
+        "semana9_copia.txt", "semana9_copia.txt", "Redes", forzar=True, sha256="hash-2"
+    )
+    assert res["archivo"] == "semana9_copia.txt"
+    assert len(llm.llamadas_texto) > llamadas_tras_primero
+
+    # En otra asignatura distinta no se bloquea
+    res_otra = service.ingestar_archivo("semana9.txt", "semana9.txt", "Web", sha256="hash-1")
+    assert res_otra["materia"] == "Web"
