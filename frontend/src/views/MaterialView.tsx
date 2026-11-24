@@ -1,11 +1,19 @@
 import { useEffect, useState } from 'react'
 import { Cloud, FolderGit2, Layers } from 'lucide-react'
+import { toast } from 'sonner'
 import { api } from '@/api/client'
+import type { NotaMarkdownDetalle, NotaMarkdownResumen } from '@/api/types'
+import { VisorNota } from '@/components/VisorNota'
 import { Badge } from '@/components/ui/badge'
 import { esDeLaMateria } from '@/lib/asignaturas'
 import { cn } from '@/lib/utils'
 import { PanelCarpetas } from './material/PanelCarpetas'
-import { EscaneosEncontrados, FormularioSubida, TablaMateriales } from './material/PanelMateriales'
+import {
+  EscaneosEncontrados,
+  FormularioSubida,
+  TablaMateriales,
+  TablaNotasTutoria,
+} from './material/PanelMateriales'
 import { PanelProyectos } from './material/PanelProyectos'
 import { ZonaPeligrosa } from './material/ZonaPeligrosa'
 import { useMaterialesRegistrados, useSubida } from './material/useMaterialesRegistrados'
@@ -36,6 +44,9 @@ export function MaterialView({
   const materiaSeleccionada = materiaFiltro !== undefined ? materiaFiltro : internalMateriaSeleccionada
   const setMateriaSeleccionada = setInternalMateriaSeleccionada
   const [enNube, setEnNube] = useState(false)
+  const [notasTutoria, setNotasTutoria] = useState<NotaMarkdownResumen[]>([])
+  const [notaAbierta, setNotaAbierta] = useState<NotaMarkdownDetalle | null>(null)
+  const [cargandoNota, setCargandoNota] = useState(false)
 
   const materiaDestino = materiaSeleccionada !== '__todas__' ? materiaSeleccionada : ''
 
@@ -85,6 +96,36 @@ export function MaterialView({
   const vaciado = useVaciado(() =>
     Promise.all([cargarRegistrados(), cargarProyectos(), escaneo.escanear()])
   )
+
+  useEffect(() => {
+    let activo = true
+    api
+      .getNotasMarkdown({ materia: materiaDestino || undefined, tipo: 'tutoria' })
+      .then((res) => {
+        if (activo) setNotasTutoria(res.notas || [])
+      })
+      .catch(() => {
+        if (activo) setNotasTutoria([])
+      })
+    return () => {
+      activo = false
+    }
+  }, [materiaDestino])
+
+  const abrirNota = async (opciones: { id?: string; ruta?: string }) => {
+    setCargandoNota(true)
+    setNotaAbierta(null)
+    try {
+      const detalle = await api.leerNotaMarkdown(opciones)
+      setNotaAbierta(detalle)
+    } catch (err) {
+      toast.error('No se pudo abrir la nota', {
+        description: err instanceof Error ? err.message : String(err),
+      })
+    } finally {
+      setCargandoNota(false)
+    }
+  }
 
   const registradosFiltrados = materiaSeleccionada === '__todas__'
     ? materiales.registrados
@@ -196,7 +237,17 @@ export function MaterialView({
           <FormularioSubida materiaDestino={materiaDestino} {...subida} />
 
           {/* Historial de Materiales Ingestados */}
-          <TablaMateriales {...materiales} registradosFiltrados={registradosFiltrados} />
+          <TablaMateriales
+            {...materiales}
+            registradosFiltrados={registradosFiltrados}
+            onVerNota={(ruta) => void abrirNota({ ruta })}
+          />
+
+          {/* Resúmenes guardados al finalizar sesiones de tutoría */}
+          <TablaNotasTutoria
+            notas={notasTutoria}
+            onVerNotaId={(id) => void abrirNota({ id })}
+          />
 
           {/* Resultados del Escaneo */}
           {escaneo.escaneos.length > 0 && <EscaneosEncontrados escaneos={escaneo.escaneos} />}
@@ -211,6 +262,15 @@ export function MaterialView({
         alVaciar={vaciado.vaciar}
         vaciando={vaciado.vaciando}
         isStreaming={isStreaming}
+      />
+
+      <VisorNota
+        nota={notaAbierta}
+        cargando={cargandoNota}
+        onCerrar={() => {
+          setCargandoNota(false)
+          setNotaAbierta(null)
+        }}
       />
     </div>
   )

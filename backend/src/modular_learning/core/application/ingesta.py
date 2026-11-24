@@ -14,6 +14,7 @@ from typing import Any
 from modular_learning.core.application.plugins import PluginsService
 from modular_learning.core.application.proyectos import ProyectosService
 from modular_learning.core.domain import alineador_curricular
+from modular_learning.core.domain.errores import NoEncontrado
 from modular_learning.core.domain.materias import resolver_materia
 from modular_learning.core.domain.rutas import unir_dentro
 from modular_learning.core.ports.boveda import BovedaNotasPort
@@ -461,6 +462,19 @@ class IngestaService:
             "fallidos": fallidos,
             "omitidos": sum(e["omitidos"] for e in escaneos),
         }
+
+    def listar_notas(
+        self, materia: str | None = None, tipo: str | None = None
+    ) -> list[dict[str, Any]]:
+        """Lista las notas Markdown persistidas (materiales y cierres de tutoría)."""
+        return self.boveda_port.listar_notas(materia=materia, tipo=tipo)
+
+    def leer_nota(self, nota_id: str | None = None, ruta: str | None = None) -> dict[str, Any]:
+        """Devuelve el contenido Markdown de una nota por id o ruta; 404 si no existe."""
+        nota = self.boveda_port.leer_nota(nota_id=nota_id, ruta=ruta)
+        if nota is None:
+            raise NoEncontrado("Nota no encontrada.")
+        return nota
 
 
 __all__ = [
