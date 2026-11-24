@@ -24,9 +24,6 @@ antes de arreglarlo**; si no se reproduce, anótalo y no cambies nada.
 - **Procesos largos que no se cancelan al cambiar de pestaña:** extender el soporte en segundo
   plano (hoy solo en Tutoría) en PRs separados: primero subida múltiple de material + guías
   offline, y luego sílabos y cuestionarios, con indicador global en la interfaz.
-- **Modelo separado para texto puro (`GEMINI_MODELO_TEXTO`):** permitir un modelo gratuito de alta
-  cuota diaria (p. ej. `gemma-3-27b-it`) para tareas de texto (tutoría, cuestionarios, guías) y
-  reservar Flash-Lite para PDFs e imágenes.
 - `SessionStore` usa `DocumentoJson` directamente: un puerto `SesionesTutoriaRepo` inyectado
   desde `bootstrap` (con fake) dejaría la persistencia de tutorías en un solo sitio.
 - El formato del historial de tutoría (`role`/`parts`) se guarda sin estar descrito en
