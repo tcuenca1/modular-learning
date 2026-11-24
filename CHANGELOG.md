@@ -7,8 +7,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ### Añadido
 - Gestor global de tareas en segundo plano (`TareasSegundoPlanoProvider` y
-  `BarraTareasSegundoPlano`) para que la subida múltiple de material y la generación de guías
-  offline sigan corriendo al cambiar de pestaña o sección, con aviso global de progreso y enlace
+  `BarraTareasSegundoPlano`) para que la subida múltiple de material, la generación de guías
+  offline, la lectura/generación de sílabos y la generación de cuestionarios sigan corriendo al
+  cambiar de pestaña o sección sin perder el resultado, con aviso global de progreso y enlace
   directo para volver.
 - Variable opcional `GEMINI_MODELO_TEXTO` (p. ej. `gemma-3-27b-it`) para enrutar las tareas de
   solo texto (tutoría, dudas, cuestionarios, guías y generación de cronogramas) a un modelo con

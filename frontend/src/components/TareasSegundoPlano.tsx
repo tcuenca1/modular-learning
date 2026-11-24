@@ -3,13 +3,18 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { api } from '@/api/client'
-import type { Guia } from '@/api/types'
+import type { ClaseCronograma, Guia } from '@/api/types'
 import {
   TareasSegundoPlanoContext,
   useTareasSegundoPlano,
+  type BorradorSilabo,
   type ContextoTareasSegundoPlano,
   type EstadoClaseGuia,
+  type EstadoQuizActivo,
+  type ModoQuiz,
   type ProgresoSubidaMaterial,
+  type QuizGenerando,
+  type SilaboEnCurso,
 } from '@/hooks/useTareasSegundoPlano'
 import { ErrorAPI } from '@/lib/errores'
 import {
@@ -19,9 +24,19 @@ import {
   type ArchivoEnCola,
 } from '@/lib/material'
 
+const QUIZ_VACIO: EstadoQuizActivo = {
+  quizId: null,
+  preguntas: [],
+  respuestasUsuario: {},
+  preguntaActual: 0,
+  resultado: null,
+  errorMensaje: null,
+}
+
 /**
- * Mantiene en ejecución las tareas largas (subida múltiple de material y generación de guías
- * offline) aunque el estudiante cambie de pestaña o navegue a otra sección de la aplicación.
+ * Mantiene en ejecución las tareas largas (subida múltiple de material, guías offline,
+ * lectura/generación de sílabos y generación de cuestionarios) aunque el estudiante cambie
+ * de pestaña o navegue a otra sección de la aplicación.
  */
 export function TareasSegundoPlanoProvider({ children }: { children: ReactNode }) {
   // --- Subida múltiple de material ---
@@ -270,6 +285,129 @@ export function TareasSegundoPlanoProvider({ children }: { children: ReactNode }
 
   const generandoGuia = estadosGuia.includes('generando')
 
+  // --- Lectura y generación de sílabos / cronogramas con IA ---
+  const [silaboEnCurso, setSilaboEnCurso] = useState<SilaboEnCurso | null>(null)
+  const [borradorSilabo, setBorradorSilabo] = useState<BorradorSilabo | null>(null)
+
+  const extraerSilabo = useCallback(async (file: File, materia: string) => {
+    setSilaboEnCurso({ tipo: 'extraer', etiqueta: file.name, materia: materia || undefined })
+    try {
+      const res = await api.extraerSilabo(file, materia)
+      const borrador: BorradorSilabo = {
+        clases: res.datos.clases || [],
+        origen: 'silabo',
+        materiaSugerida: res.materia || undefined,
+        materiaSolicitada: materia || undefined,
+      }
+      setBorradorSilabo(borrador)
+      toast.success('Clases extraídas', {
+        description: `Se estructuraron ${borrador.clases.length} sesiones de clase.`,
+      })
+      return borrador
+    } catch (err) {
+      toast.error('No pude leer el sílabo', {
+        description: err instanceof Error ? err.message : String(err),
+      })
+      return null
+    } finally {
+      setSilaboEnCurso(null)
+    }
+  }, [])
+
+  const generarCronogramaIA = useCallback(async (materia: string) => {
+    setSilaboEnCurso({ tipo: 'generar', etiqueta: materia, materia })
+    try {
+      const res = await api.generarCronograma(materia)
+      const borrador: BorradorSilabo = {
+        clases: res.datos.clases || [],
+        origen: 'ia',
+        materiaSugerida: materia,
+        materiaSolicitada: materia,
+      }
+      setBorradorSilabo(borrador)
+      toast.success('Borrador generado', {
+        description: `${borrador.clases.length} clases de introducción. Revísalas antes de guardar.`,
+      })
+      return borrador
+    } catch (err) {
+      toast.error('No pude generar las clases', {
+        description: err instanceof Error ? err.message : String(err),
+      })
+      return null
+    } finally {
+      setSilaboEnCurso(null)
+    }
+  }, [])
+
+  const actualizarBorradorSilabo = useCallback(
+    (updater: (prev: ClaseCronograma[]) => ClaseCronograma[]) => {
+      setBorradorSilabo((prev) => (prev ? { ...prev, clases: updater(prev.clases) } : prev))
+    },
+    []
+  )
+
+  const limpiarBorradorSilabo = useCallback(() => {
+    setBorradorSilabo(null)
+  }, [])
+
+  // --- Generación y estado de cuestionarios (Repaso) ---
+  const [quizGenerando, setQuizGenerando] = useState<QuizGenerando | null>(null)
+  const [quizActivo, setQuizActivo] = useState<EstadoQuizActivo>(QUIZ_VACIO)
+
+  const generarQuiz = useCallback(
+    async (modo: ModoQuiz, opciones: { materia?: string; cantidad?: number }) => {
+      const materia = opciones.materia ?? ''
+      const cantidad = opciones.cantidad ?? 3
+      setQuizGenerando({ modo, materia, cantidad })
+      setQuizActivo({
+        quizId: null,
+        preguntas: [],
+        respuestasUsuario: {},
+        preguntaActual: 0,
+        resultado: null,
+        errorMensaje: null,
+      })
+      try {
+        const res =
+          modo === 'vencidas'
+            ? await api.repasoPendiente(materia || undefined)
+            : await api.generarQuiz({ materia: materia || undefined, cantidad })
+        setQuizActivo({
+          quizId: res.quiz_id,
+          preguntas: res.preguntas,
+          respuestasUsuario: {},
+          preguntaActual: 0,
+          resultado: null,
+          errorMensaje: null,
+        })
+        toast.success('Repaso listo', {
+          description:
+            modo === 'vencidas'
+              ? `${res.preguntas.length} preguntas que tocaba volver a ver hoy.`
+              : `${res.preguntas.length} preguntas sobre ${materia || 'lo que ya estudiaste'}.`,
+        })
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err)
+        setQuizActivo((prev) => ({ ...prev, errorMensaje: msg }))
+        toast.error('No pude preparar el repaso', { description: msg })
+      } finally {
+        setQuizGenerando(null)
+      }
+    },
+    []
+  )
+
+  const actualizarQuizActivo = useCallback(
+    (updater: (prev: EstadoQuizActivo) => EstadoQuizActivo) => {
+      setQuizActivo(updater)
+    },
+    []
+  )
+
+  const limpiarQuizActivo = useCallback(() => {
+    setQuizActivo(QUIZ_VACIO)
+  }, [])
+
   const valor = useMemo<ContextoTareasSegundoPlano>(
     () => ({
       colaSubida,
@@ -291,6 +429,17 @@ export function TareasSegundoPlanoProvider({ children }: { children: ReactNode }
       iniciarGuia,
       reintentarGuia,
       limpiarGuia,
+      silaboEnCurso,
+      borradorSilabo,
+      extraerSilabo,
+      generarCronogramaIA,
+      actualizarBorradorSilabo,
+      limpiarBorradorSilabo,
+      quizGenerando,
+      quizActivo,
+      generarQuiz,
+      actualizarQuizActivo,
+      limpiarQuizActivo,
     }),
     [
       colaSubida,
@@ -311,6 +460,17 @@ export function TareasSegundoPlanoProvider({ children }: { children: ReactNode }
       iniciarGuia,
       reintentarGuia,
       limpiarGuia,
+      silaboEnCurso,
+      borradorSilabo,
+      extraerSilabo,
+      generarCronogramaIA,
+      actualizarBorradorSilabo,
+      limpiarBorradorSilabo,
+      quizGenerando,
+      quizActivo,
+      generarQuiz,
+      actualizarQuizActivo,
+      limpiarQuizActivo,
     ]
   )
 
@@ -321,12 +481,20 @@ export function TareasSegundoPlanoProvider({ children }: { children: ReactNode }
   )
 }
 
-/** Indicador discreto en la parte superior cuando hay material o guías procesándose en segundo plano. */
+/** Indicador discreto en la parte superior cuando hay procesos largos corriendo en segundo plano. */
 export function BarraTareasSegundoPlano() {
   const ctx = useTareasSegundoPlano()
   if (!ctx) return null
-  const { subiendoMaterial, progresoSubida, generandoGuia, guiaEnCurso, estadosGuia } = ctx
-  if (!subiendoMaterial && !generandoGuia) return null
+  const {
+    subiendoMaterial,
+    progresoSubida,
+    generandoGuia,
+    guiaEnCurso,
+    estadosGuia,
+    silaboEnCurso,
+    quizGenerando,
+  } = ctx
+  if (!subiendoMaterial && !generandoGuia && !silaboEnCurso && !quizGenerando) return null
 
   const clasesListas = estadosGuia.filter((e) => e === 'lista').length
   const totalClases = guiaEnCurso?.clases.length ?? 0
@@ -362,6 +530,44 @@ export function BarraTareasSegundoPlano() {
             </span>
             <Link
               to="/estudiar?tab=guia"
+              className="font-medium underline underline-offset-2 hover:text-indigo-700 dark:hover:text-indigo-100"
+            >
+              Ver
+            </Link>
+          </span>
+        )}
+        {silaboEnCurso && (
+          <span className="inline-flex items-center gap-2">
+            <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent dark:border-indigo-400" />
+            <span>
+              {silaboEnCurso.tipo === 'extraer' ? 'Leyendo sílabo' : 'Generando cronograma de'}{' '}
+              <strong>{silaboEnCurso.etiqueta}</strong>…
+            </span>
+            <Link
+              to="/asignaturas?tab=cronograma"
+              className="font-medium underline underline-offset-2 hover:text-indigo-700 dark:hover:text-indigo-100"
+            >
+              Ver
+            </Link>
+          </span>
+        )}
+        {quizGenerando && (
+          <span className="inline-flex items-center gap-2">
+            <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent dark:border-indigo-400" />
+            <span>
+              Preparando repaso
+              {quizGenerando.materia ? (
+                <>
+                  {' '}
+                  de <strong>{quizGenerando.materia}</strong>
+                </>
+              ) : (
+                ''
+              )}
+              …
+            </span>
+            <Link
+              to="/estudiar?tab=repaso"
               className="font-medium underline underline-offset-2 hover:text-indigo-700 dark:hover:text-indigo-100"
             >
               Ver

@@ -21,9 +21,6 @@ antes de arreglarlo**; si no se reproduce, anótalo y no cambies nada.
 
 ## 2. Diseño y mejoras acordadas
 
-- **Procesos largos que no se cancelan al cambiar de pestaña (bloque 2):** extender el gestor
-  global (ya activo para Tutoría, subida múltiple de material y guías offline) a la extracción de
-  sílabos y generación de cuestionarios.
 - `SessionStore` usa `DocumentoJson` directamente: un puerto `SesionesTutoriaRepo` inyectado
   desde `bootstrap` (con fake) dejaría la persistencia de tutorías en un solo sitio.
 - El formato del historial de tutoría (`role`/`parts`) se guarda sin estar descrito en
