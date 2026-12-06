@@ -5,6 +5,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Sin publicar]
 
+## [2.0.0] - 2026-12-06
+
 ### Añadido
 - Aplicación de escritorio (`ml-desktop`, extra `[desktop]` con `pywebview`) que envuelve la
   interfaz web y el servidor local FastAPI en una ventana nativa con `ML_MODO_LOCAL=1`, datos

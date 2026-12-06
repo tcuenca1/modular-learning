@@ -2,7 +2,7 @@
 ; Uso: ISCC.exe /DAppVersion=2.0.0 deploy\desktop\installer.iss
 
 #ifndef AppVersion
-  #define AppVersion "1.2.0"
+  #define AppVersion "2.0.0"
 #endif
 
 #define AppName "Modular Learning"
