@@ -5,6 +5,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Sin publicar]
 
+## [2.1.0] - 2026-12-06
+
 ### Añadido
 - Descarga directa del instalador Windows desde la portada web (`BienvenidaView`) apuntando al
   activo estable `ModularLearning-Setup.exe` en GitHub Releases (sin tráfico en Render) y enlace
