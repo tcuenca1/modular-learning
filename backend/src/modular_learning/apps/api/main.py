@@ -5,6 +5,7 @@ Ensambla los routers de la API e inyecta el contenedor IoC mediante app.state.
 
 from __future__ import annotations
 
+import html
 import logging
 import os
 import threading
@@ -247,11 +248,26 @@ def create_app(
 </body>
 </html>"""
 
+    def _servir_index_publico(request: Request) -> Response:
+        """Sirve index.html resolviendo og:url, canonical y og:image/twitter:image a URLs absolutas."""
+        if not (index_html.exists() and assets_dir.exists()):
+            return HTMLResponse(content=aviso_no_compilado, status_code=200)
+        base = html.escape(_url_base_publica(request), quote=True)
+        contenido = index_html.read_text(encoding="utf-8")
+        contenido = contenido.replace(
+            'content="/portada/hoy.png"', f'content="{base}/portada/hoy.png"'
+        )
+        etiquetas_extra = (
+            f'    <meta property="og:url" content="{base}/" />\n'
+            f'    <link rel="canonical" href="{base}/" />\n'
+            "  </head>"
+        )
+        contenido = contenido.replace("</head>", etiquetas_extra, 1)
+        return HTMLResponse(content=contenido, status_code=200)
+
     @app.get("/", include_in_schema=False, response_model=None)
-    def index() -> Response:
-        if index_html.exists() and assets_dir.exists():
-            return FileResponse(index_html)
-        return HTMLResponse(content=aviso_no_compilado, status_code=200)
+    def index(request: Request) -> Response:
+        return _servir_index_publico(request)
 
     @app.get("/{full_path:path}", include_in_schema=False, response_model=None)
     def spa_fallback(full_path: str) -> Response:

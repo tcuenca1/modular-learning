@@ -280,6 +280,12 @@ def test_robots_y_sitemap_usan_origen_publico_y_no_exigen_sesion(crear_cliente, 
     robots = cliente.get("/robots.txt", headers={"Host": "modular-learning.onrender.com"})
     assert robots.status_code == 200
     assert "text/plain" in robots.headers["content-type"]
+
+    portada = cliente.get("/", headers={"Host": "modular-learning.onrender.com"})
+    assert portada.status_code == 200
+    if 'property="og:image"' in portada.text:
+        assert 'content="https://modular-learning.onrender.com/portada/hoy.png"' in portada.text
+        assert 'content="https://modular-learning.onrender.com/"' in portada.text
     assert "Disallow: /api/" in robots.text
     assert "Disallow: /entrar" in robots.text
     assert "Sitemap: https://modular-learning.onrender.com/sitemap.xml" in robots.text
