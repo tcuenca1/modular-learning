@@ -32,3 +32,8 @@ data/*
 # Entorno Docker Compose de pruebas
 data_ejemplo/
 boveda_ejemplo/
+
+# Herramientas e informes locales de agentes (no se publican en el repositorio)
+.agents/
+.claude/
+docs/revision_agentes/

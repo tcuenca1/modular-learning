@@ -1,8 +1,8 @@
-# AGENTS.md — contexto para agentes de código
+# AGENTS.md — guía principal para agentes de código
 
-Instrucciones para cualquier agente (Antigravity, Claude Code, Codex…) que trabaje en este
-repositorio. Léelas enteras antes de tocar nada. El trabajo técnico pendiente está en
-[docs/PENDIENTES.md](docs/PENDIENTES.md) y las tareas repetibles, en `.agents/skills/`.
+Fuente única de contexto e instrucciones para cualquier agente de código (Antigravity, Claude
+Code, Codex, Cursor, etc.) que trabaje en este repositorio. Léela entera antes de tocar nada.
+El trabajo técnico pendiente está en [docs/PENDIENTES.md](docs/PENDIENTES.md).
 
 ## Qué es
 
@@ -14,8 +14,7 @@ CLI `ml` (Typer). La IA es Google Gemini por defecto (o una API compatible con O
 
 - Repositorio público: `github.com/tcuenca1/modular-learning`, licencia **AGPL-3.0-or-later**
   (PyMuPDF, una dependencia, también es AGPL).
-- Versión publicada: **1.0.0** (tag `v1.0.0`). Lo hecho después está en `CHANGELOG.md`, bajo
-  «Sin publicar».
+- Versión publicada: **1.2.0** (tag `v1.2.0`). El historial completo está en `CHANGELOG.md`.
 - Despliegue del autor: Render (imagen Docker) + Neon (PostgreSQL), con login y pocas cuentas
   de confianza. El autor decide cuándo publicitarlo; no lo abras al público por tu cuenta.
 - Prioridad actual del autor: **que las funcionalidades existentes funcionen al 100 % y sin
@@ -149,7 +148,7 @@ compilación, sin corrección publicada).
   tests) o sin `--simulado` (usa Gemini). Ver `evaluacion_ia/README.md`.
 - **Prueba en vivo:** copia `data/examples` a una carpeta temporal, arranca
   `python -c "from modular_learning.apps.api.main import run; run()"` con `ML_DATA_DIR` y
-  `WEB_PORT` propios, y sin `GEMINI_API_KEY`. Detalles en la skill `probar-en-vivo`.
+  `WEB_PORT` propios, y sin `GEMINI_API_KEY`.
 
 ## Seguridad (lo que ya existe; no lo debilites)
 
