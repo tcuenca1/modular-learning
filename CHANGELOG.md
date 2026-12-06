@@ -5,6 +5,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Sin publicar]
 
+## [1.2.0] - 2026-12-06
+
 ### Añadido
 - Comandos descriptivos en español en la CLI (`ml tutoria`, `ml silabo`, `ml ingestar`,
   `ml plugins`, manteniendo `init`, `es`, `im`, `up` como alias), opción `ml --version` y nuevo
