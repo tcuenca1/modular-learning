@@ -47,8 +47,12 @@ jobs:
 
       - name: Compilar App Desktop e instalador Inno Setup
         shell: pwsh
+        env:
+          PYTHONUTF8: "1"
         run: |
+          $ErrorActionPreference = "Stop"
           python scripts/build_desktop.py --sin-frontend --con-instalador
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $version = (python -c "import tomllib, pathlib; print(tomllib.loads(pathlib.Path('backend/pyproject.toml').read_text(encoding='utf-8'))['project']['version'])").Trim()
           Compress-Archive -Path "dist/ModularLearning/*" -DestinationPath "dist/ModularLearning-$version-windows-portable.zip" -Force
           Get-ChildItem dist -File

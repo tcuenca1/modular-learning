@@ -20,6 +20,12 @@ import sys
 import tomllib
 from pathlib import Path
 
+if hasattr(sys.stdout, "reconfigure"):
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 RAIZ = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = RAIZ / "frontend"
 BACKEND_SRC = RAIZ / "backend" / "src"
@@ -58,7 +64,7 @@ def _generar_icono_ico(svg_origen: Path, destino_ico: Path) -> Path | None:
         destino_ico.write_bytes(cabecera + entrada + png_bytes)
         return destino_ico
     except Exception as exc:
-        print(f"⚠️ No se pudo generar el icono .ico ({exc}); se continuará sin icono personalizado.")
+        print(f"[aviso] No se pudo generar el icono .ico ({exc}); se continuara sin icono.")
         return None
 
 
@@ -66,7 +72,7 @@ def _compilar_frontend() -> None:
     npm = shutil.which("npm.cmd" if os.name == "nt" else "npm")
     if not npm:
         raise SystemExit("No se encontró `npm` en PATH.")
-    print("→ Compilando frontend React (npm run build)...")
+    print("[build] Compilando frontend React (npm run build)...")
     subprocess.run([npm, "run", "build"], cwd=str(FRONTEND_DIR), check=True)
 
 
@@ -111,7 +117,7 @@ def _compilar_pyinstaller(icono: Path | None) -> Path:
         cmd.extend(["--icon", str(icono)])
     cmd.append(str(ENTRY_POINT))
 
-    print("→ Empaquetando App Desktop con PyInstaller (--onedir)...")
+    print("[build] Empaquetando App Desktop con PyInstaller (--onedir)...")
     subprocess.run(cmd, cwd=str(RAIZ), check=True)
     return RAIZ / "dist" / "ModularLearning"
 
@@ -124,11 +130,11 @@ def _compilar_instalador_inno(version: str) -> None:
             iscc = str(candidato)
     if not iscc:
         print(
-            "ℹ️ Inno Setup (ISCC.exe) no está instalado en este equipo.\n"
+            "[info] Inno Setup (ISCC.exe) no esta instalado en este equipo.\n"
             f"   Cuando lo instales, ejecuta: ISCC.exe /DAppVersion={version} {ISS_SCRIPT}"
         )
         return
-    print(f"→ Generando instalador Windows (Inno Setup) para v{version}...")
+    print(f"[build] Generando instalador Windows (Inno Setup) para v{version}...")
     subprocess.run(
         [iscc, f"/DAppVersion={version}", str(ISS_SCRIPT)],
         cwd=str(RAIZ),
@@ -158,7 +164,7 @@ def main() -> None:
 
     icono = _generar_icono_ico(FAVICON_SVG, ICONO_OUT)
     carpeta_salida = _compilar_pyinstaller(icono)
-    print(f"\n✓ App Desktop generada en: {carpeta_salida}")
+    print(f"\n[ok] App Desktop generada en: {carpeta_salida}")
 
     if args.con_instalador:
         _compilar_instalador_inno(version)
