@@ -1,4 +1,10 @@
-# 🧠 Modular Learning
+# Modular Learning
+
+[![Licencia: AGPL-3.0](https://img.shields.io/badge/Licencia-AGPL--3.0-blue.svg?style=flat)](./LICENSE)
+[![Python >= 3.10](https://img.shields.io/badge/Python-%3E%3D3.10-3776AB.svg?style=flat)](https://www.python.org/)
+[![React 19](https://img.shields.io/badge/React-19-61DAFB.svg?style=flat)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6.svg?style=flat)](https://www.typescriptlang.org/)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED.svg?style=flat)](https://www.docker.com/)
 
 > **Tu semestre dividido en clases, con tutoría y repaso de cada una.**
 >
@@ -8,11 +14,11 @@ Modular Learning lee el sílabo de tu asignatura y lo convierte en un cronograma
 
 Tiene dos interfaces sobre el mismo núcleo: una **web** (`ml-web`) y una **línea de comandos** (`ml`).
 
-🌐 **Aplicación web:** [modular-learning.onrender.com](https://modular-learning.onrender.com/) *(portada pública; el acceso requiere cuenta o código de invitación)*.
+**Aplicación web:** [modular-learning.onrender.com](https://modular-learning.onrender.com/) *(portada pública; el acceso requiere cuenta o código de invitación)*.
 
 ---
 
-## 🚀 Qué hace
+## Características principales
 
 - **Plan por clases:** extrae las sesiones de un sílabo `.pdf` o `.docx`, o genera una asignatura desde su nombre. Puedes editar clases y definir los cortes de parcial.
 - **Material alineado:** procesa `.pdf`, `.docx`, `.pptx`, `.txt` y `.md`, genera apuntes en Markdown y los asocia a la clase que corresponde.
@@ -24,7 +30,9 @@ Tiene dos interfaces sobre el mismo núcleo: una **web** (`ml-web`) y una **lín
 
 ---
 
-## ⚙️ Requisitos
+## Puesta en marcha
+
+### Requisitos
 
 - **Python** 3.10 o superior.
 - **Node.js** 22 o superior y **npm** (para compilar la web).
@@ -33,9 +41,7 @@ Tiene dos interfaces sobre el mismo núcleo: una **web** (`ml-web`) y una **lín
 
 Gemini es el proveedor por defecto. También puedes usar cualquier API compatible con la de OpenAI (OpenAI, Groq, OpenRouter, DeepSeek o un modelo local con Ollama o LM Studio) con `ML_PROVEEDOR_IA=openai`; ver [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md#proveedor-de-ia). Esa vía está probada contra un servidor simulado; la calidad de las respuestas depende del modelo que elijas.
 
----
-
-## 📦 Instalación
+### Instalación y ejecución
 
 ### 1. Clonar y crear el entorno virtual
 
@@ -97,7 +103,7 @@ Abre <http://127.0.0.1:8000>. En **Asignaturas** creas una asignatura, subes su 
 
 ---
 
-## 💻 Uso
+## Uso
 
 ### Web (`ml-web`) — interfaz principal
 
@@ -138,13 +144,13 @@ Requiere definir antes `POSTGRES_PASSWORD`, `ML_USUARIO` y `ML_CONTRASENA` en `.
 
 ---
 
-## 🔒 Seguridad
+## Seguridad
 
 `ml-web` está pensado para uso local. Si lo vas a abrir a otros equipos o a Internet, activa el acceso con cuentas (`ML_REQUIERE_ACCESO=1`) y ponlo detrás de HTTPS: el servidor se niega a escuchar fuera de tu equipo sin login. Lee [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md) y, para reportar una vulnerabilidad, [SECURITY.md](SECURITY.md).
 
 ---
 
-## 📚 Documentación
+## Documentación
 
 - [Manual funcional](docs/manual/MANUAL_FUNCIONAL.md) ([PDF](docs/manual/MANUAL_FUNCIONAL.pdf)): casos de uso y flujos.
 - [Arquitectura](docs/ARCHITECTURE.md): capas hexagonales, puertos y adaptadores.
@@ -153,7 +159,7 @@ Requiere definir antes `POSTGRES_PASSWORD`, `ML_USUARIO` y `ML_CONTRASENA` en `.
 
 ---
 
-## 🏛️ Arquitectura
+## Arquitectura y estructura del proyecto
 
 Arquitectura hexagonal (puertos y adaptadores): el núcleo (`core/`) no hace I/O y solo conoce interfaces; la IA, el almacenamiento y las interfaces de entrada son adaptadores intercambiables. Tres contratos de `import-linter` lo comprueban en cada cambio.
 
@@ -169,7 +175,7 @@ modular-learning/
 
 ---
 
-## 🧪 Pruebas
+## Pruebas
 
 Con el entorno virtual activo, desde la raíz:
 
@@ -193,20 +199,20 @@ Para medir la calidad de las respuestas de la IA (consume cuota de Gemini), ver 
 
 ---
 
-## 🤝 Contribuir
+## Contribuir
 
 Las contribuciones son bienvenidas. Lee [CONTRIBUTING.md](CONTRIBUTING.md) y el [código de conducta](CODE_OF_CONDUCT.md). Para errores e ideas, abre un issue.
 
 ---
 
-## ☕ Apoyar el proyecto
+## Apoyar el proyecto
 
 El uso es gratuito. Si te resulta útil y quieres apoyarlo, puedes hacerlo con [GitHub Sponsors](https://github.com/sponsors/tcuenca1). Es solo un agradecimiento: no da acceso a nada adicional.
 
 ---
 
-## 📄 Licencia
+## Licencia y autoría
 
-Distribuido bajo la licencia [GNU AGPL-3.0-or-later](LICENSE). Puedes usarlo, modificarlo y redistribuirlo; si ofreces una versión modificada como servicio web, debes publicar el código de tus cambios bajo la misma licencia.
+Distribuido bajo licencia **GNU AGPL-3.0-or-later**. Consulta el archivo [LICENSE](./LICENSE) para más detalles. Puedes usarlo, modificarlo y redistribuirlo; si ofreces una versión modificada como servicio web, debes publicar el código de tus cambios bajo la misma licencia *(una de sus dependencias, PyMuPDF, también es AGPL-3.0)*.
 
-Una de sus dependencias, PyMuPDF, también es AGPL-3.0.
+Desarrollado por **Terry Cuenca** ([@tcuenca1](https://github.com/tcuenca1)).
