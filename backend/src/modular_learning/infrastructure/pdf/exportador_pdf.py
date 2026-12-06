@@ -14,38 +14,38 @@ from modular_learning.core.ports.guias import ExportadorPdfPort
 
 
 class ExportadorPdfPyMuPDF(ExportadorPdfPort):
-    """Genera documentos PDF en formato A5 a partir de una GuiaOffline."""
+    """Genera documentos PDF en formato A4 con márgenes cómodos a partir de una GuiaOffline."""
 
     def __init__(self) -> None:
         self._md = markdown_it.MarkdownIt().enable("table")
 
     def exportar_guia(self, guia: GuiaOffline) -> bytes:
-        page_rect = fitz.Rect(0, 0, 420, 595)  # A5 (148 x 210 mm)
-        content_rect = fitz.Rect(35, 35, 385, 560)
+        page_rect = fitz.Rect(0, 0, 595, 842)  # A4 (210 x 297 mm)
+        content_rect = fitz.Rect(36, 36, 559, 806)  # ~12.7 mm de margen
 
         html_partes = [
             """
             <style>
-              body { font-family: sans-serif; font-size: 9.5pt; line-height: 1.45; color: #1e293b; }
-              h1 { font-size: 16pt; color: #0f172a; margin-top: 24px; margin-bottom: 8px; font-weight: bold; }
-              h2 { font-size: 12pt; color: #1e1b4b; border-bottom: 1px solid #cbd5e1; padding-bottom: 3px; margin-top: 14px; margin-bottom: 6px; font-weight: bold; }
-              h3 { font-size: 10pt; color: #334155; margin-top: 10px; margin-bottom: 4px; font-weight: bold; }
-              p { margin: 5px 0; }
-              ul, ol { margin: 5px 0; padding-left: 18px; }
+              body { font-family: sans-serif; font-size: 10.5pt; line-height: 1.5; color: #1e293b; }
+              h1 { font-size: 18pt; color: #0f172a; margin-top: 18px; margin-bottom: 8px; font-weight: bold; }
+              h2 { font-size: 13pt; color: #1e1b4b; border-bottom: 1px solid #cbd5e1; padding-bottom: 3px; margin-top: 14px; margin-bottom: 6px; font-weight: bold; }
+              h3 { font-size: 11pt; color: #334155; margin-top: 10px; margin-bottom: 4px; font-weight: bold; }
+              p { margin: 6px 0; }
+              ul, ol { margin: 6px 0; padding-left: 20px; }
               li { margin-bottom: 3px; }
-              table { border-collapse: collapse; margin: 6px 0; }
+              table { border-collapse: collapse; margin: 8px 0; width: 100%; }
               th { background-color: #e2e8f0; font-weight: bold; text-align: left; }
-              th, td { border: 1px solid #cbd5e1; padding: 3px 6px; font-size: 8.5pt; }
-              blockquote { margin: 6px 0 6px 6px; padding-left: 8px; border-left: 3px solid #fcd34d; color: #475569; }
-              pre { background-color: #f1f5f9; padding: 5px; }
-              code { font-family: monospace; font-size: 8.5pt; background-color: #f1f5f9; padding: 1px 3px; }
-              .portada { text-align: center; margin-top: 80px; margin-bottom: 40px; }
-              .cifra { font-size: 8pt; color: #64748b; text-transform: uppercase; letter-spacing: 1px; }
-              .subtitulo { font-size: 10pt; color: #64748b; margin-top: 6px; }
-              .indice { margin-top: 30px; border-top: 1px solid #e2e8f0; padding-top: 15px; }
+              th, td { border: 1px solid #cbd5e1; padding: 4px 8px; font-size: 9.5pt; }
+              blockquote { margin: 8px 0 8px 6px; padding-left: 10px; border-left: 3px solid #fcd34d; color: #475569; }
+              pre { background-color: #f1f5f9; padding: 8px; }
+              code { font-family: monospace; font-size: 9pt; background-color: #f1f5f9; padding: 1px 4px; }
+              .portada { text-align: center; margin-top: 70px; margin-bottom: 36px; }
+              .cifra { font-size: 8.5pt; color: #64748b; text-transform: uppercase; letter-spacing: 1px; }
+              .subtitulo { font-size: 11pt; color: #64748b; margin-top: 6px; }
+              .indice { margin-top: 28px; border-top: 1px solid #e2e8f0; padding-top: 14px; }
               .salto-pagina { page-break-before: always; }
-              .bloque-clase { margin-top: 10px; }
-              .fecha-clase { font-size: 8.5pt; color: #64748b; margin-bottom: 4px; }
+              .bloque-clase { margin-top: 6px; }
+              .fecha-clase { font-size: 9pt; color: #64748b; margin-bottom: 4px; }
             </style>
             """,
             f"""

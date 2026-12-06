@@ -381,8 +381,26 @@ export function ConfigView() {
                   </div>
                 )}
 
-                <div className="flex justify-end">
-                  <Button type="submit" disabled={guardandoIA} size="sm" className="gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  {proveedorIA === 'gemini' ? (
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      ¿No tienes clave? Créala gratis en{' '}
+                      <a
+                        href="https://aistudio.google.com/apikey"
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        className="font-medium text-indigo-600 underline hover:text-indigo-500 dark:text-indigo-400"
+                      >
+                        Google AI Studio
+                      </a>{' '}
+                      (Iniciar sesión → «Create API key» → pegar aquí).
+                    </p>
+                  ) : (
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Compatible con OpenAI, Groq, OpenRouter, DeepSeek, Ollama o LM Studio.
+                    </p>
+                  )}
+                  <Button type="submit" disabled={guardandoIA} size="sm" className="gap-2 shrink-0">
                     <Save className="h-4 w-4" />
                     {guardandoIA ? 'Guardando…' : 'Guardar configuración de IA'}
                   </Button>

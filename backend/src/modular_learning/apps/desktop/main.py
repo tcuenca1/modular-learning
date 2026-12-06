@@ -34,6 +34,7 @@ def run() -> None:
             width=1280,
             height=820,
             min_size=(900, 640),
+            maximized=True,
         )
         puente.asociar_ventana(ventana)
         webview.start()
