@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import os
-import sys
 
 from modular_learning import bootstrap
 from modular_learning.apps.cli.ui.spinner import spinner
@@ -59,13 +58,13 @@ def _procesar_archivo_cli(ruta_archivo: str, silabo_service) -> None:
         print(f"❌ [ERROR] Falló el procesamiento de '{nombre_materia}': {e}")
 
 
-def run() -> None:
-    """Punto de entrada de CLI para el comando `ml es`."""
-    if len(sys.argv) > 1:
-        procesar_ruta(sys.argv[1])
+def run(ruta: str | None = None) -> None:
+    """Punto de entrada de CLI para el comando `ml silabo` (`ml es`)."""
+    if ruta:
+        procesar_ruta(ruta)
     else:
         print("=" * 55)
-        print(" EXTRACTOR DE CRONOGRAMAS DE SÍLABOS (ML ES)")
+        print(" EXTRACTOR DE CRONOGRAMAS DE SÍLABOS (ML SILABO)")
         print("=" * 55)
         try:
             ruta_input = input("-> Ingresa la ruta de un archivo o carpeta con sílabos: ").strip()

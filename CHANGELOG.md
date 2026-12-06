@@ -6,6 +6,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 ## [Sin publicar]
 
 ### Añadido
+- Comandos descriptivos en español en la CLI (`ml tutoria`, `ml silabo`, `ml ingestar`,
+  `ml plugins`, manteniendo `init`, `es`, `im`, `up` como alias), opción `ml --version` y nuevo
+  comando `ml config` (`--material`, `--obsidian`) para gestionar rutas locales desde terminal.
 - Capacidad explícita `ML_MODO_LOCAL` (desactivada por defecto en `ml-web` y bloqueada siempre
   con `ML_EN_NUBE=1` o cuentas activas) para separar la experiencia web autocontenida de las
   funciones de disco local (carpetas de material, bóveda de Obsidian, proyectos y plugins).
@@ -17,6 +20,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   `Host`) para facilitar la indexación en buscadores.
 
 ### Cambiado
+- La CLI (`ml`) reemplaza `halo` por `rich.console.status` (elimina una dependencia abandonada y
+  los `DeprecationWarning` en Python 3.12+/3.15) y queda documentada como herramienta local
+  opcional para terminal y Obsidian, separada de `ml-web`.
 - En modo web puro (`ML_MODO_LOCAL` desactivado), las notas Markdown se persisten únicamente en
   `AlmacenDocumentos` sin tocar rutas externas de disco, se ocultan las pestañas **Proyectos**
   y **Plugins** y el formulario de rutas locales en **Configuración**, se bloquean con `403`

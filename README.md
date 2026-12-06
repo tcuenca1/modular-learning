@@ -93,26 +93,37 @@ Para ver la aplicación con contenido antes de subir tu sílabo, copia `data/exa
 ml-web
 ```
 
-Abre <http://127.0.0.1:8000>. En **Ajustes** eliges la carpeta de tu material y la de tus notas; en **Asignaturas** creas una asignatura y subes su sílabo.
+Abre <http://127.0.0.1:8000>. En **Asignaturas** creas una asignatura, subes su sílabo (o generas el cronograma con IA) y subes tu material de clase. Tus notas se guardan en la app y puedes exportarlas en `.zip` desde **Material** o **Ajustes**.
 
 ---
 
 ## 💻 Uso
 
-### Web (`ml-web`)
+### Web (`ml-web`) — interfaz principal
 
-Por defecto solo escucha en tu equipo (`127.0.0.1:8000`). Para desarrollar el frontend con recarga en caliente: `cd frontend && npm run dev` (puerto 5173, con proxy a la API).
+`ml-web` es la interfaz recomendada y autocontenida: subes archivos desde el navegador, estudias con tutoría, cuestionarios, repaso espaciado y guías PDF, y descargas tus notas en `.md` o `.zip` sin configurar carpetas locales. Por defecto solo escucha en tu equipo (`127.0.0.1:8000`). Para desarrollar el frontend con recarga en caliente: `cd frontend && npm run dev` (puerto 5173, con proxy a la API).
 
-### Línea de comandos (`ml`)
+### Línea de comandos (`ml`) — herramienta local opcional
+
+`ml` es una interfaz opcional de terminal (extra `[cli]`) enfocada en flujos locales sobre tu disco y tu bóveda de Obsidian. No busca replicar las vistas visuales de la web (calendario, guías PDF, repaso SM-2 ni cuentas):
+
+| Capacidad | Web (`ml-web`) | CLI (`ml`) |
+| :--- | :---: | :---: |
+| Asignaturas, calendario, guías PDF, repaso SM-2 y cuentas | Sí | — |
+| Subida de sílabos/material, notas Markdown y exportación `.zip` | Sí | — |
+| Flujos rápidos en terminal (sílabos, tutoría, quiz, stats) | Sí | Sí |
+| Integración directa con carpetas locales, Obsidian y plugins | Solo con `ML_MODO_LOCAL=1` | Sí (por defecto) |
 
 ```bash
-ml --help         # lista todos los subcomandos
-ml init           # tutoría guiada en la terminal
-ml es             # extrae las clases de un sílabo y genera su cronograma
-ml im             # ingesta interactiva de documentos
-ml quiz           # cuestionario sobre temas completados (--materia, --cantidad)
-ml stats          # progreso por asignatura y plugins activos
-ml up             # actualiza la memoria de un plugin práctico (--carpeta)
+ml --version          # versión instalada
+ml --help             # lista todos los subcomandos
+ml config             # ver o configurar rutas locales (--material, --obsidian)
+ml silabo             # extrae las clases de un sílabo (alias: ml es)
+ml ingestar           # ingesta material hacia tu bóveda de Obsidian (alias: ml im)
+ml tutoria            # tutoría guiada en la terminal (alias: ml init)
+ml quiz               # cuestionario sobre temas completados (--materia, --cantidad)
+ml stats              # progreso por asignatura y plugins activos
+ml plugins            # actualiza un plugin práctico local (--carpeta) (alias: ml up)
 ```
 
 En Windows usa PowerShell, cmd o Windows Terminal: los menús interactivos no funcionan en Git Bash.

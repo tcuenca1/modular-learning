@@ -1,4 +1,4 @@
-"""Componentes de interfaz de usuario de consola (Rich, Questionary, Halo)."""
+"""Componentes de interfaz de usuario de consola (Rich, Questionary)."""
 
 from modular_learning.apps.cli.ui.formateador import imprimir_markdown_bonito
 from modular_learning.apps.cli.ui.interaccion import (

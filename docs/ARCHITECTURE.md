@@ -142,9 +142,9 @@ Implementaciones concretas de los puertos secundarios:
 - **`infrastructure/plugins/`**: Adaptadores de contexto práctico `CiscoPlugin` (`cisco.py`), `NodeRedPlugin` (`nodered.py`) y `WebPlugin` (`web.py`).
 
 ### 5. Adaptadores de Entrada (`modular_learning.apps` y `frontend/`)
-- **`apps/cli/` (Interfaz de consola `ml`)**:
-  - Construida con `Typer`, `Rich`, `Questionary` y `Halo` (`apps/cli/main.py`).
-  - Subcomandos: `ml init`, `ml es`, `ml im`, `ml quiz`, `ml stats` y `ml up` (con `--carpeta` para analizar otra carpeta).
+- **`apps/cli/` (Interfaz de consola `ml`, herramienta local opcional)**:
+  - Construida con `Typer`, `Rich` y `Questionary` (`apps/cli/main.py`).
+  - Subcomandos: `ml config` (`--material`, `--obsidian`), `ml silabo` (`es`), `ml ingestar` (`im`), `ml tutoria` (`init`), `ml quiz` (`--materia`, `--cantidad`), `ml stats` y `ml plugins` (`up`, con `--carpeta`), además de `ml --version`.
 - **`apps/api/` (Servidor Web `ml-web`)**:
   - Aplicación FastAPI (`apps/api/main.py`) con 12 routers en `apps/api/routers/` (`auth`, `config`, `materias`, `silabo`, `material`, `proyectos`, `tutoria`, `guias`, `quiz`, `repaso`, `plugins`, `stats`), endpoint de healthcheck `GET /api/salud` y servicio de archivos estáticos de la SPA desde `backend/src/modular_learning/apps/api/static/`.
   - `autenticacion.py`: middleware que, con `ML_REQUIERE_ACCESO`, exige una sesión válida en `/api/` y fija la cuenta de la petición (`en_cuenta`), de la que dependen el almacén y la cuota de IA.
@@ -214,7 +214,7 @@ Desde la raíz del repositorio:
 
 | Comando | Descripción |
 | :--- | :--- |
-| `pip install -e "./backend[cli]"` | Consola interactiva (`typer`, `rich`, `questionary`, `halo`). |
+| `pip install -e "./backend[cli]"` | Consola interactiva (`typer`, `rich`, `questionary`). |
 | `pip install -e "./backend[web]"` | Servidor web FastAPI (`fastapi`, `uvicorn[standard]`, `python-multipart`). |
 | `pip install -e "./backend[nube]"` | Soporte de persistencia en PostgreSQL (`psycopg[binary,pool]`). |
 | `pip install -e "./backend[dev]"` | Herramientas de prueba y calidad (`pytest`, `pytest-mock`, `httpx`, `ruff`, `import-linter`, `pre-commit`). |
