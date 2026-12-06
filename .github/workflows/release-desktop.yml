@@ -54,7 +54,17 @@ jobs:
           python scripts/build_desktop.py --sin-frontend --con-instalador
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $version = (python -c "import tomllib, pathlib; print(tomllib.loads(pathlib.Path('backend/pyproject.toml').read_text(encoding='utf-8'))['project']['version'])").Trim()
+          $setupVersionado = "dist/ModularLearning-Setup-$version.exe"
+          if (Test-Path $setupVersionado) {
+            Copy-Item $setupVersionado "dist/ModularLearning-Setup.exe" -Force
+          }
           Compress-Archive -Path "dist/ModularLearning/*" -DestinationPath "dist/ModularLearning-$version-windows-portable.zip" -Force
+          $artefactos = Get-ChildItem dist -File | Where-Object { $_.Extension -in ".exe", ".zip" } | Sort-Object Name
+          $hashes = foreach ($f in $artefactos) {
+            $h = (Get-FileHash -Algorithm SHA256 -Path $f.FullName).Hash.ToLowerInvariant()
+            "$h  $($f.Name)"
+          }
+          Set-Content -Path "dist/SHA256SUMS.txt" -Value $hashes -Encoding ascii
           Get-ChildItem dist -File
 
       - name: Adjuntar artefactos a la GitHub Release
@@ -63,7 +73,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $tag = if ("${{ inputs.tag }}" -ne "") { "${{ inputs.tag }}" } else { "${{ github.ref_name }}" }
-          $archivos = Get-ChildItem dist -File | Where-Object { $_.Extension -in ".exe", ".zip" } | ForEach-Object { $_.FullName }
+          $archivos = Get-ChildItem dist -File | Where-Object { $_.Extension -in ".exe", ".zip", ".txt" } | ForEach-Object { $_.FullName }
           if (-not $archivos) {
             throw "No se encontraron artefactos .exe o .zip en dist/"
           }

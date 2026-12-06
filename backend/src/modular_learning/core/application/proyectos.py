@@ -51,6 +51,44 @@ class ProyectosService:
         """Retorna todos los proyectos registrados."""
         return self.proyectos_repo.listar(materia)
 
+    def obtener_contexto_practico_materia(self, materia: str, max_caracteres: int = 3000) -> str:
+        """
+        Devuelve un resumen compacto de las fichas Markdown de los proyectos vinculados a
+        `materia` para inyectarlo como contexto práctico en Tutoría y Cuestionarios.
+        """
+        proyectos = self.proyectos_repo.listar(materia)
+        if not proyectos:
+            return ""
+
+        bloques: list[str] = []
+        usado = 0
+        for p in proyectos:
+            contenido = ""
+            if p.ruta_nota_obsidian:
+                nota = self.boveda_port.leer_nota(ruta=p.ruta_nota_obsidian)
+                if nota and nota.get("contenido"):
+                    crudo = str(nota["contenido"]).strip()
+                    # Quitar frontmatter YAML (--- ... ---) para ahorrar tokens
+                    if crudo.startswith("---"):
+                        partes = crudo.split("---", 2)
+                        if len(partes) == 3:
+                            crudo = partes[2].strip()
+                    contenido = crudo
+            if not contenido:
+                contenido = (
+                    f"Proyecto `{p.nombre}` de tipo `{p.tipo}` ({p.total_archivos} archivos)."
+                )
+
+            encabezado = f"### Proyecto: {p.nombre} ({p.tipo})\n"
+            disponible = max_caracteres - usado - len(encabezado)
+            if disponible <= 80:
+                break
+            recorte = contenido[:disponible].strip()
+            bloques.append(encabezado + recorte)
+            usado += len(encabezado) + len(recorte) + 2
+
+        return "\n\n".join(bloques)
+
     def obtener_proyecto(self, id_proyecto: str) -> Proyecto | None:
         return self.proyectos_repo.obtener(id_proyecto)
 

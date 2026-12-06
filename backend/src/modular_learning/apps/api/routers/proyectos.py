@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -91,6 +92,34 @@ def obtener_proyecto(
     if not proyecto:
         raise HTTPException(status_code=404, detail="Proyecto no encontrado.")
     return {"proyecto": sin_rutas_del_servidor(proyecto.a_dict())}
+
+
+@router.post("/vincular", dependencies=[Depends(_requerir_modo_local)])
+def vincular_proyecto_local(
+    body: IngestarProyectoRequest,
+    servicio: Annotated[ProyectosService, Depends(get_proyectos_service)],
+    materias_srv: Annotated[MateriasService, Depends(get_materias_service)],
+) -> dict[str, Any]:
+    """Vincula cualquier carpeta local del equipo a una asignatura (solo modo escritorio/local)."""
+    encontrada = materias_srv.obtener_materia(body.materia)
+    if encontrada is None:
+        raise HTTPException(status_code=404, detail="Asignatura no encontrada.")
+    ruta_limpia = os.path.abspath(os.path.expanduser(body.ruta.strip().strip('"')))
+    nombre = body.nombre.strip() or os.path.basename(ruta_limpia.rstrip("\\/")) or "Proyecto"
+    try:
+        proyecto = servicio.analizar_e_ingestar_proyecto(
+            carpeta_base=None,
+            materia=encontrada.nombre,
+            nombre_proyecto=nombre,
+            parcial=body.parcial,  # type: ignore[arg-type]
+            ruta_origen=ruta_limpia,
+            tipo_forzado=body.tipo,  # type: ignore[arg-type]
+        )
+        return {"ok": True, "proyecto": sin_rutas_del_servidor(proyecto.a_dict())}
+    except ValueError as e:
+        raise error_cliente(e) from e
+    except Exception as e:
+        raise error_interno(e) from e
 
 
 @router.post("/ingestar", dependencies=[Depends(_requerir_modo_local)])

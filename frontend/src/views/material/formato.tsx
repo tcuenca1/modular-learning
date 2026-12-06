@@ -1,5 +1,5 @@
 /** Etiquetas y formatos de la vista de material (tipo y parcial de un proyecto, fechas). */
-import { Code, Cpu, FileText, FolderGit2, ShieldCheck } from 'lucide-react'
+import { Code, Cpu, Database, FileText, FolderGit2, Network, ShieldCheck } from 'lucide-react'
 
 export function formatTipoProyecto(tipo: string) {
   switch (tipo) {
@@ -15,9 +15,21 @@ export function formatTipoProyecto(tipo: string) {
         badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800',
         icon: <Cpu className="h-3.5 w-3.5 text-emerald-500" />,
       }
+    case 'redes':
+      return {
+        label: 'Redes / Cisco',
+        badgeClass: 'bg-cyan-50 text-cyan-700 border-cyan-200 dark:bg-cyan-950/40 dark:text-cyan-300 dark:border-cyan-800',
+        icon: <Network className="h-3.5 w-3.5 text-cyan-500" />,
+      }
+    case 'datos':
+      return {
+        label: 'Datos / SQL',
+        badgeClass: 'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-950/40 dark:text-violet-300 dark:border-violet-800',
+        icon: <Database className="h-3.5 w-3.5 text-violet-500" />,
+      }
     case 'documental_auditoria':
       return {
-        label: 'Auditoría / SGSI',
+        label: 'Documental',
         badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800',
         icon: <ShieldCheck className="h-3.5 w-3.5 text-indigo-500" />,
       }

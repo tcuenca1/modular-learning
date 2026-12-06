@@ -22,6 +22,7 @@ export function useProyectos(
   const [cargandoProyectos, setCargandoProyectos] = useState(true)
   const [actualizandoProyectoId, setActualizandoProyectoId] = useState<string | null>(null)
   const [ingestandoRuta, setIngestandoRuta] = useState<string | null>(null)
+  const [vinculandoProyecto, setVinculandoProyecto] = useState(false)
   const [verificandoEstados, setVerificandoEstados] = useState(false)
 
   const verificarEstados = useCallback(async (lista: ProyectoInfo[]) => {
@@ -158,6 +159,41 @@ export function useProyectos(
     }
   }
 
+  const handleVincularProyecto = async (datos: {
+    ruta: string
+    nombre: string
+    parcial: string
+  }): Promise<boolean> => {
+    const materiaDestino = materiaSeleccionada !== '__todas__' ? materiaSeleccionada : ''
+    if (!materiaDestino) {
+      toast.error('Selecciona una asignatura', {
+        description: 'Elige una asignatura específica antes de vincular una carpeta de proyecto.',
+      })
+      return false
+    }
+    try {
+      setVinculandoProyecto(true)
+      const res = await api.vincularProyecto({
+        materia: materiaDestino,
+        nombre: datos.nombre.trim(),
+        parcial: datos.parcial,
+        ruta: datos.ruta.trim(),
+      })
+      toast.success('Proyecto vinculado', {
+        description: `Se analizó «${res.proyecto.nombre}» (${formatTipoProyecto(res.proyecto.tipo).label}). Ya alimenta al Tutor y Cuestionarios.`,
+      })
+      await cargarProyectos()
+      return true
+    } catch (err) {
+      toast.error('No se pudo vincular el proyecto', {
+        description: err instanceof Error ? err.message : String(err),
+      })
+      return false
+    } finally {
+      setVinculandoProyecto(false)
+    }
+  }
+
   const handleEliminarProyecto = async (id: string, nombre: string) => {
     const conf = await confirmar({
       titulo: `¿Desvincular el proyecto «${nombre}»?`,
@@ -198,6 +234,7 @@ export function useProyectos(
   )
 
   return {
+    materiaSeleccionada,
     proyectos,
     candidatosFiltrados,
     candidatosSinRegistrar,
@@ -209,6 +246,8 @@ export function useProyectos(
     cargarProyectos,
     ingestandoRuta,
     handleIngestarProyecto,
+    vinculandoProyecto,
+    handleVincularProyecto,
     verificarEstados,
     verificandoEstados,
     actualizandoProyectoId,

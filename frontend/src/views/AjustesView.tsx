@@ -1,16 +1,12 @@
-import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Layers, Settings, UserRound } from 'lucide-react'
-import { api } from '@/api/client'
+import { Settings, UserRound } from 'lucide-react'
 import { useSesion } from '@/hooks/useSesion'
 import { cn } from '@/lib/utils'
 import { CuentaView } from '@/views/CuentaView'
 import { ConfigView } from '@/views/ConfigView'
-import { PluginsView } from '@/views/PluginsView'
 
 const PESTANAS = [
   { id: 'config', nombre: 'Configuración', icono: Settings },
-  { id: 'plugins', nombre: 'Plugins', icono: Layers },
   { id: 'cuenta', nombre: 'Cuenta', icono: UserRound },
 ] as const
 
@@ -19,32 +15,11 @@ type Pestana = (typeof PESTANAS)[number]['id']
 export function AjustesView() {
   const [params, setParams] = useSearchParams()
   const { autenticacion } = useSesion()
-  const [modoLocal, setModoLocal] = useState(false)
 
-  useEffect(() => {
-    let activo = true
-    api
-      .getConfig()
-      .then((cfg) => {
-        if (activo) setModoLocal(Boolean(cfg.modo_local))
-      })
-      .catch(() => {})
-    return () => {
-      activo = false
-    }
-  }, [])
-
-  // «Plugins» solo existe en modo local; «Cuenta» solo con autenticación activa
-  const pestanas = PESTANAS.filter(
-    (p) => (p.id !== 'cuenta' || autenticacion) && (p.id !== 'plugins' || modoLocal)
-  )
+  // «Cuenta» solo existe con autenticación activa
+  const pestanas = PESTANAS.filter((p) => p.id !== 'cuenta' || autenticacion)
   const tabParam = params.get('tab')
-  const activa: Pestana =
-    tabParam === 'plugins' && modoLocal
-      ? 'plugins'
-      : tabParam === 'cuenta' && autenticacion
-        ? 'cuenta'
-        : 'config'
+  const activa: Pestana = tabParam === 'cuenta' && autenticacion ? 'cuenta' : 'config'
 
   const cambiarTab = (nueva: Pestana) => {
     const p = new URLSearchParams(params)
@@ -58,7 +33,7 @@ export function AjustesView() {
 
   return (
     <div className="space-y-6">
-      {/* Selector de Pestañas: Configuración, Plugins */}
+      {/* Selector de Pestañas: Configuración y Cuenta */}
       <div role="tablist" className="flex gap-6 border-b border-slate-200 dark:border-slate-800">
         {pestanas.map((p) => {
           const Icono = p.icono
@@ -86,7 +61,6 @@ export function AjustesView() {
 
       {/* Contenido según pestaña */}
       {activa === 'config' && <ConfigView />}
-      {activa === 'plugins' && <PluginsView />}
       {activa === 'cuenta' && <CuentaView />}
     </div>
   )

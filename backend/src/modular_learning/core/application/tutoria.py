@@ -130,6 +130,7 @@ class TutoriaService:
         plugins_service: PluginsService | None = None,
         repaso: RepasoService | None = None,
         materia_repo: MateriaRepo | None = None,
+        proyectos_service: Any | None = None,
     ):
         self.llm = llm
         self.cronograma_repo = cronograma_repo
@@ -139,6 +140,7 @@ class TutoriaService:
         self.plugins_service = plugins_service
         self.repaso = repaso
         self.materia_repo = materia_repo
+        self.proyectos_service = proyectos_service
 
     def iniciar_sesion(
         self,
@@ -240,6 +242,20 @@ conceptual o la duda, sin limitarte a dar la respuesta.
             plugin = self.plugins_service.obtener_plugin(sesion.materia)
             if plugin:
                 prompt += f"\n\n{plugin.obtener_instrucciones_ia()}\n\n{plugin.generar_ejercicio_base(titulo)}"
+
+        if self.proyectos_service:
+            contexto_proyectos = self.proyectos_service.obtener_contexto_practico_materia(
+                sesion.materia, max_caracteres=3000
+            )
+            if contexto_proyectos:
+                prompt += f"""
+
+CONTEXTO PRÁCTICO DEL ESTUDIANTE (Proyectos reales vinculados a esta asignatura):
+{contexto_proyectos}
+
+DIRECTIVA: Cuando el paso actual tenga relación con estos proyectos reales, utiliza ejemplos,
+nombres de componentes o un ejercicio práctico breve conectado con lo que el estudiante construye.
+"""
 
         return prompt
 

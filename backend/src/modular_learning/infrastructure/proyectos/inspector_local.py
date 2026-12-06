@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
+import re
 from typing import Any
 
 from modular_learning.core.domain.proyectos import HuellaProyecto, ParcialProyecto, TipoProyecto
@@ -33,10 +35,33 @@ CARPETAS_IGNORADAS_PROYECTO = {
 EXTENSIONES_DOCUMENTO = {".pdf", ".docx", ".txt", ".md", ".xlsx", ".pptx"}
 EXTENSIONES_TEXTO = {".docx", ".txt", ".md"}
 MARCAS_FASES = ("01_", "02_", "03_", "04_", "normativa", "entregable", "estructura", "fase")
-ARCHIVOS_MANIFIESTO = {"package.json", "pyproject.toml", "cargo.toml", "go.mod"}
-EXTENSIONES_CODIGO = (".js", ".ts", ".py", ".html", ".css", ".php", ".java")
+ARCHIVOS_MANIFIESTO = {"package.json", "pyproject.toml", "cargo.toml", "go.mod", "pom.xml"}
+EXTENSIONES_CODIGO = (
+    ".js",
+    ".jsx",
+    ".ts",
+    ".tsx",
+    ".py",
+    ".html",
+    ".css",
+    ".php",
+    ".java",
+    ".cs",
+    ".go",
+    ".rs",
+)
+EXTENSIONES_REDES = (".pkt", ".pka", ".cfg", ".ios")
+EXTENSIONES_DATOS = (".ipynb", ".sql")
+_RE_CREATE_TABLE = re.compile(
+    r"CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([`\"\[]?[\w.]+[`\"\]]?)", re.IGNORECASE
+)
 MAX_CARACTERES_DOCUMENTO = 12000
 MAX_LINEAS_ARBOL = 40
+
+
+def _leer_texto_seguro(ruta: str, limite: int | None = None) -> str:
+    with open(ruta, encoding="utf-8", errors="replace") as archivo:
+        return archivo.read(limite) if limite is not None else archivo.read()
 
 
 def _es_ignorado(nombre: str) -> bool:
@@ -129,22 +154,121 @@ class InspectorProyectosLocal(InspectorProyectosPort):
     def detectar_tipo(self, ruta: str) -> TipoProyecto:
         if os.path.isfile(ruta):
             return "documento_rector"
-        tiene_codigo = tiene_flujos_nr = False
+        tiene_codigo = tiene_flujos_nr = tiene_redes = tiene_datos = False
         for _root, _dirs, files in self._recorrer(ruta):
             for f in files:
                 f_low = f.lower()
-                if f_low.endswith(".json") and any(
-                    k in f_low for k in ("flow", "flujo", "nodered")
+                if f_low.endswith(EXTENSIONES_REDES) or "running-config" in f_low:
+                    tiene_redes = True
+                if f_low.endswith(".ino") or (
+                    f_low.endswith(".json")
+                    and any(k in f_low for k in ("flow", "flujo", "nodered"))
                 ):
                     tiene_flujos_nr = True
+                if f_low.endswith(EXTENSIONES_DATOS):
+                    tiene_datos = True
                 if f_low in ARCHIVOS_MANIFIESTO or f_low.endswith(EXTENSIONES_CODIGO):
                     tiene_codigo = True
+        if tiene_redes:
+            return "redes"
         if tiene_flujos_nr:
             return "iot"
+        if tiene_datos and not tiene_codigo:
+            return "datos"
         if tiene_codigo:
             return "software"
+        if tiene_datos:
+            return "datos"
         # Carpetas por fases (01_..., Entregables) o cualquier otra: documentación
         return "documental_auditoria"
+
+    def _extraer_detalles_especializados(self, ruta: str) -> list[str]:
+        """Extrae pistas técnicas compactas según los artefactos presentes en la carpeta."""
+        detalles: list[str] = []
+        archivos_pkt: list[str] = []
+        nodos_nodered: set[str] = set()
+        tablas_sql: list[str] = []
+        titulos_nb: list[str] = []
+
+        # 1. Manifiestos de software en la raíz
+        pkg_path = os.path.join(ruta, "package.json")
+        if os.path.isfile(pkg_path):
+            try:
+                pkg = json.loads(_leer_texto_seguro(pkg_path))
+                deps = sorted(list((pkg.get("dependencies") or {}).keys())[:15])
+                scripts = sorted(list((pkg.get("scripts") or {}).keys())[:8])
+                if deps or scripts:
+                    detalles.append(
+                        f"package.json ({pkg.get('name', 'proyecto')}): "
+                        f"dependencias={', '.join(deps) or 'ninguna'}; "
+                        f"scripts={', '.join(scripts) or 'ninguno'}."
+                    )
+            except (OSError, json.JSONDecodeError, AttributeError):
+                pass
+
+        pyproj_path = os.path.join(ruta, "pyproject.toml")
+        if os.path.isfile(pyproj_path):
+            try:
+                texto = _leer_texto_seguro(pyproj_path, 1200)
+                detalles.append(f"pyproject.toml (extracto):\n{texto.strip()}")
+            except OSError:
+                pass
+
+        # 2. Recorrido ligero para Redes (Cisco), IoT (Node-RED) y Datos (SQL/Notebooks)
+        for root, _dirs, files in self._recorrer(ruta):
+            for f in sorted(files):
+                if _es_ignorado(f):
+                    continue
+                f_low = f.lower()
+                f_path = os.path.join(root, f)
+                if f_low.endswith((".pkt", ".pka")):
+                    archivos_pkt.append(f)
+                elif f_low.endswith((".cfg", ".ios")) and len(detalles) < 6:
+                    try:
+                        extracto = _leer_texto_seguro(f_path, 600)
+                        if extracto.strip():
+                            detalles.append(f"Configuración de red ({f}):\n{extracto.strip()}")
+                    except OSError:
+                        pass
+                elif f_low.endswith(".json") and any(
+                    k in f_low for k in ("flow", "flujo", "nodered")
+                ):
+                    try:
+                        flujo = json.loads(_leer_texto_seguro(f_path))
+                        if isinstance(flujo, list):
+                            for nodo in flujo[:120]:
+                                if isinstance(nodo, dict) and nodo.get("type"):
+                                    nodos_nodered.add(str(nodo["type"]))
+                    except (OSError, json.JSONDecodeError):
+                        pass
+                elif f_low.endswith(".sql") and len(tablas_sql) < 15:
+                    try:
+                        sql = _leer_texto_seguro(f_path, 4000)
+                        for m in _RE_CREATE_TABLE.findall(sql):
+                            if m not in tablas_sql:
+                                tablas_sql.append(m)
+                    except OSError:
+                        pass
+                elif f_low.endswith(".ipynb") and len(titulos_nb) < 12:
+                    try:
+                        nb = json.loads(_leer_texto_seguro(f_path))
+                        for celda in (nb.get("cells") or [])[:25]:
+                            if celda.get("cell_type") == "markdown":
+                                primera = "".join(celda.get("source") or []).strip().splitlines()
+                                if primera and primera[0].startswith("#"):
+                                    titulos_nb.append(primera[0].lstrip("# ").strip())
+                    except (OSError, json.JSONDecodeError, AttributeError):
+                        pass
+
+        if archivos_pkt:
+            detalles.append(f"Topologías Cisco Packet Tracer: {', '.join(archivos_pkt[:10])}")
+        if nodos_nodered:
+            detalles.append(f"Nodos Node-RED detectados: {', '.join(sorted(nodos_nodered)[:20])}")
+        if tablas_sql:
+            detalles.append(f"Tablas SQL detectadas: {', '.join(tablas_sql[:15])}")
+        if titulos_nb:
+            detalles.append(f"Secciones en notebooks (.ipynb): {', '.join(titulos_nb[:12])}")
+        return detalles
 
     def extraer_contexto(self, ruta: str) -> str:
         if os.path.isfile(ruta):
@@ -179,6 +303,11 @@ class InspectorProyectosLocal(InspectorProyectosPort):
                     continue
                 lineas.append(f"\nREADME detectado en el proyecto:\n{''.join(primeras)}")
                 break
+
+        detalles = self._extraer_detalles_especializados(ruta)
+        if detalles:
+            lineas.append("\nArtefactos y pistas técnicas detectadas:")
+            lineas.extend(f"- {d}" for d in detalles)
 
         return "\n".join(lineas)
 

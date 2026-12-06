@@ -5,6 +5,20 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Sin publicar]
 
+### Añadido
+- Descarga directa del instalador Windows desde la portada web (`BienvenidaView`) apuntando al
+  activo estable `ModularLearning-Setup.exe` en GitHub Releases (sin tráfico en Render) y enlace
+  secundario a la versión portable y otras versiones.
+- Unificación de contexto práctico en **Asignaturas › Proyectos**: nuevo endpoint
+  `POST /api/proyectos/vincular` y formulario **Vincular carpeta de proyecto** (cualquier carpeta
+  del equipo con selector nativo «Examinar…» en Desktop), extractores automáticos para **Redes /
+  Cisco**, **IoT / Node-RED**, **Datos / SQL / Notebooks**, **Software / Código** y **Documental**,
+  e inyección automática de sus fichas en **Tutoría** y **Cuestionarios**.
+
+### Cambiado
+- Retirada la pestaña separada **Plugins** de **Ajustes** (`AjustesView`), consolidando todo el
+  contexto práctico en **Asignaturas › Proyectos**.
+
 ## [2.0.0] - 2026-12-06
 
 ### Añadido

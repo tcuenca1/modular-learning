@@ -22,7 +22,9 @@ interface BienvenidaViewProps {
 }
 
 const URL_CODIGO = 'https://github.com/tcuenca1/modular-learning'
-const URL_DESCARGA_ESCRITORIO = 'https://github.com/tcuenca1/modular-learning/releases/latest'
+const URL_RELEASES = 'https://github.com/tcuenca1/modular-learning/releases/latest'
+const URL_DESCARGA_ESCRITORIO =
+  'https://github.com/tcuenca1/modular-learning/releases/latest/download/ModularLearning-Setup.exe'
 const SEGUNDOS_POR_CAPTURA = 5
 
 const BOTON =
@@ -388,15 +390,29 @@ export function BienvenidaView({ registro = false }: BienvenidaViewProps) {
                 bóveda de Obsidian sin salir de tu ordenador.
               </p>
             </div>
-            <a
-              href={URL_DESCARGA_ESCRITORIO}
-              target="_blank"
-              rel="noreferrer"
-              className={`${BOTON_SECUNDARIO} shrink-0`}
-            >
-              <Download className="h-4 w-4" aria-hidden />
-              Descargar para escritorio
-            </a>
+            <div className="flex shrink-0 flex-col items-start gap-2 md:items-end">
+              <a
+                href={URL_DESCARGA_ESCRITORIO}
+                target="_blank"
+                rel="noreferrer"
+                className={BOTON_PRIMARIO}
+              >
+                <Download className="h-4 w-4" aria-hidden />
+                Descargar para Windows (.exe)
+              </a>
+              <a
+                href={URL_RELEASES}
+                target="_blank"
+                rel="noreferrer"
+                className="text-xs font-medium text-indigo-700 underline underline-offset-2 hover:text-indigo-900 dark:text-indigo-300 dark:hover:text-indigo-100"
+              >
+                Versión portable (.zip), SHA-256 y otras versiones
+              </a>
+              <p className="max-w-xs text-[11px] leading-snug text-slate-500 md:text-right dark:text-slate-400">
+                Software libre sin firma comercial: si Windows muestra SmartScreen, pulsa{' '}
+                <em>Más información → Ejecutar de todas formas</em>.
+              </p>
+            </div>
           </div>
         </section>
 

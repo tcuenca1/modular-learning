@@ -65,11 +65,13 @@ class EvaluacionService:
         cronograma_repo: CronogramaRepo,
         materia_repo: MateriaRepo | None = None,
         repaso: RepasoService | None = None,
+        proyectos_service: Any | None = None,
     ):
         self.llm = llm
         self.cronograma_repo = cronograma_repo
         self.materia_repo = materia_repo
         self.repaso = repaso
+        self.proyectos_service = proyectos_service
 
     def _nombre_materia(self, nombre_cronograma: str) -> str:
         """Usa el nombre del catálogo (con su escritura real) si la asignatura está registrada."""
@@ -139,9 +141,24 @@ class EvaluacionService:
                 "Completa sesiones de estudio con 'ml init' para desbloquear el quiz de repaso activo."
             )
 
+        bloque_proyectos = ""
+        if self.proyectos_service:
+            materias_en_quiz = list(dict.fromkeys(t["materia"] for t in temas_completados))
+            if materia and materia.strip():
+                ctx = self.proyectos_service.obtener_contexto_practico_materia(
+                    materias_en_quiz[0], max_caracteres=1200
+                )
+                if ctx:
+                    bloque_proyectos = (
+                        "\n\nCONTEXTO PRÁCTICO DEL ESTUDIANTE (Proyectos vinculados):\n"
+                        f"{ctx}\n"
+                        "Si aplica al tema, incluye al menos una pregunta práctica aplicada a "
+                        "escenarios o componentes de sus proyectos reales."
+                    )
+
         prompt = f"""
 Actúa como un profesor experto y evaluador académico riguroso. Basándote exclusivamente en las siguientes clases que el estudiante ya ha completado (materia y tema):
-{json.dumps(temas_completados, ensure_ascii=False)}
+{json.dumps(temas_completados, ensure_ascii=False)}{bloque_proyectos}
 
 Genera exactamente {cantidad} preguntas de opción múltiple de nivel técnico avanzado basadas en dichas clases.
 

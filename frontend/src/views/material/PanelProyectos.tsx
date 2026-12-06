@@ -1,8 +1,11 @@
+import { useState } from 'react'
 import {
   AlertTriangle,
   CheckCircle2,
   Clock,
   FileCheck2,
+  FolderOpen,
+  FolderPlus,
   RefreshCw,
   Sparkles,
   Trash2,
@@ -16,6 +19,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
 import {
   Table,
   TableBody,
@@ -24,6 +28,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { elegirCarpetaNativa, esEscritorio } from '@/lib/desktop'
 import { ultimoTramo } from '@/lib/rutas'
 import { cn } from '@/lib/utils'
 import { formatParcial, formatTipoProyecto, formatearFecha } from './formato'
@@ -31,6 +36,7 @@ import type { EstadoProyectos } from './useProyectos'
 
 /** Pestaña «Proyectos de Asignatura»: carpetas detectadas y fichas registradas. */
 export function PanelProyectos({
+  materiaSeleccionada,
   candidatosSinRegistrar,
   candidatosFiltrados,
   proyectosFiltrados,
@@ -40,33 +46,153 @@ export function PanelProyectos({
   cargarProyectos,
   ingestandoRuta,
   handleIngestarProyecto,
+  vinculandoProyecto,
+  handleVincularProyecto,
   verificarEstados,
   verificandoEstados,
   actualizandoProyectoId,
   handleActualizarProyecto,
   handleEliminarProyecto,
 }: EstadoProyectos) {
+  const [rutaNueva, setRutaNueva] = useState('')
+  const [nombreNuevo, setNombreNuevo] = useState('')
+  const [parcialNuevo, setParcialNuevo] = useState('general')
+
+  const tieneMateriaConcreta = materiaSeleccionada !== '__todas__' && Boolean(materiaSeleccionada)
+
+  const alExaminarCarpeta = async () => {
+    const elegida = await elegirCarpetaNativa('Seleccionar carpeta de proyecto')
+    if (!elegida) return
+    setRutaNueva(elegida)
+    if (!nombreNuevo.trim()) {
+      setNombreNuevo(ultimoTramo(elegida))
+    }
+  }
+
+  const alEnviarVinculo = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!rutaNueva.trim()) return
+    const ok = await handleVincularProyecto({
+      ruta: rutaNueva,
+      nombre: nombreNuevo.trim() || ultimoTramo(rutaNueva),
+      parcial: parcialNuevo,
+    })
+    if (ok) {
+      setRutaNueva('')
+      setNombreNuevo('')
+      setParcialNuevo('general')
+    }
+  }
+
   return (
     <div className="space-y-8">
-      {/* Explicación y directriz de arquitectura */}
+      {/* Explicación unificada de contexto práctico */}
       <div className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-4 dark:border-indigo-950 dark:bg-indigo-950/20">
         <div className="flex items-start gap-3">
           <Sparkles className="h-5 w-5 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
           <div className="text-xs space-y-1">
             <p className="font-semibold text-indigo-950 dark:text-indigo-200">
-              Fichas Técnicas Universales y Trazabilidad Fija (Opción A)
+              Contexto práctico universal para tu Tutor y Cuestionarios
             </p>
             <p className="text-slate-600 dark:text-slate-300">
-              Las carpetas de proyecto (código fuente, flujos Node-RED, auditorías SGSI o documentos rectores) se conservan
-              en <strong>solo lectura</strong> en tu OneDrive. Cada proyecto genera una ficha técnica de arquitectura en{' '}
-              <code className="text-indigo-700 dark:text-indigo-300 font-mono">
-                Obsidian/&lt;Asignatura&gt;/Proyectos/&lt;Nombre&gt;.md
-              </code>{' '}
-              con seguimiento continuo de modificaciones en disco para mantenerla siempre al día.
+              Vincula cualquier carpeta de proyecto (código fuente, topologías Cisco, flujos Node-RED,
+              notebooks, SQL o documentación) en <strong>solo lectura</strong>. Se detecta su tipo
+              automáticamente, se genera su ficha técnica y <strong>alimenta directamente al Tutor y
+              a los Cuestionarios</strong> de esta asignatura.
             </p>
           </div>
         </div>
       </div>
+
+      {/* Vincular cualquier carpeta del equipo */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <FolderPlus className="h-4 w-4 text-indigo-500" />
+            Vincular carpeta de proyecto
+          </CardTitle>
+          <CardDescription>
+            {tieneMateriaConcreta
+              ? `Añade cualquier carpeta de tu equipo a «${materiaSeleccionada}» sin necesidad de moverla.`
+              : 'Selecciona una asignatura concreta arriba para vincular una carpeta de proyecto.'}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={alEnviarVinculo} className="grid gap-3 sm:grid-cols-12 items-end">
+            <div className="sm:col-span-5 space-y-1">
+              <label htmlFor="proyecto-ruta-local" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                Carpeta en tu equipo
+              </label>
+              <div className="flex gap-1.5">
+                <Input
+                  id="proyecto-ruta-local"
+                  value={rutaNueva}
+                  onChange={(e) => setRutaNueva(e.target.value)}
+                  placeholder="Ej. C:/Proyectos/mi-app"
+                  className="font-mono text-xs h-9"
+                  disabled={!tieneMateriaConcreta || vinculandoProyecto}
+                  required
+                />
+                {esEscritorio() && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void alExaminarCarpeta()}
+                    disabled={!tieneMateriaConcreta || vinculandoProyecto}
+                    className="h-9 shrink-0 gap-1.5"
+                  >
+                    <FolderOpen className="h-4 w-4" />
+                    Examinar…
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            <div className="sm:col-span-3 space-y-1">
+              <label htmlFor="proyecto-nombre-local" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                Nombre (opcional)
+              </label>
+              <Input
+                id="proyecto-nombre-local"
+                value={nombreNuevo}
+                onChange={(e) => setNombreNuevo(e.target.value)}
+                placeholder="Se toma de la carpeta"
+                className="text-xs h-9"
+                disabled={!tieneMateriaConcreta || vinculandoProyecto}
+              />
+            </div>
+
+            <div className="sm:col-span-2 space-y-1">
+              <label htmlFor="proyecto-parcial-local" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                Parcial
+              </label>
+              <select
+                id="proyecto-parcial-local"
+                value={parcialNuevo}
+                onChange={(e) => setParcialNuevo(e.target.value)}
+                disabled={!tieneMateriaConcreta || vinculandoProyecto}
+                className="h-9 w-full rounded-md border border-slate-200 bg-white px-2.5 text-xs text-slate-900 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
+              >
+                <option value="general">General</option>
+                <option value="primer_parcial">1er Parcial</option>
+                <option value="segundo_parcial">2do Parcial</option>
+              </select>
+            </div>
+
+            <div className="sm:col-span-2">
+              <Button
+                type="submit"
+                size="sm"
+                disabled={!tieneMateriaConcreta || !rutaNueva.trim() || vinculandoProyecto}
+                className="h-9 w-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs"
+              >
+                {vinculandoProyecto ? 'Analizando…' : 'Vincular'}
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
 
       {/* Proyectos detectados en disco (pendientes de convertir) */}
       <Card>

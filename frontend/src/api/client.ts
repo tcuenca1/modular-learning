@@ -562,6 +562,15 @@ export const api = {
     return handleResponse<{ ok: boolean; proyecto: ProyectoInfo }>(res)
   },
 
+  async vincularProyecto(data: IngestarProyectoRequest): Promise<{ ok: boolean; proyecto: ProyectoInfo }> {
+    const res = await fetch(`${BASE_URL}/api/proyectos/vincular`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    })
+    return handleResponse<{ ok: boolean; proyecto: ProyectoInfo }>(res)
+  },
+
   async actualizarProyecto(idProyecto: string): Promise<{ ok: boolean; proyecto: ProyectoInfo }> {
     const res = await fetch(`${BASE_URL}/api/proyectos/${encodeURIComponent(idProyecto)}/actualizar`, {
       method: 'POST',

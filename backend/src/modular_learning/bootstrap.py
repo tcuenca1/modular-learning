@@ -188,6 +188,15 @@ def build_container(
         materia_repo=materia_repo,
     )
 
+    proyectos_service = ProyectosService(
+        proyectos_repo=proyectos_repo,
+        registro_repo=registro_repo,
+        boveda_port=boveda_port,
+        lector_docs=lector_docs,
+        llm=llm,
+        inspector=InspectorProyectosLocal(lector_docs),
+    )
+
     tutoria_service = TutoriaService(
         llm=llm,
         cronograma_repo=cronograma_repo,
@@ -197,6 +206,7 @@ def build_container(
         plugins_service=plugins_service,
         repaso=repaso_service,
         materia_repo=materia_repo,
+        proyectos_service=proyectos_service,
     )
 
     evaluacion_service = EvaluacionService(
@@ -204,6 +214,7 @@ def build_container(
         cronograma_repo=cronograma_repo,
         materia_repo=materia_repo,
         repaso=repaso_service,
+        proyectos_service=proyectos_service,
     )
 
     silabo_service = SilaboService(
@@ -211,15 +222,6 @@ def build_container(
         cronograma_repo=cronograma_repo,
         materia_repo=materia_repo,
         lector_docs=lector_docs,
-    )
-
-    proyectos_service = ProyectosService(
-        proyectos_repo=proyectos_repo,
-        registro_repo=registro_repo,
-        boveda_port=boveda_port,
-        lector_docs=lector_docs,
-        llm=llm,
-        inspector=InspectorProyectosLocal(lector_docs),
     )
 
     ingesta_service = IngestaService(

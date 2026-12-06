@@ -24,6 +24,7 @@ vi.mock('@/api/client', () => ({
     ingestarArchivo: vi.fn(),
     eliminarMaterial: vi.fn(),
     ingestarProyecto: vi.fn(),
+    vincularProyecto: vi.fn(),
     actualizarProyecto: vi.fn(),
     eliminarProyecto: vi.fn(),
     vaciarMateriales: vi.fn(),
@@ -318,10 +319,10 @@ describe('MaterialView · proyectos', () => {
     render(<MaterialView embebido modo="proyectos" />)
     expect(await screen.findByText('Proyectos detectados en carpeta (1 pendientes)')).toBeInTheDocument()
     expect(screen.getAllByText('Blog')).toHaveLength(2) // nombre y última parte de la ruta
-    expect(screen.getByText('Tienda')).toBeInTheDocument()
+    const filaTienda = screen.getByText('Tienda').closest('tr') as HTMLElement
     expect(await screen.findByText('Cambios detectados')).toBeInTheDocument()
-    expect(screen.getByText('1er Parcial')).toBeInTheDocument()
-    expect(screen.getByText('12 archivos')).toBeInTheDocument()
+    expect(within(filaTienda).getByText('1er Parcial')).toBeInTheDocument()
+    expect(within(filaTienda).getByText('12 archivos')).toBeInTheDocument()
 
     await usuario.click(screen.getByRole('button', { name: /Convertir en nota/ }))
     expect(api.ingestarProyecto).toHaveBeenCalledWith({
@@ -355,5 +356,25 @@ describe('MaterialView · proyectos', () => {
     await usuario.click(pestanaProyectos)
     expect(await screen.findByText('Tienda')).toBeInTheDocument()
     expect(screen.queryByText('subredes.pdf')).not.toBeInTheDocument()
+  })
+
+  it('permite vincular cualquier carpeta externa a una asignatura', async () => {
+    vi.mocked(api.vincularProyecto).mockResolvedValue({
+      ok: true,
+      proyecto: { ...PROYECTO, id: 'p3', nombre: 'Lab OSPF', tipo: 'redes' },
+    })
+    const usuario = userEvent.setup()
+    render(<MaterialView embebido modo="proyectos" materiaFiltro="Redes" />)
+    const inputRuta = await screen.findByLabelText(/Carpeta en tu equipo/i)
+    await usuario.type(inputRuta, 'D:/Repos/lab-ospf')
+    await usuario.type(screen.getByLabelText(/Nombre \(opcional\)/i), 'Lab OSPF')
+    await usuario.click(screen.getByRole('button', { name: /^Vincular$/ }))
+
+    expect(api.vincularProyecto).toHaveBeenCalledWith({
+      materia: 'Redes',
+      nombre: 'Lab OSPF',
+      parcial: 'general',
+      ruta: 'D:/Repos/lab-ospf',
+    })
   })
 })

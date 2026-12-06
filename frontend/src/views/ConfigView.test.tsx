@@ -66,7 +66,7 @@ describe('ConfigView y AjustesView · modo web puro vs modo local', () => {
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Notas exportadas', expect.anything()))
   })
 
-  it('en modo local muestra el formulario de carpetas y la pestaña Plugins en Ajustes', async () => {
+  it('en modo local muestra el formulario de carpetas y NO muestra pestaña Plugins (unificada en Proyectos)', async () => {
     vi.mocked(api.getConfig).mockResolvedValue({
       configurado: true,
       carpeta_material: 'C:/Estudios',
@@ -81,9 +81,9 @@ describe('ConfigView y AjustesView · modo web puro vs modo local', () => {
       </MemoryRouter>
     )
 
-    expect(await screen.findByRole('tab', { name: /Plugins/i })).toBeInTheDocument()
     expect(await screen.findByLabelText(/Carpeta de material/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/Carpeta de notas \(Obsidian\)/i)).toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: /Plugins/i })).not.toBeInTheDocument()
   })
 
   it('en modo web puro oculta la pestaña Plugins en Ajustes incluso con ?tab=plugins', async () => {

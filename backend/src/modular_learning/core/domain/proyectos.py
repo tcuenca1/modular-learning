@@ -7,7 +7,9 @@ from typing import Any, Literal
 
 from modular_learning.core.domain.materias import slug_materia
 
-TipoProyecto = Literal["software", "iot", "documental_auditoria", "documento_rector"]
+TipoProyecto = Literal[
+    "software", "iot", "redes", "datos", "documental_auditoria", "documento_rector"
+]
 ParcialProyecto = Literal["general", "primer_parcial", "segundo_parcial"]
 
 

@@ -242,7 +242,7 @@ export interface ProyectoInfo {
   nombre: string
   materia: string
   parcial: 'general' | 'primer_parcial' | 'segundo_parcial'
-  tipo: 'software' | 'iot' | 'documental_auditoria' | 'documento_rector'
+  tipo: 'software' | 'iot' | 'redes' | 'datos' | 'documental_auditoria' | 'documento_rector'
   ruta_origen: string
   ruta_nota_obsidian: string
   fecha_analisis: string
@@ -256,7 +256,7 @@ export interface ProyectoCandidato {
   parcial: 'general' | 'primer_parcial' | 'segundo_parcial'
   nombre: string
   ruta: string
-  tipo: 'software' | 'iot' | 'documental_auditoria' | 'documento_rector'
+  tipo: 'software' | 'iot' | 'redes' | 'datos' | 'documental_auditoria' | 'documento_rector'
 }
 
 export interface EstadoProyectoResponse {
