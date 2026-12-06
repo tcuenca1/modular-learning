@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import os
+from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 
+from modular_learning import settings
 from modular_learning.apps.api.dependencies import get_configuracion_service
 from modular_learning.apps.api.errores import error_cliente, error_interno
-from modular_learning.apps.api.schemas import AvisosVistos, GuardarConfig
+from modular_learning.apps.api.schemas import AvisosVistos, GuardarConfig, GuardarConfigIA
 from modular_learning.apps.api.seguridad import en_nube, modo_local
 from modular_learning.core.application.configuracion import ConfiguracionService
 from modular_learning.infrastructure.llm.cuota import ContadorUsoIA
@@ -74,3 +77,90 @@ def guardar_configuracion(
         raise error_cliente(e) from e
     except Exception as e:
         raise error_interno(e) from e
+
+
+def _escribir_env_local(ruta_env: Path, valores: dict[str, str]) -> None:
+    """Actualiza o añade claves en `<ML_DATA_DIR>/.env` preservando otras líneas."""
+    ruta_env.parent.mkdir(parents=True, exist_ok=True)
+    lineas_existentes: list[str] = []
+    if ruta_env.is_file():
+        lineas_existentes = ruta_env.read_text(encoding="utf-8").splitlines()
+
+    pendientes = dict(valores)
+    salida: list[str] = []
+    for linea in lineas_existentes:
+        limpia = linea.strip()
+        if limpia and not limpia.startswith("#") and "=" in limpia:
+            clave = limpia.split("=", 1)[0].strip()
+            if clave in pendientes:
+                valor = pendientes.pop(clave)
+                if valor:
+                    salida.append(f"{clave}={valor}")
+                continue
+        salida.append(linea)
+
+    for clave, valor in pendientes.items():
+        if valor:
+            salida.append(f"{clave}={valor}")
+
+    ruta_env.write_text("\n".join(salida) + "\n", encoding="utf-8")
+    if os.name != "nt":
+        try:
+            os.chmod(ruta_env, 0o600)
+        except OSError:
+            pass
+
+
+@router.post("/ia")
+def guardar_configuracion_ia(
+    body: GuardarConfigIA,
+    request: Request,
+) -> dict[str, Any]:
+    """Guarda proveedor y clave de IA en `<ML_DATA_DIR>/.env` (solo en modo local/escritorio)."""
+    if not modo_local():
+        raise HTTPException(
+            403,
+            "La configuración de clave de IA desde la interfaz solo está disponible en modo escritorio/local.",
+        )
+
+    clave = body.api_key.strip()
+    base_url = (body.base_url or "").strip()
+    modelo = (body.modelo or "").strip()
+
+    if any("\n" in v or "\r" in v for v in (clave, base_url, modelo)):
+        raise HTTPException(422, "Los valores de configuración no pueden contener saltos de línea.")
+
+    cambios: dict[str, str] = {"ML_PROVEEDOR_IA": body.proveedor}
+    if body.proveedor == "gemini":
+        if not clave:
+            raise HTTPException(422, "Debes introducir tu clave de API de Gemini.")
+        cambios["GEMINI_API_KEY"] = clave
+        if modelo:
+            cambios["GEMINI_MODEL"] = modelo
+    else:
+        if not clave and not base_url:
+            raise HTTPException(
+                422,
+                "Debes indicar una clave de API o una URL de servidor local (ej. Ollama/LM Studio).",
+            )
+        if clave:
+            cambios["OPENAI_API_KEY"] = clave
+        if base_url:
+            cambios["OPENAI_BASE_URL"] = base_url
+        if modelo:
+            cambios["OPENAI_MODEL"] = modelo
+
+    ruta_env = Path(settings.ruta_data()) / ".env"
+    _escribir_env_local(ruta_env, cambios)
+    for k, v in cambios.items():
+        if v:
+            os.environ[k] = v
+
+    # Fuerza a reconstruir el contenedor en la siguiente petición para que tome el nuevo LLM
+    request.app.state.container = None
+
+    return {
+        "ok": True,
+        "ia_configurada": ia_configurada(),
+        "proveedor_ia": proveedor_ia(),
+    }

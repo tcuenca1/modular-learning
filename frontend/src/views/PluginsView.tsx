@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/api/client'
+import { elegirCarpetaNativa, esEscritorio } from '@/lib/desktop'
 import { ultimoTramo } from '@/lib/rutas'
 import type { PluginInfo } from '@/api/types'
 import { Button } from '@/components/ui/button'
@@ -221,13 +222,29 @@ export function PluginsView() {
                     <label className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
                       Ruta local del proyecto o configuraciones:
                     </label>
-                    <Input
-                      type="text"
-                      placeholder="Ej. C:\Proyectos\MiApp o /home/user/..."
-                      value={carpetaInput}
-                      onChange={(e) => setCarpetaInput(e.target.value)}
-                      className="text-xs h-8"
-                    />
+                    <div className="flex gap-1.5">
+                      <Input
+                        type="text"
+                        placeholder="Ej. C:\Proyectos\MiApp o /home/user/..."
+                        value={carpetaInput}
+                        onChange={(e) => setCarpetaInput(e.target.value)}
+                        className="text-xs h-8"
+                      />
+                      {esEscritorio() && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={async () => {
+                            const ruta = await elegirCarpetaNativa(`Carpeta para ${plugin.nombre}`)
+                            if (ruta) setCarpetaInput(ruta)
+                          }}
+                          className="h-8 text-xs px-2.5 shrink-0"
+                        >
+                          Examinar…
+                        </Button>
+                      )}
+                    </div>
                     <div className="flex justify-end gap-2 pt-1">
                       <Button
                         variant="ghost"

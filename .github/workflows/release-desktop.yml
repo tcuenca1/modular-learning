@@ -1,0 +1,66 @@
+name: Release Desktop (Windows)
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag de la release a la que adjuntar el instalador (ej. v2.0.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Compilar instalador Windows (PyInstaller + Inno Setup)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v7
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Compilar frontend React
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Configurar Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Instalar dependencias de backend y empaquetado Desktop
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e "./backend[web,desktop]" pyinstaller
+
+      - name: Compilar App Desktop e instalador Inno Setup
+        shell: pwsh
+        run: |
+          python scripts/build_desktop.py --sin-frontend --con-instalador
+          $version = (python -c "import tomllib, pathlib; print(tomllib.loads(pathlib.Path('backend/pyproject.toml').read_text(encoding='utf-8'))['project']['version'])").Trim()
+          Compress-Archive -Path "dist/ModularLearning/*" -DestinationPath "dist/ModularLearning-$version-windows-portable.zip" -Force
+          Get-ChildItem dist -File
+
+      - name: Adjuntar artefactos a la GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = if ("${{ inputs.tag }}" -ne "") { "${{ inputs.tag }}" } else { "${{ github.ref_name }}" }
+          $archivos = Get-ChildItem dist -File | Where-Object { $_.Extension -in ".exe", ".zip" } | ForEach-Object { $_.FullName }
+          if (-not $archivos) {
+            throw "No se encontraron artefactos .exe o .zip en dist/"
+          }
+          gh release upload $tag @archivos --clobber

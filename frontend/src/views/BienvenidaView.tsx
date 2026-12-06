@@ -4,9 +4,11 @@ import {
   ArrowRight,
   BookOpen,
   CalendarDays,
+  Download,
   FileText,
   GraduationCap,
   ListChecks,
+  Monitor,
   RotateCw,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -20,6 +22,7 @@ interface BienvenidaViewProps {
 }
 
 const URL_CODIGO = 'https://github.com/tcuenca1/modular-learning'
+const URL_DESCARGA_ESCRITORIO = 'https://github.com/tcuenca1/modular-learning/releases/latest'
 const SEGUNDOS_POR_CAPTURA = 5
 
 const BOTON =
@@ -363,7 +366,41 @@ export function BienvenidaView({ registro = false }: BienvenidaViewProps) {
           </ol>
         </section>
 
-        <section className="portada-revelar mt-24 rounded-2xl border border-indigo-200 bg-indigo-50 px-6 py-12 text-center dark:border-indigo-900 dark:bg-indigo-950/40">
+        <section
+          aria-labelledby="bienvenida-escritorio"
+          className="portada-revelar mt-24 rounded-2xl border border-slate-200 bg-white px-6 py-10 shadow-sm sm:px-10 dark:border-slate-800 dark:bg-slate-900"
+        >
+          <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
+            <div className="max-w-xl">
+              <div className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+                <Monitor className="h-3.5 w-3.5" aria-hidden />
+                App de escritorio
+              </div>
+              <h2
+                id="bienvenida-escritorio"
+                className="mt-3 font-display text-2xl font-semibold text-slate-900 sm:text-3xl dark:text-slate-50"
+              >
+                ¿Prefieres conectar tus carpetas locales y Obsidian?
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                Usa la versión web desde cualquier dispositivo, o instala la app de escritorio en tu
+                equipo para sincronizar directamente tu carpeta de material, tus proyectos y tu
+                bóveda de Obsidian sin salir de tu ordenador.
+              </p>
+            </div>
+            <a
+              href={URL_DESCARGA_ESCRITORIO}
+              target="_blank"
+              rel="noreferrer"
+              className={`${BOTON_SECUNDARIO} shrink-0`}
+            >
+              <Download className="h-4 w-4" aria-hidden />
+              Descargar para escritorio
+            </a>
+          </div>
+        </section>
+
+        <section className="portada-revelar mt-12 rounded-2xl border border-indigo-200 bg-indigo-50 px-6 py-12 text-center dark:border-indigo-900 dark:bg-indigo-950/40">
           <h2 className="font-display text-3xl font-semibold text-slate-900 dark:text-slate-50">
             Organiza tu semestre hoy
           </h2>

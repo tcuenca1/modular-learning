@@ -13,6 +13,7 @@ vi.mock('@/api/client', () => ({
   api: {
     getConfig: vi.fn(),
     saveConfig: vi.fn(),
+    saveConfigIA: vi.fn(),
     exportarNotasZip: vi.fn(),
   },
 }))
@@ -103,5 +104,53 @@ describe('ConfigView y AjustesView · modo web puro vs modo local', () => {
     expect(await screen.findByText('Exportar notas')).toBeInTheDocument()
     expect(screen.queryByRole('tab', { name: /Plugins/i })).not.toBeInTheDocument()
     expect(screen.queryByTestId('plugins-stub')).not.toBeInTheDocument()
+  })
+
+  it('en modo escritorio permite guardar clave de IA y usar selector nativo de carpetas', async () => {
+    vi.mocked(api.getConfig).mockResolvedValue({
+      configurado: true,
+      carpeta_material: 'C:/Estudios',
+      ruta_obsidian: 'C:/Obsidian',
+      modo_local: true,
+      ia_configurada: false,
+      proveedor_ia: 'gemini',
+    })
+    vi.mocked(api.saveConfigIA).mockResolvedValue({
+      ok: true,
+      ia_configurada: true,
+      proveedor_ia: 'gemini',
+    })
+    const elegir = vi.fn().mockResolvedValue('D:/MiNuevaBoveda')
+    window.pywebview = {
+      api: {
+        elegir_carpeta: elegir,
+        abrir_externo: vi.fn().mockResolvedValue(true),
+      },
+    }
+
+    try {
+      const usuario = userEvent.setup()
+      render(<ConfigView />)
+
+      const inputClave = await screen.findByLabelText(/Clave de API/i)
+      await usuario.type(inputClave, 'clave-demo-123')
+      await usuario.click(screen.getByRole('button', { name: /Guardar configuración de IA/i }))
+
+      expect(api.saveConfigIA).toHaveBeenCalledWith({
+        proveedor: 'gemini',
+        api_key: 'clave-demo-123',
+        base_url: undefined,
+      })
+
+      const botonesExaminar = screen.getAllByRole('button', { name: /Examinar/i })
+      expect(botonesExaminar).toHaveLength(2)
+      await usuario.click(botonesExaminar[1])
+      expect(elegir).toHaveBeenCalledTimes(1)
+      await waitFor(() =>
+        expect(screen.getByLabelText(/Carpeta de notas \(Obsidian\)/i)).toHaveValue('D:/MiNuevaBoveda')
+      )
+    } finally {
+      delete window.pywebview
+    }
   })
 })

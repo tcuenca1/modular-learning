@@ -37,6 +37,19 @@ export interface GuardarConfig {
   ruta_obsidian: string
 }
 
+export interface GuardarConfigIA {
+  proveedor: 'gemini' | 'openai'
+  api_key: string
+  modelo?: string
+  base_url?: string
+}
+
+export interface GuardarConfigIAResponse {
+  ok: boolean
+  ia_configurada: boolean
+  proveedor_ia: 'gemini' | 'openai'
+}
+
 export interface MateriaItem {
   slug: string
   nombre: string

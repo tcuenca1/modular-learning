@@ -34,6 +34,9 @@ web = [
     "uvicorn[standard]>=0.29.0",
     "python-multipart>=0.0.9",
 ]
+desktop = [
+    "pywebview>=5.0.0",
+]
 # Despliegue en la nube: datos en Postgres (DATABASE_URL) en lugar de archivos
 nube = [
     "psycopg[binary,pool]>=3.2",
@@ -53,6 +56,7 @@ all = [
 [project.scripts]
 ml = "modular_learning.apps.cli.main:app"
 ml-web = "modular_learning.apps.api.main:run"
+ml-desktop = "modular_learning.apps.desktop.main:run"
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -1,9 +1,12 @@
 import React, { useEffect, useState } from 'react'
 import {
   AlertCircle,
+  CheckCircle2,
   Download,
   Folder,
+  FolderOpen,
   HardDrive,
+  KeyRound,
   Palette,
   Save,
 } from 'lucide-react'
@@ -20,6 +23,7 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { elegirCarpetaNativa, esEscritorio } from '@/lib/desktop'
 
 export function ConfigView() {
   const [config, setConfig] = useState<Configuracion | null>(null)
@@ -28,6 +32,10 @@ export function ConfigView() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [exportando, setExportando] = useState(false)
+  const [proveedorIA, setProveedorIA] = useState<'gemini' | 'openai'>('gemini')
+  const [apiKeyIA, setApiKeyIA] = useState('')
+  const [baseUrlIA, setBaseUrlIA] = useState('')
+  const [guardandoIA, setGuardandoIA] = useState(false)
 
   useEffect(() => {
     async function loadConfig() {
@@ -37,6 +45,9 @@ export function ConfigView() {
         setConfig(data)
         setCarpetaMaterial(data.carpeta_material || '')
         setRutaObsidian(data.ruta_obsidian || '')
+        if (data.proveedor_ia === 'openai' || data.proveedor_ia === 'gemini') {
+          setProveedorIA(data.proveedor_ia)
+        }
       } catch (err) {
         toast.error('No pude leer la configuración', {
           description: err instanceof Error ? err.message : String(err),
@@ -81,6 +92,57 @@ export function ConfigView() {
       })
     } finally {
       setSaving(false)
+    }
+  }
+
+  const handleGuardarIA = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (proveedorIA === 'gemini' && !apiKeyIA.trim()) {
+      toast.error('Falta la clave de API', {
+        description: 'Introduce tu clave de Google Gemini para activarla.',
+      })
+      return
+    }
+    if (proveedorIA === 'openai' && !apiKeyIA.trim() && !baseUrlIA.trim()) {
+      toast.error('Faltan datos del proveedor', {
+        description: 'Introduce la clave de API o la URL de tu servidor local (ej. Ollama).',
+      })
+      return
+    }
+    try {
+      setGuardandoIA(true)
+      const res = await api.saveConfigIA({
+        proveedor: proveedorIA,
+        api_key: apiKeyIA.trim(),
+        base_url: proveedorIA === 'openai' && baseUrlIA.trim() ? baseUrlIA.trim() : undefined,
+      })
+      setConfig((prev) =>
+        prev
+          ? { ...prev, ia_configurada: res.ia_configurada, proveedor_ia: res.proveedor_ia }
+          : prev
+      )
+      setApiKeyIA('')
+      toast.success('Inteligencia Artificial configurada', {
+        description: 'La clave se guardó localmente y ya está activa.',
+      })
+    } catch (err) {
+      toast.error('No pude guardar la clave de IA', {
+        description: err instanceof Error ? err.message : String(err),
+      })
+    } finally {
+      setGuardandoIA(false)
+    }
+  }
+
+  const handleElegirCarpeta = async (campo: 'material' | 'obsidian') => {
+    const titulo =
+      campo === 'material' ? 'Seleccionar carpeta de material' : 'Seleccionar bóveda de Obsidian'
+    const ruta = await elegirCarpetaNativa(titulo)
+    if (!ruta) return
+    if (campo === 'material') {
+      setCarpetaMaterial(ruta)
+    } else {
+      setRutaObsidian(ruta)
     }
   }
 
@@ -243,80 +305,193 @@ export function ConfigView() {
         </Card>
       )}
 
-      {/* Formulario de carpetas locales (solo en modo local/escritorio) */}
+      {/* Formulario de carpetas locales y clave de IA (solo en modo local/escritorio) */}
       {modoLocal && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Carpetas</CardTitle>
-            <CardDescription>
-              Usa rutas completas, por ejemplo C:/Users/tu_usuario/Estudios (Windows) o /home/tu_usuario/estudios (Linux y macOS).
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div className="space-y-2">
-                <label htmlFor="config-carpeta-material" className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                  <Folder className="h-3.5 w-3.5 text-indigo-500" />
-                  Carpeta de material
-                </label>
-                <Input
-                  id="config-carpeta-material"
-                  value={carpetaMaterial}
-                  onChange={(e) => setCarpetaMaterial(e.target.value)}
-                  placeholder="Ej. C:/Users/tu_usuario/Estudios"
-                  className="font-mono text-xs"
-                  required
-                />
-                <p className="text-[11px] text-slate-500">
-                  <span className={matExiste ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}>
-                    {matExiste ? 'La carpeta existe.' : 'Esta carpeta no existe todavía.'}
-                  </span>{' '}
-                  Dentro debe haber una subcarpeta por asignatura.
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <label htmlFor="config-ruta-obsidian" className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                  <HardDrive className="h-3.5 w-3.5 text-purple-500" />
-                  Carpeta de notas (Obsidian)
-                </label>
-                <Input
-                  id="config-ruta-obsidian"
-                  value={rutaObsidian}
-                  onChange={(e) => setRutaObsidian(e.target.value)}
-                  placeholder="Ej. C:/Users/tu_usuario/Documents/Obsidian"
-                  className="font-mono text-xs"
-                  required
-                />
-                <p className="text-[11px] text-slate-500">
-                  <span className={obsExiste ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}>
-                    {obsExiste ? 'La carpeta existe.' : 'Esta carpeta no existe todavía.'}
-                  </span>{' '}
-                  Aquí se guardan las notas y las guías de cada tutoría: es la carpeta de tu bóveda en la app Obsidian.
-                </p>
-              </div>
-
-              <div className="flex justify-end pt-2">
-                <Button
-                  type="submit"
-                  disabled={saving}
-                  className="gap-2 bg-indigo-600 hover:bg-indigo-500 text-white px-6"
-                >
-                  {saving ? (
-                    <>
-                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                      Guardando…
-                    </>
+        <>
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <KeyRound className="h-5 w-5 text-indigo-500" />
+                Inteligencia Artificial
+              </CardTitle>
+              <CardDescription>
+                Configura tu clave de API sin editar archivos manualmente. Se guarda solo en tu equipo.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleGuardarIA} className="space-y-4">
+                <div className="flex items-center gap-2 text-xs">
+                  {config?.ia_configurada ? (
+                    <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700 dark:text-emerald-400">
+                      <CheckCircle2 className="h-4 w-4" />
+                      Clave configurada ({config.proveedor_ia === 'openai' ? 'Compatible OpenAI' : 'Google Gemini'})
+                    </span>
                   ) : (
-                    <>
-                      <Save className="h-4 w-4" /> Guardar
-                    </>
+                    <span className="inline-flex items-center gap-1.5 font-medium text-amber-700 dark:text-amber-400">
+                      <AlertCircle className="h-4 w-4" />
+                      Sin clave configurada todavía
+                    </span>
                   )}
-                </Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <label htmlFor="config-ia-proveedor" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      Proveedor
+                    </label>
+                    <select
+                      id="config-ia-proveedor"
+                      value={proveedorIA}
+                      onChange={(e) => setProveedorIA(e.target.value as 'gemini' | 'openai')}
+                      className="h-9 w-full rounded-md border border-slate-200 bg-white px-3 text-xs text-slate-900 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
+                    >
+                      <option value="gemini">Google Gemini (por defecto)</option>
+                      <option value="openai">Compatible con OpenAI (OpenAI, Groq, Ollama…)</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label htmlFor="config-ia-key" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      Clave de API
+                    </label>
+                    <Input
+                      id="config-ia-key"
+                      type="password"
+                      autoComplete="off"
+                      value={apiKeyIA}
+                      onChange={(e) => setApiKeyIA(e.target.value)}
+                      placeholder={config?.ia_configurada ? 'Escribe una nueva clave para reemplazarla' : 'Pega aquí tu API key'}
+                      className="font-mono text-xs"
+                    />
+                  </div>
+                </div>
+
+                {proveedorIA === 'openai' && (
+                  <div className="space-y-1.5">
+                    <label htmlFor="config-ia-url" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      URL base (opcional)
+                    </label>
+                    <Input
+                      id="config-ia-url"
+                      value={baseUrlIA}
+                      onChange={(e) => setBaseUrlIA(e.target.value)}
+                      placeholder="Ej. https://api.openai.com/v1 o http://localhost:11434/v1"
+                      className="font-mono text-xs"
+                    />
+                  </div>
+                )}
+
+                <div className="flex justify-end">
+                  <Button type="submit" disabled={guardandoIA} size="sm" className="gap-2">
+                    <Save className="h-4 w-4" />
+                    {guardandoIA ? 'Guardando…' : 'Guardar configuración de IA'}
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Carpetas</CardTitle>
+              <CardDescription>
+                Usa rutas completas o selecciónalas directamente desde tu equipo.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleSubmit} className="space-y-6">
+                <div className="space-y-2">
+                  <label htmlFor="config-carpeta-material" className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                    <Folder className="h-3.5 w-3.5 text-indigo-500" />
+                    Carpeta de material
+                  </label>
+                  <div className="flex gap-2">
+                    <Input
+                      id="config-carpeta-material"
+                      value={carpetaMaterial}
+                      onChange={(e) => setCarpetaMaterial(e.target.value)}
+                      placeholder="Ej. C:/Users/tu_usuario/Estudios"
+                      className="font-mono text-xs"
+                      required
+                    />
+                    {esEscritorio() && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void handleElegirCarpeta('material')}
+                        className="shrink-0 gap-1.5"
+                      >
+                        <FolderOpen className="h-4 w-4" />
+                        Examinar…
+                      </Button>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-slate-500">
+                    <span className={matExiste ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}>
+                      {matExiste ? 'La carpeta existe.' : 'Esta carpeta no existe todavía.'}
+                    </span>{' '}
+                    Dentro debe haber una subcarpeta por asignatura.
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <label htmlFor="config-ruta-obsidian" className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                    <HardDrive className="h-3.5 w-3.5 text-purple-500" />
+                    Carpeta de notas (Obsidian)
+                  </label>
+                  <div className="flex gap-2">
+                    <Input
+                      id="config-ruta-obsidian"
+                      value={rutaObsidian}
+                      onChange={(e) => setRutaObsidian(e.target.value)}
+                      placeholder="Ej. C:/Users/tu_usuario/Documents/Obsidian"
+                      className="font-mono text-xs"
+                      required
+                    />
+                    {esEscritorio() && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void handleElegirCarpeta('obsidian')}
+                        className="shrink-0 gap-1.5"
+                      >
+                        <FolderOpen className="h-4 w-4" />
+                        Examinar…
+                      </Button>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-slate-500">
+                    <span className={obsExiste ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}>
+                      {obsExiste ? 'La carpeta existe.' : 'Esta carpeta no existe todavía.'}
+                    </span>{' '}
+                    Aquí se guardan las notas y las guías de cada tutoría: es la carpeta de tu bóveda en la app Obsidian.
+                  </p>
+                </div>
+
+                <div className="flex justify-end pt-2">
+                  <Button
+                    type="submit"
+                    disabled={saving}
+                    className="gap-2 bg-indigo-600 hover:bg-indigo-500 text-white px-6"
+                  >
+                    {saving ? (
+                      <>
+                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                        Guardando…
+                      </>
+                    ) : (
+                      <>
+                        <Save className="h-4 w-4" /> Guardar
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+        </>
       )}
 
       {/* Software libre (AGPL): quien use esta web puede obtener su código fuente */}

@@ -5,6 +5,19 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Sin publicar]
 
+### Añadido
+- Aplicación de escritorio (`ml-desktop`, extra `[desktop]` con `pywebview`) que envuelve la
+  interfaz web y el servidor local FastAPI en una ventana nativa con `ML_MODO_LOCAL=1`, datos
+  persistentes en la carpeta estándar del SO (`%APPDATA%\ModularLearning` en Windows), selector
+  nativo de carpetas («Examinar…») en Configuración y Plugins, apertura de enlaces externos en el
+  navegador del sistema y cierre limpio del servidor.
+- Endpoint `POST /api/config/ia` (solo en modo local/escritorio) y tarjeta **Inteligencia
+  Artificial** en **Ajustes › Configuración** para configurar el proveedor y la clave de API sin
+  editar `.env` manualmente.
+- Bloque de descarga de la App de escritorio en la portada pública (`BienvenidaView`), script de
+  empaquetado `scripts/build_desktop.py` (PyInstaller `--onedir`) y script de instalador Windows
+  `deploy/desktop/installer.iss` (Inno Setup).
+
 ## [1.2.0] - 2026-12-06
 
 ### Añadido

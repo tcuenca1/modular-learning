@@ -145,6 +145,10 @@ Implementaciones concretas de los puertos secundarios:
 - **`apps/cli/` (Interfaz de consola `ml`, herramienta local opcional)**:
   - Construida con `Typer`, `Rich` y `Questionary` (`apps/cli/main.py`).
   - Subcomandos: `ml config` (`--material`, `--obsidian`), `ml silabo` (`es`), `ml ingestar` (`im`), `ml tutoria` (`init`), `ml quiz` (`--materia`, `--cantidad`), `ml stats` y `ml plugins` (`up`, con `--carpeta`), además de `ml --version`.
+- **`apps/desktop/` (App de escritorio `ml-desktop`)**:
+  - Construida con `pywebview` (`apps/desktop/main.py`, `entorno.py`, `servidor.py`, `puente.py`).
+  - Arranca FastAPI en un puerto libre de `127.0.0.1` con `ML_MODO_LOCAL=1`, datos de usuario en la carpeta estándar del SO (`%APPDATA%\ModularLearning` en Windows), selector nativo de carpetas (`window.pywebview.api.elegir_carpeta`) y apertura de enlaces externos en el navegador del sistema.
+  - Empaquetado Windows con `scripts/build_desktop.py` (PyInstaller `--onedir`) e instalador Inno Setup (`deploy/desktop/installer.iss`).
 - **`apps/api/` (Servidor Web `ml-web`)**:
   - Aplicación FastAPI (`apps/api/main.py`) con 12 routers en `apps/api/routers/` (`auth`, `config`, `materias`, `silabo`, `material`, `proyectos`, `tutoria`, `guias`, `quiz`, `repaso`, `plugins`, `stats`), endpoint de healthcheck `GET /api/salud` y servicio de archivos estáticos de la SPA desde `backend/src/modular_learning/apps/api/static/`.
   - `autenticacion.py`: middleware que, con `ML_REQUIERE_ACCESO`, exige una sesión válida en `/api/` y fija la cuenta de la petición (`en_cuenta`), de la que dependen el almacén y la cuota de IA.
@@ -216,6 +220,7 @@ Desde la raíz del repositorio:
 | :--- | :--- |
 | `pip install -e "./backend[cli]"` | Consola interactiva (`typer`, `rich`, `questionary`). |
 | `pip install -e "./backend[web]"` | Servidor web FastAPI (`fastapi`, `uvicorn[standard]`, `python-multipart`). |
+| `pip install -e "./backend[desktop]"` | Aplicación de escritorio nativa (`pywebview`). |
 | `pip install -e "./backend[nube]"` | Soporte de persistencia en PostgreSQL (`psycopg[binary,pool]`). |
 | `pip install -e "./backend[dev]"` | Herramientas de prueba y calidad (`pytest`, `pytest-mock`, `httpx`, `ruff`, `import-linter`, `pre-commit`). |
 | `pip install -e "./backend[all]"` | Instala todos los grupos anteriores (`cli`, `web`, `nube`, `dev`). |

@@ -1,0 +1,45 @@
+"""Punto de entrada de la App Desktop de Modular Learning (`ml-desktop`)."""
+
+from __future__ import annotations
+
+import sys
+
+from modular_learning.apps.desktop.entorno import preparar_entorno_escritorio
+from modular_learning.apps.desktop.puente import PuenteEscritorio
+from modular_learning.apps.desktop.servidor import ServidorEscritorio
+
+
+def run() -> None:
+    """Prepara el entorno local, arranca FastAPI en localhost y abre la ventana nativa."""
+    try:
+        import webview
+    except ImportError as exc:
+        print(
+            "Falta `pywebview` para ejecutar la aplicación de escritorio.\n"
+            'Instálalo con: pip install -e "./backend[desktop]"',
+            file=sys.stderr,
+        )
+        raise SystemExit(1) from exc
+
+    preparar_entorno_escritorio()
+    servidor = ServidorEscritorio()
+    url = servidor.iniciar()
+    puente = PuenteEscritorio()
+
+    try:
+        ventana = webview.create_window(
+            "Modular Learning",
+            url=url,
+            js_api=puente,
+            width=1280,
+            height=820,
+            min_size=(900, 640),
+        )
+        puente.asociar_ventana(ventana)
+        webview.start()
+    finally:
+        servidor.detener()
+
+
+if __name__ == "__main__":
+    run()

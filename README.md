@@ -109,16 +109,26 @@ Abre <http://127.0.0.1:8000>. En **Asignaturas** creas una asignatura, subes su 
 
 `ml-web` es la interfaz recomendada y autocontenida: subes archivos desde el navegador, estudias con tutoría, cuestionarios, repaso espaciado y guías PDF, y descargas tus notas en `.md` o `.zip` sin configurar carpetas locales. Por defecto solo escucha en tu equipo (`127.0.0.1:8000`). Para desarrollar el frontend con recarga en caliente: `cd frontend && npm run dev` (puerto 5173, con proxy a la API).
 
+### App de escritorio (`ml-desktop`) — integración local y Obsidian
+
+Si prefieres una aplicación instalada en tu ordenador con acceso directo a tu carpeta de material, proyectos locales y bóveda de Obsidian (sin editar `.env` ni abrir consola):
+
+- **Instalador Windows (`.exe`):** descárgalo desde la sección de [Releases](https://github.com/tcuenca1/modular-learning/releases/latest).
+- **Desde el código fuente:** instala el extra `[desktop]` (`pip install -e "./backend[web,desktop]"`) y ejecuta `ml-desktop`.
+- **Empaquetar en Windows:** `python scripts/build_desktop.py --con-instalador`.
+
 ### Línea de comandos (`ml`) — herramienta local opcional
 
 `ml` es una interfaz opcional de terminal (extra `[cli]`) enfocada en flujos locales sobre tu disco y tu bóveda de Obsidian. No busca replicar las vistas visuales de la web (calendario, guías PDF, repaso SM-2 ni cuentas):
 
-| Capacidad | Web (`ml-web`) | CLI (`ml`) |
-| :--- | :---: | :---: |
-| Asignaturas, calendario, guías PDF, repaso SM-2 y cuentas | Sí | — |
-| Subida de sílabos/material, notas Markdown y exportación `.zip` | Sí | — |
-| Flujos rápidos en terminal (sílabos, tutoría, quiz, stats) | Sí | Sí |
-| Integración directa con carpetas locales, Obsidian y plugins | Solo con `ML_MODO_LOCAL=1` | Sí (por defecto) |
+| Capacidad | Web (`ml-web`) | Desktop (`ml-desktop`) | CLI (`ml`) |
+| :--- | :---: | :---: | :---: |
+| Asignaturas, calendario, guías PDF y repaso SM-2 | Sí | Sí | — |
+| Cuentas multiusuario y despliegue en la nube | Sí | — | — |
+| Subida de sílabos/material, notas Markdown y `.zip` | Sí | Sí | — |
+| Clave de IA y selector nativo de carpetas desde UI | — | Sí | — |
+| Integración directa con carpetas locales, Obsidian y plugins | Solo con `ML_MODO_LOCAL=1` | Sí (por defecto) | Sí (por defecto) |
+| Flujos rápidos en terminal (sílabos, tutoría, quiz, stats) | — | — | Sí |
 
 ```bash
 ml --version          # versión instalada

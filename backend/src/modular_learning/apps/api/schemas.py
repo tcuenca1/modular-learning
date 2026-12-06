@@ -92,6 +92,13 @@ class GuardarConfig(BaseModel):
     ruta_obsidian: str = Field(min_length=1)
 
 
+class GuardarConfigIA(BaseModel):
+    proveedor: Literal["gemini", "openai"] = "gemini"
+    api_key: str = ""
+    modelo: str | None = None
+    base_url: str | None = None
+
+
 class SincronizarMaterial(BaseModel):
     materia: str = Field(min_length=1)
 

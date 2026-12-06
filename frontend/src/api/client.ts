@@ -24,6 +24,8 @@ import type {
   FinalizarTutoriaResponse,
   GenerarQuizResponse,
   GuardarConfig,
+  GuardarConfigIA,
+  GuardarConfigIAResponse,
   GuardarSilaboResponse,
   Guia,
   HistorialResponse,
@@ -238,6 +240,15 @@ export const api = {
       body: JSON.stringify(data),
     })
     return handleResponse<Configuracion>(res)
+  },
+
+  async saveConfigIA(data: GuardarConfigIA): Promise<GuardarConfigIAResponse> {
+    const res = await fetch(`${BASE_URL}/api/config/ia`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    })
+    return handleResponse<GuardarConfigIAResponse>(res)
   },
 
   // Materias
