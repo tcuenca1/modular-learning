@@ -256,3 +256,34 @@ def test_en_la_nube_las_rutas_del_servidor_se_reducen_a_su_ultimo_tramo(monkeypa
     assert limpio["ruta_origen"] == "Proyecto"
     assert limpio["ruta_nota_obsidian"] == "Proyecto.md"
     assert limpio["otro"] == "/no/se/toca" and datos["carpeta"].startswith("/app")
+
+
+def test_robots_y_sitemap_usan_origen_publico_y_no_exigen_sesion(crear_cliente, monkeypatch):
+    monkeypatch.setenv("ML_HOSTS_PERMITIDOS", "modular-learning.onrender.com,localhost")
+    monkeypatch.setenv("RENDER_EXTERNAL_URL", "https://modular-learning.onrender.com/")
+    cliente = crear_cliente()
+
+    robots = cliente.get("/robots.txt", headers={"Host": "modular-learning.onrender.com"})
+    assert robots.status_code == 200
+    assert "text/plain" in robots.headers["content-type"]
+    assert "Disallow: /api/" in robots.text
+    assert "Disallow: /entrar" in robots.text
+    assert "Sitemap: https://modular-learning.onrender.com/sitemap.xml" in robots.text
+
+    sitemap = cliente.get("/sitemap.xml", headers={"Host": "modular-learning.onrender.com"})
+    assert sitemap.status_code == 200
+    assert "application/xml" in sitemap.headers["content-type"]
+    assert "<loc>https://modular-learning.onrender.com/</loc>" in sitemap.text
+
+
+def test_sitemap_usa_https_con_x_forwarded_proto_sin_render_url(crear_cliente, monkeypatch):
+    monkeypatch.delenv("RENDER_EXTERNAL_URL", raising=False)
+    monkeypatch.setenv("ML_HOSTS_PERMITIDOS", "estudio.ejemplo.com")
+    cliente = crear_cliente()
+
+    sitemap = cliente.get(
+        "/sitemap.xml",
+        headers={"Host": "estudio.ejemplo.com", "X-Forwarded-Proto": "https"},
+    )
+    assert sitemap.status_code == 200
+    assert "<loc>https://estudio.ejemplo.com/</loc>" in sitemap.text

@@ -10,9 +10,10 @@ import os
 import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
+from xml.sax.saxutils import escape as escapar_xml
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.gzip import GZipMiddleware
@@ -61,6 +62,17 @@ logger = logging.getLogger("modular_learning.api")
 
 RUTA_ESTATICOS = Path(__file__).parent / "static"
 VERSION = "1.1.0"
+
+
+def _url_base_publica(request: Request) -> str:
+    """Devuelve el origen público (esquema + host) para robots.txt y sitemap.xml."""
+    render_url = os.getenv("RENDER_EXTERNAL_URL", "").strip().rstrip("/")
+    if render_url:
+        return render_url
+    proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+    esquema = "https" if (en_nube() or proto == "https") else request.url.scheme
+    host = request.headers.get("host", "").strip() or request.url.netloc
+    return f"{esquema}://{host}".rstrip("/")
 
 
 def _precalentar_almacen() -> None:
@@ -157,6 +169,35 @@ def create_app(
     def salud() -> dict[str, bool]:
         """Comprobación de vida para el healthcheck de la plataforma; no requiere acceso."""
         return {"ok": True}
+
+    @app.get("/robots.txt", include_in_schema=False)
+    def robots_txt(request: Request) -> Response:
+        """Directivas de rastreo para buscadores, apuntando al sitemap de esta instancia."""
+        base = _url_base_publica(request)
+        contenido = (
+            "User-agent: *\n"
+            "Allow: /$\n"
+            "Allow: /portada/\n"
+            "Allow: /assets/\n"
+            "Disallow: /api/\n"
+            "Disallow: /entrar\n"
+            f"\nSitemap: {base}/sitemap.xml\n"
+        )
+        return Response(content=contenido, media_type="text/plain; charset=utf-8")
+
+    @app.get("/sitemap.xml", include_in_schema=False)
+    def sitemap_xml(request: Request) -> Response:
+        """Mapa del sitio con la portada pública para indexación en buscadores."""
+        loc = escapar_xml(f"{_url_base_publica(request)}/")
+        contenido = (
+            '<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            "  <url>\n"
+            f"    <loc>{loc}</loc>\n"
+            "  </url>\n"
+            "</urlset>\n"
+        )
+        return Response(content=contenido, media_type="application/xml; charset=utf-8")
 
     # Registro de routers
     app.include_router(auth.router)

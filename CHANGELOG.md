@@ -5,6 +5,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Sin publicar]
 
+### Añadido
+- Endpoints dinámicos `/robots.txt` (incluyendo la directiva `Sitemap:`) y `/sitemap.xml` que
+  resuelven el origen público de la instancia (`RENDER_EXTERNAL_URL` o `X-Forwarded-Proto` +
+  `Host`) para facilitar la indexación en buscadores.
+
 ## [1.1.0] - 2026-11-23
 
 ### Añadido

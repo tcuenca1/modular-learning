@@ -8,6 +8,8 @@ Modular Learning lee el sílabo de tu asignatura y lo convierte en un cronograma
 
 Tiene dos interfaces sobre el mismo núcleo: una **web** (`ml-web`) y una **línea de comandos** (`ml`).
 
+🌐 **Aplicación web:** [modular-learning.onrender.com](https://modular-learning.onrender.com/) *(portada pública; el acceso requiere cuenta o código de invitación)*.
+
 ---
 
 ## 🚀 Qué hace
