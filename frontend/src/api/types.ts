@@ -17,6 +17,8 @@ export interface Configuracion {
   carpeta_material_existe?: boolean
   ruta_obsidian_existe?: boolean
   en_nube?: boolean
+  /** True solo cuando el servidor habilita carpetas locales, Obsidian, proyectos y plugins */
+  modo_local?: boolean
   ia_configurada?: boolean
   /** Proveedor de IA del servidor: Gemini (por defecto) o una API compatible con OpenAI */
   proveedor_ia?: 'gemini' | 'openai'

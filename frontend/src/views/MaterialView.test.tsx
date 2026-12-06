@@ -16,6 +16,7 @@ vi.mock('@/api/client', () => ({
     getMaterialesRegistrados: vi.fn(),
     getNotasMarkdown: vi.fn(),
     leerNotaMarkdown: vi.fn(),
+    exportarNotasZip: vi.fn(),
     getProyectos: vi.fn(),
     escanearProyectos: vi.fn(),
     getEstadoProyecto: vi.fn(),
@@ -64,7 +65,12 @@ beforeEach(() => {
   vi.clearAllMocks()
   flujo.isStreaming = false
   flujo.events = []
-  vi.mocked(api.getConfig).mockResolvedValue({ configurado: true, carpeta_material: '', ruta_obsidian: '' })
+  vi.mocked(api.getConfig).mockResolvedValue({
+    configurado: true,
+    carpeta_material: '',
+    ruta_obsidian: '',
+    modo_local: true,
+  })
   vi.mocked(api.getMaterias).mockResolvedValue({ materias: ['Redes', 'Web'] })
   vi.mocked(api.getMaterialesRegistrados).mockResolvedValue({
     materiales: [
@@ -113,7 +119,7 @@ describe('MaterialView · materiales', () => {
     render(<MaterialView embebido />)
     await screen.findByText('subredes.pdf')
     const fila = screen.getByText('subredes.pdf').closest('tr') as HTMLElement
-    await usuario.click(within(fila).getByTitle('Desvincular y eliminar nota en Obsidian'))
+    await usuario.click(within(fila).getByTitle('Desvincular y eliminar nota'))
     expect(api.eliminarMaterial).toHaveBeenCalledWith('subredes.pdf', true)
     await waitFor(() => expect(screen.queryByText('subredes.pdf')).not.toBeInTheDocument())
     expect(screen.getByText('html.pdf')).toBeInTheDocument()
@@ -262,18 +268,33 @@ describe('MaterialView · materiales', () => {
     expect(flujo.startStream).toHaveBeenCalledWith({ materia: '__todas__' })
   })
 
-  it('en la nube avisa y no escanea carpetas del servidor', async () => {
+  it('en modo web puro no escanea carpetas ni proyectos y permite exportar notas (.zip)', async () => {
     vi.mocked(api.getConfig).mockResolvedValue({
       configurado: true,
       carpeta_material: '',
       ruta_obsidian: '',
-      en_nube: true,
+      modo_local: false,
     })
+    vi.mocked(api.exportarNotasZip).mockResolvedValue({
+      blob: new Blob(['zip'], { type: 'application/zip' }),
+      filename: 'notas-modular-learning.zip',
+    })
+    const crearUrl = vi.fn(() => 'blob:test')
+    const revocarUrl = vi.fn()
+    Object.defineProperty(URL, 'createObjectURL', { value: crearUrl, writable: true })
+    Object.defineProperty(URL, 'revokeObjectURL', { value: revocarUrl, writable: true })
+
+    const usuario = userEvent.setup()
     render(<MaterialView embebido />)
-    expect(await screen.findByText('Despliegue en la nube')).toBeInTheDocument()
+    expect(await screen.findByText('subredes.pdf')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Revisar carpetas/ })).not.toBeInTheDocument()
-    await waitFor(() => expect(api.getProyectos).toHaveBeenCalled())
+    expect(screen.queryByRole('button', { name: /Proyectos de Asignatura/ })).not.toBeInTheDocument()
+    expect(api.getProyectos).not.toHaveBeenCalled()
     expect(api.escanearProyectos).not.toHaveBeenCalled()
+
+    await usuario.click(screen.getByRole('button', { name: /Exportar notas \(\.zip\)/ }))
+    expect(api.exportarNotasZip).toHaveBeenCalledWith(undefined)
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Notas exportadas', expect.anything()))
   })
 
   it('vacía todo el material tras confirmar', async () => {

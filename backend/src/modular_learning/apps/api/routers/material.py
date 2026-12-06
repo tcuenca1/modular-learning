@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import os
+import re
 import tempfile
+import zipfile
 from collections.abc import Iterator
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 
 from modular_learning.apps.api.dependencies import (
     get_ingesta_service,
@@ -23,10 +26,19 @@ from modular_learning.apps.api.errores import (
     sin_rutas,
 )
 from modular_learning.apps.api.schemas import SincronizarMaterial, VaciarMaterialesRequest
-from modular_learning.apps.api.seguridad import en_nube
+from modular_learning.apps.api.seguridad import modo_local
 from modular_learning.core.application.ingesta import EXTENSIONES_MATERIAL, IngestaService
 from modular_learning.core.application.materias import MateriasService
 from modular_learning.core.domain.errores import Conflicto
+from modular_learning.core.domain.materias import slug_materia
+
+_CARACTERES_ZIP_INVALIDOS = re.compile(r'[<>:"/\\|?*\x00-\x1f]+')
+
+
+def _segmento_zip(texto: str, respaldo: str) -> str:
+    limpio = _CARACTERES_ZIP_INVALIDOS.sub("_", texto.strip()).strip(". ")
+    return limpio or respaldo
+
 
 router = APIRouter(prefix="/api/material", tags=["material"])
 
@@ -70,6 +82,60 @@ def ver_nota(
     return servicio.leer_nota(nota_id=nota_id, ruta=ruta)
 
 
+@router.get("/notas/exportar")
+def exportar_notas_zip(
+    servicio: Annotated[IngestaService, Depends(get_ingesta_service)],
+    materia: str | None = None,
+) -> Response:
+    """Exporta las notas Markdown guardadas en un archivo .zip organizado por asignatura."""
+    filtro = None if not materia or materia == "__todas__" else materia
+    notas = servicio.listar_notas(materia=filtro)
+    if not notas:
+        raise HTTPException(status_code=404, detail="No hay notas guardadas para exportar.")
+
+    buffer = io.BytesIO()
+    rutas_usadas: set[str] = set()
+    agregadas = 0
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for meta in notas:
+            nota_id = str(meta.get("id") or "")
+            if not nota_id:
+                continue
+            try:
+                detalle = servicio.leer_nota(nota_id=nota_id)
+            except Exception:
+                continue
+            carpeta_mat = _segmento_zip(str(detalle.get("materia") or "General"), "General")
+            subcarpeta = _segmento_zip(str(detalle.get("tipo") or "material").capitalize(), "Notas")
+            nombre = _segmento_zip(str(detalle.get("archivo") or "nota.md"), "nota.md")
+            if not nombre.lower().endswith(".md"):
+                nombre = f"{nombre}.md"
+            ruta_zip = f"{carpeta_mat}/{subcarpeta}/{nombre}"
+            if ruta_zip in rutas_usadas:
+                base, ext = os.path.splitext(nombre)
+                contador = 2
+                while f"{carpeta_mat}/{subcarpeta}/{base}_{contador}{ext}" in rutas_usadas:
+                    contador += 1
+                ruta_zip = f"{carpeta_mat}/{subcarpeta}/{base}_{contador}{ext}"
+            rutas_usadas.add(ruta_zip)
+            zf.writestr(ruta_zip, str(detalle.get("contenido") or ""))
+            agregadas += 1
+
+    if agregadas == 0:
+        raise HTTPException(status_code=404, detail="No hay notas guardadas para exportar.")
+
+    nombre_zip = (
+        f"notas-{slug_materia(filtro) or 'asignatura'}.zip"
+        if filtro
+        else "notas-modular-learning.zip"
+    )
+    return Response(
+        content=buffer.getvalue(),
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="{nombre_zip}"'},
+    )
+
+
 @router.post("/vaciar")
 def vaciar_materiales(
     body: VaciarMaterialesRequest,
@@ -97,7 +163,7 @@ def escanear_material(
     materias_srv: Annotated[MateriasService, Depends(get_materias_service)],
     materia: str | None = None,
 ) -> dict[str, list[dict[str, Any]]]:
-    if en_nube():
+    if not modo_local():
         return {"escaneos": []}
     return {"escaneos": servicio.escanear(_materias_del_catalogo(materia, materias_srv))}
 
@@ -108,6 +174,11 @@ def sincronizar_material_stream(
     servicio: Annotated[IngestaService, Depends(get_ingesta_service)],
     materias_srv: Annotated[MateriasService, Depends(get_materias_service)],
 ) -> StreamingResponse:
+    if not modo_local():
+        raise HTTPException(
+            status_code=403,
+            detail="La sincronización de carpetas locales solo está disponible en modo escritorio/local.",
+        )
     materias = _materias_del_catalogo(body.materia, materias_srv)
 
     def eventos() -> Iterator[str]:

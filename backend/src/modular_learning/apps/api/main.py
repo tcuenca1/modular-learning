@@ -44,6 +44,7 @@ from modular_learning.apps.api.seguridad import (
     comprobar_arranque,
     en_nube,
     hosts_permitidos,
+    modo_local,
 )
 from modular_learning.apps.api.session_store import SessionStore
 from modular_learning.apps.api.tiempos import MedirTiempos
@@ -94,7 +95,7 @@ def _precalentar_almacen() -> None:
 
 
 def _servicio_de_autenticacion(app: FastAPI, container: bootstrap.Container | None):
-    cont = container or bootstrap.get_container()
+    cont = container or bootstrap.build_container(escribir_en_disco=modo_local)
     app.state.container = cont
     return cont.autenticacion_service
 

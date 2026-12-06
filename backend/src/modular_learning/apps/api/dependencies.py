@@ -6,9 +6,9 @@ from typing import Annotated
 
 from fastapi import Depends, Request
 
+from modular_learning.apps.api.seguridad import modo_local
 from modular_learning.apps.api.session_store import SessionStore
-from modular_learning.bootstrap import Container
-from modular_learning.bootstrap import get_container as default_get_container
+from modular_learning.bootstrap import Container, build_container
 from modular_learning.core.application.configuracion import ConfiguracionService
 from modular_learning.core.application.evaluacion import EvaluacionService
 from modular_learning.core.application.guias import GuiaOfflineService
@@ -23,10 +23,11 @@ from modular_learning.core.application.tutoria import TutoriaService
 
 
 def get_container(request: Request) -> Container:
-    """Obtiene el contenedor IoC desde request.app.state o el fallback global."""
+    """Obtiene el contenedor IoC desde request.app.state o crea uno configurado para la web."""
     cont = getattr(request.app.state, "container", None)
     if cont is None:
-        cont = default_get_container()
+        cont = build_container(escribir_en_disco=modo_local)
+        request.app.state.container = cont
     return cont
 
 

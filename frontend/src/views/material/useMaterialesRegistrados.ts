@@ -34,7 +34,7 @@ export function useMaterialesRegistrados() {
   const handleEliminarMaterial = async (archivo: string) => {
     const borrarNota = await confirmar({
       titulo: `¿Desvincular «${archivo}»?`,
-      descripcion: 'Se desvinculará de las clases y se borrará también su nota en Obsidian.',
+      descripcion: 'Se desvinculará de las clases y se borrará también su nota generada.',
       textoConfirmar: 'Desvincular y borrar',
       destructivo: true,
     })
@@ -44,7 +44,7 @@ export function useMaterialesRegistrados() {
       setEliminandoArchivo(archivo)
       await api.eliminarMaterial(archivo, true)
       toast.success('Material eliminado', {
-        description: `"${archivo}" fue desvinculado de las clases y su nota en Obsidian eliminada.`,
+        description: `"${archivo}" fue desvinculado de las clases y su nota fue eliminada.`,
       })
       setRegistrados((prev) => prev.filter((m) => (m.archivo || m.nombre) !== archivo))
     } catch (err) {

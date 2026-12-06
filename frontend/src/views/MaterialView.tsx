@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Cloud, FolderGit2, Layers } from 'lucide-react'
+import { Download, FolderGit2, Layers } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/api/client'
 import type { NotaMarkdownDetalle, NotaMarkdownResumen } from '@/api/types'
 import { VisorNota } from '@/components/VisorNota'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { esDeLaMateria } from '@/lib/asignaturas'
 import { cn } from '@/lib/utils'
 import { PanelCarpetas } from './material/PanelCarpetas'
@@ -43,7 +44,8 @@ export function MaterialView({
   const [internalMateriaSeleccionada, setInternalMateriaSeleccionada] = useState<string>('__todas__')
   const materiaSeleccionada = materiaFiltro !== undefined ? materiaFiltro : internalMateriaSeleccionada
   const setMateriaSeleccionada = setInternalMateriaSeleccionada
-  const [enNube, setEnNube] = useState(false)
+  const [modoLocal, setModoLocal] = useState(false)
+  const [exportandoZip, setExportandoZip] = useState(false)
   const [notasTutoria, setNotasTutoria] = useState<NotaMarkdownResumen[]>([])
   const [notaAbierta, setNotaAbierta] = useState<NotaMarkdownDetalle | null>(null)
   const [cargandoNota, setCargandoNota] = useState(false)
@@ -53,7 +55,7 @@ export function MaterialView({
   const materiales = useMaterialesRegistrados()
   const { setRegistrados, setCargandoRegistrados, cargarRegistrados } = materiales
   const subida = useSubida(materiaDestino, cargarRegistrados)
-  const proyectosDeAsignatura = useProyectos(materiaSeleccionada, enNube, setEnNube)
+  const proyectosDeAsignatura = useProyectos(materiaSeleccionada, modoLocal, setModoLocal)
   const { cargarProyectos, proyectosFiltrados, candidatosSinRegistrar, proyectosConCambios } =
     proyectosDeAsignatura
   const escaneo = useEscaneo(materiaSeleccionada, cargarProyectos)
@@ -67,7 +69,7 @@ export function MaterialView({
     api
       .getConfig()
       .then((cfg) => {
-        if (cfg.en_nube) setEnNube(true)
+        setModoLocal(Boolean(cfg.modo_local))
       })
       .catch(() => {})
 
@@ -94,8 +96,35 @@ export function MaterialView({
 
 
   const vaciado = useVaciado(() =>
-    Promise.all([cargarRegistrados(), cargarProyectos(), escaneo.escanear()])
+    Promise.all([
+      cargarRegistrados(),
+      ...(modoLocal ? [cargarProyectos(), escaneo.escanear()] : []),
+    ])
   )
+
+  const handleExportarNotas = async () => {
+    try {
+      setExportandoZip(true)
+      const { blob, filename } = await api.exportarNotasZip(materiaDestino || undefined)
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = filename
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      URL.revokeObjectURL(url)
+      toast.success('Notas exportadas', {
+        description: `Se descargó ${filename}.`,
+      })
+    } catch (err) {
+      toast.error('No se pudieron exportar las notas', {
+        description: err instanceof Error ? err.message : String(err),
+      })
+    } finally {
+      setExportandoZip(false)
+    }
+  }
 
   useEffect(() => {
     let activo = true
@@ -131,40 +160,58 @@ export function MaterialView({
     ? materiales.registrados
     : materiales.registrados.filter((m) => esDeLaMateria(m.materia, materiaSeleccionada))
 
+  const subpestañaActiva = !modoLocal && subpestaña === 'proyectos' ? 'materiales' : subpestaña
+
   return (
     <div className="space-y-8 pb-12">
       {!embebido && (
-        <div>
-          <h1 className="text-3xl font-semibold text-slate-900 dark:text-white">
-            Gestión de material
-          </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            Escanea directorios de clase, procesa proyectos universales y sincroniza notas estructuradas en Obsidian.
-          </p>
-        </div>
-      )}
-
-      {/* Aviso modo en la nube */}
-      {enNube && (
-        <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-4 dark:border-indigo-900 dark:bg-indigo-950/30">
-          <div className="flex items-start gap-3">
-            <Cloud className="h-5 w-5 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
-            <div className="text-xs space-y-1">
-              <p className="font-semibold text-indigo-950 dark:text-indigo-200">
-                Despliegue en la nube
-              </p>
-              <p className="text-slate-600 dark:text-slate-300">
-                El servidor en Render no tiene acceso a las carpetas físicas de tu ordenador local.
-                Para procesar nuevos documentos, arrastra o selecciona tus archivos en <strong>Subir material</strong>
-                o ejecuta la aplicación en modo local apuntando a tu base de datos Neon.
-              </p>
-            </div>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-semibold text-slate-900 dark:text-white">
+              Gestión de material
+            </h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              {modoLocal
+                ? 'Escanea directorios de clase, procesa proyectos y sincroniza notas estructuradas.'
+                : 'Sube tus archivos de clase y gestiona tus notas de estudio en Markdown.'}
+            </p>
           </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleExportarNotas}
+            disabled={exportandoZip}
+            className="gap-2"
+          >
+            <Download className="h-4 w-4" />
+            {exportandoZip ? 'Preparando .zip…' : 'Exportar notas (.zip)'}
+          </Button>
         </div>
       )}
 
-      {/* Barra de Controles y Escaneo */}
-      {!enNube && (
+      {embebido && subpestañaActiva === 'materiales' && (
+        <div className="flex justify-end">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleExportarNotas}
+            disabled={exportandoZip}
+            className="gap-2"
+          >
+            <Download className="h-4 w-4" />
+            {exportandoZip
+              ? 'Preparando .zip…'
+              : materiaDestino
+                ? `Exportar notas de ${materiaDestino} (.zip)`
+                : 'Exportar notas (.zip)'}
+          </Button>
+        </div>
+      )}
+
+      {/* Barra de Controles y Escaneo (solo en modo local/escritorio) */}
+      {modoLocal && (
         <PanelCarpetas
           embebido={embebido}
           materias={materias}
@@ -182,15 +229,15 @@ export function MaterialView({
         />
       )}
 
-      {/* Selector de Sub-pestañas: solo si no está controlado externamente */}
-      {!modo && (
+      {/* Selector de Sub-pestañas: solo si no está controlado externamente y hay modo local */}
+      {!modo && modoLocal && (
         <div className="flex items-center gap-4 border-b border-slate-200 dark:border-slate-800 pb-1">
           <button
             type="button"
             onClick={() => setSubpestaña('materiales')}
             className={cn(
               'flex items-center gap-2 pb-2 text-sm font-medium border-b-2 transition-colors',
-              subpestaña === 'materiales'
+              subpestañaActiva === 'materiales'
                 ? 'border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400'
                 : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             )}
@@ -207,7 +254,7 @@ export function MaterialView({
             onClick={() => setSubpestaña('proyectos')}
             className={cn(
               'flex items-center gap-2 pb-2 text-sm font-medium border-b-2 transition-colors',
-              subpestaña === 'proyectos'
+              subpestañaActiva === 'proyectos'
                 ? 'border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400'
                 : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             )}
@@ -231,7 +278,7 @@ export function MaterialView({
         </div>
       )}
       {/* CONTENIDO PESTAÑA 1: MATERIALES Y ACTIVIDADES */}
-      {subpestaña === 'materiales' && (
+      {subpestañaActiva === 'materiales' && (
         <div className="space-y-8">
           {/* Subida múltiple hacia la asignatura activa */}
           <FormularioSubida materiaDestino={materiaDestino} {...subida} />
@@ -250,12 +297,16 @@ export function MaterialView({
           />
 
           {/* Resultados del Escaneo */}
-          {escaneo.escaneos.length > 0 && <EscaneosEncontrados escaneos={escaneo.escaneos} />}
+          {modoLocal && escaneo.escaneos.length > 0 && (
+            <EscaneosEncontrados escaneos={escaneo.escaneos} />
+          )}
         </div>
       )}
 
       {/* CONTENIDO PESTAÑA 2: PROYECTOS DE ASIGNATURA */}
-      {subpestaña === 'proyectos' && <PanelProyectos {...proyectosDeAsignatura} />}
+      {modoLocal && subpestañaActiva === 'proyectos' && (
+        <PanelProyectos {...proyectosDeAsignatura} />
+      )}
 
       {/* Zona peligrosa */}
       <ZonaPeligrosa

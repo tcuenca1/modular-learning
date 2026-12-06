@@ -96,7 +96,7 @@ export function TablaMateriales({
                   <TableHead>Archivo</TableHead>
                   <TableHead className="w-40">Asignatura</TableHead>
                   <TableHead className="w-32">Tipo</TableHead>
-                  <TableHead>Nota de Obsidian</TableHead>
+                  <TableHead>Nota</TableHead>
                   <TableHead className="w-28 text-right">Acciones</TableHead>
                 </TableRow>
               </TableHeader>
@@ -138,7 +138,7 @@ export function TablaMateriales({
                             size="icon"
                             disabled={estaEliminando}
                             onClick={() => handleEliminarMaterial(nombreArchivo)}
-                            title="Desvincular y eliminar nota en Obsidian"
+                            title="Desvincular y eliminar nota"
                             className="h-8 w-8 text-slate-400 hover:text-red-600"
                           >
                             <Trash2 className="h-4 w-4" />

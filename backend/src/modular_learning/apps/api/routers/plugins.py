@@ -9,10 +9,23 @@ from fastapi import APIRouter, Depends, HTTPException
 from modular_learning.apps.api.dependencies import get_plugins_service
 from modular_learning.apps.api.errores import error_cliente, error_interno
 from modular_learning.apps.api.schemas import ActualizarPlugin, ConfigurarPlugin
-from modular_learning.apps.api.seguridad import sin_rutas_del_servidor
+from modular_learning.apps.api.seguridad import modo_local, sin_rutas_del_servidor
 from modular_learning.core.application.plugins import PluginsService
 
-router = APIRouter(prefix="/api/plugins", tags=["plugins"])
+
+def _requerir_modo_local() -> None:
+    if not modo_local():
+        raise HTTPException(
+            status_code=403,
+            detail="Los plugins locales solo están disponibles en modo escritorio/local.",
+        )
+
+
+router = APIRouter(
+    prefix="/api/plugins",
+    tags=["plugins"],
+    dependencies=[Depends(_requerir_modo_local)],
+)
 
 OPCIONES_PLUGIN = [
     "Cisco (Actividades)",

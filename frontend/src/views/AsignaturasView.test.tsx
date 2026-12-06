@@ -10,6 +10,7 @@ import { AsignaturasView } from './AsignaturasView'
 
 vi.mock('@/api/client', () => ({
   api: {
+    getConfig: vi.fn(),
     getMaterias: vi.fn(),
     createMateria: vi.fn(),
     renombrarMateria: vi.fn(),
@@ -32,6 +33,12 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.f
 
 beforeEach(() => {
   vi.clearAllMocks()
+  vi.mocked(api.getConfig).mockResolvedValue({
+    configurado: true,
+    carpeta_material: '',
+    ruta_obsidian: '',
+    modo_local: false,
+  })
   vi.mocked(api.getMaterias).mockResolvedValue({
     materias: ['Redes', 'Python'],
     carpetas: ['6.º Semestre', 'Cursos IA'],

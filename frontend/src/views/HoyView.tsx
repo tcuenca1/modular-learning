@@ -87,7 +87,7 @@ export function HoyView() {
   const [resumen, setResumen] = useState<ResumenRepaso | null>(null)
   const [clasesDeHoy, setClasesDeHoy] = useState<ClaseFechada[]>([])
   const [guiasPorConfirmar, setGuiasPorConfirmar] = useState<GuiaResumen[]>([])
-  const [enNube, setEnNube] = useState(false)
+  const [modoLocal, setModoLocal] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -128,27 +128,20 @@ export function HoyView() {
         setClasesDeHoy(clasesConFecha(cronogramas, materias).filter((c) => claveDia(c.fecha) === claveHoy))
       })
       .catch(() => undefined)
-    // En la nube no se escanean carpetas locales; en local se carga aparte
+    // Solo en modo local/escritorio se escanean carpetas locales del equipo
     api
       .getConfig()
       .then((cfg) => {
         if (!activo) return
-        if (cfg.en_nube) {
-          setEnNube(true)
-        } else {
+        if (cfg.modo_local) {
+          setModoLocal(true)
           api
             .escanearMaterial()
             .then((r) => activo && setEscaneos(r.escaneos))
             .catch(() => activo && setErrorEscaneo(true))
         }
       })
-      .catch(() => {
-        if (!activo) return
-        api
-          .escanearMaterial()
-          .then((r) => activo && setEscaneos(r.escaneos))
-          .catch(() => activo && setErrorEscaneo(true))
-      })
+      .catch(() => {})
     return () => {
       activo = false
     }
@@ -426,7 +419,7 @@ export function HoyView() {
             )}
           </section>
 
-          {!enNube && (
+          {modoLocal && (
             <section>
               <h2 className="border-b border-slate-200 pb-2 text-xl text-slate-900 dark:border-slate-800 dark:text-slate-100">
                 Material nuevo
@@ -442,7 +435,7 @@ export function HoyView() {
               ) : !escaneos ? (
                 <p className="text-slate-500">Revisando tus carpetas…</p>
               ) : pendientesMaterial === 0 ? (
-                <p className="text-slate-500">Todo tu material ya está en Obsidian.</p>
+                <p className="text-slate-500">Todo tu material ya está procesado.</p>
               ) : (
                 <>
                   <ul className="space-y-1.5">

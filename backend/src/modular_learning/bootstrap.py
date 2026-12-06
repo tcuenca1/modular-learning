@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import secrets
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
@@ -134,7 +135,11 @@ def construir_autenticacion() -> AutenticacionService | None:
     return AutenticacionService(JsonUsuariosRepo(), HasheadorScrypt(), _secreto_de_sesion())
 
 
-def build_container(settings: Any | None = None) -> Container:
+def build_container(
+    settings: Any | None = None,
+    *,
+    escribir_en_disco: bool | Callable[[], bool] = True,
+) -> Container:
     """Instancia adaptadores de infraestructura y los inyecta en los servicios del core."""
     resolved_settings = settings or global_settings
 
@@ -150,7 +155,10 @@ def build_container(settings: Any | None = None) -> Container:
     materia_repo = JsonMateriaRepo()
     registro_repo = JsonRegistroMaterialesRepo()
     ajustes_repo = JsonAjustesRepo()
-    boveda_port = BovedaObsidianAdapter(ajustes=ajustes_repo)
+    boveda_port = BovedaObsidianAdapter(
+        ajustes=ajustes_repo,
+        escribir_en_disco=escribir_en_disco,
+    )
     lector_docs = LectorDocumentosLocal()
     conversor_pdf = ConversorLibreOffice()
     tarjetas_repo = JsonTarjetasRepo()

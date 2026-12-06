@@ -248,8 +248,22 @@ def test_en_la_nube_las_rutas_del_servidor_se_reducen_a_su_ultimo_tramo(monkeypa
         "ruta_nota_obsidian": "/app/boveda/Redes/Proyecto.md",
         "otro": "/no/se/toca",
     }
+    # Solo en modo local explícito (sin nube ni cuentas) se conservan rutas completas
     monkeypatch.delenv("ML_EN_NUBE", raising=False)
+    monkeypatch.delenv("ML_REQUIERE_ACCESO", raising=False)
+    monkeypatch.setenv("ML_MODO_LOCAL", "1")
     assert sin_rutas_del_servidor(datos) == datos
+
+    # En modo web puro (sin ML_MODO_LOCAL) también se ocultan rutas del servidor
+    monkeypatch.delenv("ML_MODO_LOCAL", raising=False)
+    limpio_web = sin_rutas_del_servidor(datos)
+    assert limpio_web["carpeta"] == "Redes"
+    assert limpio_web["ruta_origen"] == "Proyecto"
+    assert limpio_web["ruta_nota_obsidian"] == "Proyecto.md"
+    assert limpio_web["otro"] == "/no/se/toca"
+
+    # En la nube siempre se ocultan, incluso si ML_MODO_LOCAL=1
+    monkeypatch.setenv("ML_MODO_LOCAL", "1")
     monkeypatch.setenv("ML_EN_NUBE", "1")
     limpio = sin_rutas_del_servidor(datos)
     assert limpio["carpeta"] == "Redes"

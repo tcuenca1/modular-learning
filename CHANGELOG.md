@@ -6,9 +6,22 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 ## [Sin publicar]
 
 ### Añadido
+- Capacidad explícita `ML_MODO_LOCAL` (desactivada por defecto en `ml-web` y bloqueada siempre
+  con `ML_EN_NUBE=1` o cuentas activas) para separar la experiencia web autocontenida de las
+  funciones de disco local (carpetas de material, bóveda de Obsidian, proyectos y plugins).
+- Endpoint `GET /api/material/notas/exportar` y botones **Exportar notas (.zip)** en
+  **Asignaturas › Material** (por asignatura o todas) y en **Ajustes › Configuración** para
+  descargar todas las notas Markdown organizadas por asignatura.
 - Endpoints dinámicos `/robots.txt` (incluyendo la directiva `Sitemap:`) y `/sitemap.xml` que
   resuelven el origen público de la instancia (`RENDER_EXTERNAL_URL` o `X-Forwarded-Proto` +
   `Host`) para facilitar la indexación en buscadores.
+
+### Cambiado
+- En modo web puro (`ML_MODO_LOCAL` desactivado), las notas Markdown se persisten únicamente en
+  `AlmacenDocumentos` sin tocar rutas externas de disco, se ocultan las pestañas **Proyectos**
+  y **Plugins** y el formulario de rutas locales en **Configuración**, se bloquean con `403`
+  los endpoints de disco local y se limpia el lenguaje de la interfaz (hablando de «notas» en
+  lugar de «Obsidian»). La CLI (`ml`) mantiene el modo local intacto.
 
 ## [1.1.0] - 2026-11-23
 

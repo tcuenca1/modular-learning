@@ -12,8 +12,8 @@ import { formatTipoProyecto } from './formato'
  */
 export function useProyectos(
   materiaSeleccionada: string,
-  enNube: boolean,
-  setEnNube: (enNube: boolean) => void
+  modoLocal: boolean,
+  setModoLocal: (modoLocal: boolean) => void
 ) {
   const confirmar = useConfirmar()
   const [proyectos, setProyectos] = useState<ProyectoInfo[]>([])
@@ -46,12 +46,18 @@ export function useProyectos(
 
   const cargarProyectos = useCallback(
     async (materiaFiltro?: string) => {
+      if (!modoLocal) {
+        setProyectos([])
+        setCandidatos([])
+        setCargandoProyectos(false)
+        return
+      }
       try {
         const mat =
           materiaFiltro ?? (materiaSeleccionada === '__todas__' ? undefined : materiaSeleccionada)
         const [resProy, resCand] = await Promise.all([
           api.getProyectos(mat).catch(() => ({ proyectos: [] })),
-          enNube ? Promise.resolve({ candidatos: [] }) : api.escanearProyectos(mat).catch(() => ({ candidatos: [] })),
+          api.escanearProyectos(mat).catch(() => ({ candidatos: [] })),
         ])
         const listaProyectos = resProy.proyectos || []
         setProyectos(listaProyectos)
@@ -66,7 +72,7 @@ export function useProyectos(
         setCargandoProyectos(false)
       }
     },
-    [materiaSeleccionada, verificarEstados, enNube]
+    [materiaSeleccionada, verificarEstados, modoLocal]
   )
 
   useEffect(() => {
@@ -75,14 +81,17 @@ export function useProyectos(
       .getConfig()
       .then((cfg) => {
         if (cancelado) return
-        const enLaNube = Boolean(cfg.en_nube)
-        setEnNube(enLaNube)
+        const localActivo = Boolean(cfg.modo_local)
+        setModoLocal(localActivo)
+        if (!localActivo) {
+          setProyectos([])
+          setCandidatos([])
+          return undefined
+        }
         const mat = materiaSeleccionada === '__todas__' ? undefined : materiaSeleccionada
         return Promise.all([
           api.getProyectos(mat).catch(() => ({ proyectos: [] })),
-          enLaNube
-            ? Promise.resolve({ candidatos: [] })
-            : api.escanearProyectos(mat).catch(() => ({ candidatos: [] })),
+          api.escanearProyectos(mat).catch(() => ({ candidatos: [] })),
         ])
       })
       .then((res) => {
@@ -107,7 +116,7 @@ export function useProyectos(
     return () => {
       cancelado = true
     }
-  }, [materiaSeleccionada, verificarEstados, setEnNube])
+  }, [materiaSeleccionada, verificarEstados, setModoLocal])
 
   const handleIngestarProyecto = async (c: ProyectoCandidato) => {
     try {

@@ -288,7 +288,7 @@ export function TutoriaView() {
       setResumenFinal(res)
       toast.success('Sesión guardada', {
         description: res.guardado_obsidian
-          ? 'La guía de repaso ya está en tus notas de Obsidian.'
+          ? 'La guía de repaso ya está en tus notas.'
           : 'Sesión completada.',
       })
     } catch (err) {
@@ -317,7 +317,7 @@ export function TutoriaView() {
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               <Badge variant="success">Marcada como completada</Badge>
               {resumenFinal.guardado_obsidian && (
-                <Badge variant="secondary">Guardada en Obsidian</Badge>
+                <Badge variant="secondary">Guardada en tus notas</Badge>
               )}
             </div>
           </CardHeader>

@@ -1,5 +1,7 @@
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Layers, Settings, UserRound } from 'lucide-react'
+import { api } from '@/api/client'
 import { useSesion } from '@/hooks/useSesion'
 import { cn } from '@/lib/utils'
 import { CuentaView } from '@/views/CuentaView'
@@ -17,12 +19,32 @@ type Pestana = (typeof PESTANAS)[number]['id']
 export function AjustesView() {
   const [params, setParams] = useSearchParams()
   const { autenticacion } = useSesion()
+  const [modoLocal, setModoLocal] = useState(false)
 
-  // «Cuenta» solo existe con autenticación activa
-  const pestanas = PESTANAS.filter((p) => p.id !== 'cuenta' || autenticacion)
+  useEffect(() => {
+    let activo = true
+    api
+      .getConfig()
+      .then((cfg) => {
+        if (activo) setModoLocal(Boolean(cfg.modo_local))
+      })
+      .catch(() => {})
+    return () => {
+      activo = false
+    }
+  }, [])
+
+  // «Plugins» solo existe en modo local; «Cuenta» solo con autenticación activa
+  const pestanas = PESTANAS.filter(
+    (p) => (p.id !== 'cuenta' || autenticacion) && (p.id !== 'plugins' || modoLocal)
+  )
   const tabParam = params.get('tab')
   const activa: Pestana =
-    tabParam === 'plugins' ? 'plugins' : tabParam === 'cuenta' && autenticacion ? 'cuenta' : 'config'
+    tabParam === 'plugins' && modoLocal
+      ? 'plugins'
+      : tabParam === 'cuenta' && autenticacion
+        ? 'cuenta'
+        : 'config'
 
   const cambiarTab = (nueva: Pestana) => {
     const p = new URLSearchParams(params)

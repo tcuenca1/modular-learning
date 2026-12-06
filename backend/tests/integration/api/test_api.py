@@ -14,6 +14,7 @@ from modular_learning.core.application.evaluacion import EvaluacionService
 def app(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)  # Aísla prompts/ y otros del proyecto real
     monkeypatch.setenv("ML_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("ML_MODO_LOCAL", "1")
     return create_app(bootstrap.build_container())
 
 

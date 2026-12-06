@@ -13,11 +13,20 @@ from modular_learning.apps.api.dependencies import (
 )
 from modular_learning.apps.api.errores import error_cliente, error_interno
 from modular_learning.apps.api.schemas import IngestarProyectoRequest
-from modular_learning.apps.api.seguridad import en_nube, sin_rutas_del_servidor
+from modular_learning.apps.api.seguridad import modo_local, sin_rutas_del_servidor
 from modular_learning.core.application.configuracion import ConfiguracionService
 from modular_learning.core.application.materias import MateriasService
 from modular_learning.core.application.proyectos import ProyectosService
 from modular_learning.core.domain.rutas import unir_dentro
+
+
+def _requerir_modo_local() -> None:
+    if not modo_local():
+        raise HTTPException(
+            status_code=403,
+            detail="La gestión de proyectos locales solo está disponible en modo escritorio/local.",
+        )
+
 
 router = APIRouter(prefix="/api/proyectos", tags=["proyectos"])
 
@@ -27,6 +36,8 @@ def listar_proyectos(
     servicio: Annotated[ProyectosService, Depends(get_proyectos_service)],
     materia: str | None = None,
 ) -> dict[str, list[dict[str, Any]]]:
+    if not modo_local():
+        return {"proyectos": []}
     proyectos = servicio.listar_proyectos(materia)
     return {"proyectos": [sin_rutas_del_servidor(p.a_dict()) for p in proyectos]}
 
@@ -38,7 +49,7 @@ def escanear_proyectos_disponibles(
     materias_srv: Annotated[MateriasService, Depends(get_materias_service)],
     materia: str | None = None,
 ) -> dict[str, Any]:
-    if en_nube():
+    if not modo_local():
         return {"candidatos": []}
     ruta_material = config_srv.carpeta_material()
     if materia and materia != "__todas__":
@@ -60,7 +71,7 @@ def escanear_proyectos_disponibles(
     return {"candidatos": todos_detectados}
 
 
-@router.get("/{id_proyecto:path}/estado")
+@router.get("/{id_proyecto:path}/estado", dependencies=[Depends(_requerir_modo_local)])
 def verificar_estado_proyecto(
     id_proyecto: str,
     servicio: Annotated[ProyectosService, Depends(get_proyectos_service)],
@@ -71,7 +82,7 @@ def verificar_estado_proyecto(
     return estado
 
 
-@router.get("/{id_proyecto:path}")
+@router.get("/{id_proyecto:path}", dependencies=[Depends(_requerir_modo_local)])
 def obtener_proyecto(
     id_proyecto: str,
     servicio: Annotated[ProyectosService, Depends(get_proyectos_service)],
@@ -82,7 +93,7 @@ def obtener_proyecto(
     return {"proyecto": sin_rutas_del_servidor(proyecto.a_dict())}
 
 
-@router.post("/ingestar")
+@router.post("/ingestar", dependencies=[Depends(_requerir_modo_local)])
 def ingestar_proyecto(
     body: IngestarProyectoRequest,
     servicio: Annotated[ProyectosService, Depends(get_proyectos_service)],
@@ -108,7 +119,7 @@ def ingestar_proyecto(
         raise error_interno(e) from e
 
 
-@router.post("/{id_proyecto:path}/actualizar")
+@router.post("/{id_proyecto:path}/actualizar", dependencies=[Depends(_requerir_modo_local)])
 def actualizar_proyecto(
     id_proyecto: str,
     servicio: Annotated[ProyectosService, Depends(get_proyectos_service)],
@@ -122,7 +133,7 @@ def actualizar_proyecto(
         raise error_interno(e) from e
 
 
-@router.delete("/{id_proyecto:path}")
+@router.delete("/{id_proyecto:path}", dependencies=[Depends(_requerir_modo_local)])
 def eliminar_proyecto(
     id_proyecto: str,
     servicio: Annotated[ProyectosService, Depends(get_proyectos_service)],

@@ -452,6 +452,25 @@ export const api = {
     return handleResponse<NotaMarkdownDetalle>(res)
   },
 
+  async exportarNotasZip(materia?: string): Promise<{ blob: Blob; filename: string }> {
+    const q = materia && materia !== '__todas__' ? `?materia=${encodeURIComponent(materia)}` : ''
+    const res = await fetch(`${BASE_URL}/api/material/notas/exportar${q}`)
+    if (!res.ok) {
+      let msg = `Error ${res.status}`
+      try {
+        const err = await res.json()
+        if (err && typeof err.detail === 'string') msg = err.detail
+      } catch {
+        // sin JSON
+      }
+      throw new Error(msg)
+    }
+    const disp = res.headers.get('content-disposition') || ''
+    const match = /filename="?([^"]+)"?/i.exec(disp)
+    const filename = match?.[1] || 'notas-modular-learning.zip'
+    return { blob: await res.blob(), filename }
+  },
+
   async eliminarMaterial(archivo: string, borrarNota: boolean = true): Promise<{ ok: boolean }> {
     const res = await fetch(
       `${BASE_URL}/api/material/${encodeURIComponent(archivo)}?borrar_nota=${borrarNota}`,

@@ -5,6 +5,8 @@ Variables de entorno (ver docs/DESPLIEGUE.md):
   Por defecto `localhost,127.0.0.1`; en Render se añade `RENDER_EXTERNAL_HOSTNAME`.
 - `ML_EN_NUBE=1`: añade HSTS; `/docs`, `/redoc` y `/openapi.json` se desactivan en la nube
   y siempre que haya login.
+- `ML_MODO_LOCAL=1`: activa funciones de disco local (carpetas de material, bóveda de Obsidian,
+  proyectos y plugins). Por defecto está desactivado en `ml-web` y se ignora con nube o login.
 - `ML_MAX_SUBIDA_MB`: tamaño máximo de un archivo subido (por defecto 25 MB).
 - `ML_ACEPTO_SIN_LOGIN=1`: permite escuchar fuera de este equipo sin login (no recomendado).
 """
@@ -19,6 +21,8 @@ from starlette.datastructures import MutableHeaders
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+from modular_learning.infrastructure.persistence.almacen import cuentas_activas
 
 RUTAS_LIBRES = ("/api/salud",)
 HOSTS_POR_DEFECTO = ("localhost", "127.0.0.1")
@@ -60,10 +64,21 @@ VALORES_SI = ("1", "true", "si", "sí")  # los mismos que ML_REQUIERE_ACCESO
 def en_nube() -> bool:
     """
     True en el despliegue en la nube (`ML_EN_NUBE`). Es el único sitio que lee la variable:
-    HSTS, cookies `Secure`, rutas del servidor ocultas y sin escaneo de carpetas dependen de él.
+    HSTS, cookies `Secure` y ocultar `/docs` dependen de él.
     Acepta 1/true/si como `ML_REQUIERE_ACCESO`.
     """
     return os.getenv("ML_EN_NUBE", "").strip().lower() in VALORES_SI
+
+
+def modo_local() -> bool:
+    """
+    True solo si se habilita explícitamente la integración con el disco local (`ML_MODO_LOCAL`)
+    y la instancia no corre en la nube ni con cuentas activas.
+    Por defecto es False en la web (modo web autocontenido).
+    """
+    if en_nube() or cuentas_activas():
+        return False
+    return os.getenv("ML_MODO_LOCAL", "").strip().lower() in VALORES_SI
 
 
 def hosts_permitidos() -> list[str]:
@@ -93,10 +108,10 @@ CAMPOS_RUTA = ("carpeta", "ruta_origen", "ruta_nota_obsidian", "ruta")
 
 def sin_rutas_del_servidor(datos: dict[str, Any]) -> dict[str, Any]:
     """
-    En la nube las rutas son del disco del servidor, no del equipo de quien usa la app:
-    se deja solo el último tramo (el nombre de la carpeta o del archivo). En local, igual.
+    En modo web (o en la nube) las rutas son del disco del servidor, no del equipo de quien
+    usa la app: se deja solo el último tramo (el nombre de la carpeta o del archivo).
     """
-    if not en_nube():
+    if modo_local():
         return datos
     copia = dict(datos)
     for campo in CAMPOS_RUTA:
@@ -338,6 +353,7 @@ __all__ = [
     "ip_cliente",
     "max_cuentas",
     "max_subida_bytes",
+    "modo_local",
     "proxies_confiables",
     "registro_abierto",
     "sin_rutas_del_servidor",

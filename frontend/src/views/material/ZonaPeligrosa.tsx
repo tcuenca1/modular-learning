@@ -17,7 +17,7 @@ export function ZonaPeligrosa({
         Zona peligrosa
       </h3>
       <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-        Acciones destructivas que afectan al registro de documentos y notas en Obsidian.
+        Acciones destructivas que afectan al registro de documentos y notas guardadas.
       </p>
       <div className="mt-4">
         <Button
@@ -26,7 +26,7 @@ export function ZonaPeligrosa({
           onClick={alVaciar}
           disabled={vaciando || isStreaming}
           className="gap-1.5 text-xs text-rose-600 border-rose-200 hover:bg-rose-50 dark:border-rose-900/60 dark:hover:bg-rose-950/40"
-          title="Vacía de forma segura el registro y notas de Obsidian de Material, Actividades y Proyectos"
+          title="Vacía de forma segura el registro y las notas generadas"
         >
           <Trash2 className={`h-4 w-4 ${vaciando ? 'animate-spin' : ''}`} />
           {vaciando ? 'Vaciando…' : 'Vaciar todo el material'}

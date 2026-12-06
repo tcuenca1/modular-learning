@@ -55,10 +55,19 @@ class BovedaObsidianAdapter(BovedaNotasPort):
         ruta_boveda_defecto: str | None = None,
         ajustes: AjustesPort | None = None,
         almacen: Callable[[], AlmacenDocumentos] = almacen_por_defecto,
+        escribir_en_disco: bool | Callable[[], bool] = True,
     ):
         self._ruta_boveda_defecto = ruta_boveda_defecto
         self._ajustes = ajustes
         self._almacen = almacen
+        self._escribir_en_disco = escribir_en_disco
+
+    def _debe_escribir_en_disco(self) -> bool:
+        return bool(
+            self._escribir_en_disco()
+            if callable(self._escribir_en_disco)
+            else self._escribir_en_disco
+        )
 
     def _resolver_ruta_boveda(self, ruta_boveda: str | None) -> str:
         if ruta_boveda:
@@ -126,7 +135,16 @@ class BovedaObsidianAdapter(BovedaNotasPort):
         contenido: str,
         ruta_boveda: str | None = None,
     ) -> str:
-        """Escribe la nota Markdown en <bóveda>/<materia>/<subcarpeta>/ y en el almacén."""
+        """Escribe la nota Markdown en el almacén y, en modo local, en <bóveda>/<materia>/<subcarpeta>/."""
+        if not self._debe_escribir_en_disco():
+            return self._guardar_en_almacen(
+                materia=materia,
+                subcarpeta=subcarpeta,
+                nombre_base=nombre_base,
+                titulo=nombre_base,
+                contenido=contenido,
+                ruta_disco="",
+            )
         carpeta = os.path.join(self._resolver_ruta_boveda(ruta_boveda), materia, subcarpeta)
         os.makedirs(carpeta, exist_ok=True)
         ruta = os.path.join(carpeta, f"{nombre_base}.md")
@@ -146,12 +164,8 @@ class BovedaObsidianAdapter(BovedaNotasPort):
     def guardar_resumen(
         self, materia: str, tema: str, contenido: str, ruta_boveda: str | None = None
     ) -> bool:
-        """Crea un archivo .md en la bóveda de Obsidian, actualiza su índice y lo persiste."""
+        """Guarda el resumen de tutoría en el almacén y, en modo local, en la bóveda de Obsidian."""
         try:
-            vault = self._resolver_ruta_boveda(ruta_boveda)
-            carpeta_materia = os.path.join(vault, materia)
-            os.makedirs(carpeta_materia, exist_ok=True)
-
             tema_sanitizado = (
                 "".join(c if c.isalnum() or c in (" ", "_", "-") else "" for c in tema)
                 .strip()
@@ -159,9 +173,6 @@ class BovedaObsidianAdapter(BovedaNotasPort):
             )
             if not tema_sanitizado:
                 tema_sanitizado = "resumen_sesion"
-
-            nombre_archivo = f"{tema_sanitizado}.md"
-            ruta_archivo = os.path.join(carpeta_materia, nombre_archivo)
 
             fecha_actual = datetime.now().strftime("%Y-%m-%d")
             materia_sin_espacios = materia.lower().replace(" ", "_")
@@ -182,8 +193,26 @@ tags: [{materia_sin_espacios}, repaso, tutor_ia]
             contenido_final = (
                 frontmatter
                 + contenido
-                + f"\n\n---\n*Nota generada por Sistema de Tutoría CLI.*\nConexión raíz: [[{materia}]]\n"
+                + f"\n\n---\n*Nota generada por Modular Learning.*\nConexión raíz: [[{materia}]]\n"
             )
+
+            if not self._debe_escribir_en_disco():
+                self._guardar_en_almacen(
+                    materia=materia,
+                    subcarpeta="tutoria",
+                    nombre_base=tema_sanitizado,
+                    titulo=tema,
+                    contenido=contenido_final,
+                    ruta_disco="",
+                )
+                return True
+
+            vault = self._resolver_ruta_boveda(ruta_boveda)
+            carpeta_materia = os.path.join(vault, materia)
+            os.makedirs(carpeta_materia, exist_ok=True)
+
+            nombre_archivo = f"{tema_sanitizado}.md"
+            ruta_archivo = os.path.join(carpeta_materia, nombre_archivo)
 
             with open(ruta_archivo, "w", encoding="utf-8") as archivo:
                 archivo.write(contenido_final)
@@ -201,13 +230,15 @@ tags: [{materia_sin_espacios}, repaso, tutor_ia]
             return True
 
         except Exception as e:
-            print(f"❌ Error al guardar el resumen en Obsidian: {e}")
+            print(f"❌ Error al guardar el resumen de tutoría: {e}")
             return False
 
     def actualizar_indice_materia(
         self, materia: str, tema_sanitizado: str, ruta_boveda: str | None = None
     ) -> bool:
         """Actualiza o crea el archivo índice de la asignatura con un enlace a la nota."""
+        if not self._debe_escribir_en_disco():
+            return True
         try:
             vault = self._resolver_ruta_boveda(ruta_boveda)
             materia_sin_espacios = materia.lower().replace(" ", "_")
@@ -231,17 +262,18 @@ tags: [{materia_sin_espacios}, repaso, tutor_ia]
             return False
 
     def eliminar_nota(self, ruta: str, ruta_boveda: str | None = None) -> bool:
-        """Borra la nota de la bóveda (si es un .md dentro de ella) y del almacén."""
+        """Borra la nota del almacén y, en modo local, de la bóveda si es un .md dentro de ella."""
         borrada_disco = False
-        try:
-            boveda = os.path.realpath(self._resolver_ruta_boveda(ruta_boveda))
-            destino = os.path.realpath(ruta)
-            dentro = os.path.commonpath([boveda, destino]) == boveda and destino != boveda
-            if dentro and destino.lower().endswith(".md") and os.path.isfile(destino):
-                os.remove(destino)
-                borrada_disco = True
-        except ValueError:
-            pass
+        if self._debe_escribir_en_disco():
+            try:
+                boveda = os.path.realpath(self._resolver_ruta_boveda(ruta_boveda))
+                destino = os.path.realpath(ruta)
+                dentro = os.path.commonpath([boveda, destino]) == boveda and destino != boveda
+                if dentro and destino.lower().endswith(".md") and os.path.isfile(destino):
+                    os.remove(destino)
+                    borrada_disco = True
+            except ValueError:
+                pass
 
         borrada_almacen = False
         almacen = self._almacen_seguro()
@@ -298,7 +330,8 @@ tags: [{materia_sin_espacios}, repaso, tutor_ia]
                     entrada_encontrada = entrada
                     break
                 if ruta and (
-                    entrada.get("ruta") == ruta
+                    entrada.get("id") == ruta
+                    or entrada.get("ruta") == ruta
                     or (ruta_abs and entrada.get("ruta") == ruta_abs)
                     or (nombre_ruta and entrada.get("archivo") == nombre_ruta)
                 ):
@@ -308,6 +341,9 @@ tags: [{materia_sin_espacios}, repaso, tutor_ia]
                 contenido = almacen.leer(f"notas/{entrada_encontrada['id']}")
                 if contenido is not None:
                     return {**_entrada_publica(entrada_encontrada), "contenido": contenido}
+
+        if not self._debe_escribir_en_disco():
+            return None
 
         # Respaldo para notas antiguas en disco local (siempre dentro de la bóveda)
         ruta_disco = (entrada_encontrada or {}).get("ruta") or ruta

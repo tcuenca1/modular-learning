@@ -15,7 +15,7 @@ import { SilabosView } from '@/views/SilabosView'
 
 const PESTANAS = [
   { id: 'clases', nombre: 'Clases', detalle: 'Administra tus clases, fechas y sílabos.' },
-  { id: 'material', nombre: 'Material', detalle: 'Convierte tus archivos de clase en notas para Obsidian.' },
+  { id: 'material', nombre: 'Material', detalle: 'Sube archivos de clase y consulta tus notas de estudio en Markdown.' },
   { id: 'proyectos', nombre: 'Proyectos', detalle: 'Supervisa el código y notas de proyectos de asignatura.' },
 ] as const
 
@@ -27,13 +27,32 @@ const FILTRO_ARCHIVADAS = '__archivadas__'
 export function AsignaturasView() {
   const [params, setParams] = useSearchParams()
   const confirmar = useConfirmar()
+  const [modoLocal, setModoLocal] = useState(false)
+
+  useEffect(() => {
+    let activo = true
+    api
+      .getConfig()
+      .then((cfg) => {
+        if (activo) setModoLocal(Boolean(cfg.modo_local))
+      })
+      .catch(() => {})
+    return () => {
+      activo = false
+    }
+  }, [])
+
+  const pestanasVisibles = useMemo(
+    () => PESTANAS.filter((p) => p.id !== 'proyectos' || modoLocal),
+    [modoLocal]
+  )
 
   // Retrocompatibilidad de pestañas
   const tabParam = params.get('tab')
   const activa: Pestana =
     tabParam === 'material'
       ? 'material'
-      : tabParam === 'proyectos'
+      : tabParam === 'proyectos' && modoLocal
         ? 'proyectos'
         : 'clases' // 'cronogramas' o cualquier otro valor redirige a 'clases'
 
@@ -569,9 +588,9 @@ export function AsignaturasView() {
         </datalist>
       </div>
 
-      {/* Selector de Pestañas: Clases, Material, Proyectos */}
+      {/* Selector de Pestañas: Clases, Material (y Proyectos en modo local) */}
       <div role="tablist" className="flex gap-6 border-b border-slate-200 dark:border-slate-800">
-        {PESTANAS.map((p) => (
+        {pestanasVisibles.map((p) => (
           <button
             key={p.id}
             role="tab"
