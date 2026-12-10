@@ -27,8 +27,10 @@ import {
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import {
+  abrirArchivoLocal,
   abrirEnlaceExterno,
   cerrarAppDesktop,
+  descargarArchivo,
   elegirCarpetaNativa,
   esEscritorio,
 } from '@/lib/desktop'
@@ -163,16 +165,21 @@ export function ConfigView() {
     try {
       setExportando(true)
       const { blob, filename } = await api.exportarNotasZip()
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = filename
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
-      URL.revokeObjectURL(url)
+      const res = await descargarArchivo(filename, blob, 'application/zip')
+      if (!res.guardado) {
+        toast.error('No se pudo guardar el archivo en Descargas.')
+        return
+      }
       toast.success('Notas exportadas', {
-        description: `Se descargó ${filename}.`,
+        description: res.ruta ? `Guardado en ${res.ruta}` : `Se descargó ${filename}.`,
+        ...(res.ruta
+          ? {
+              action: {
+                label: 'Abrir archivo',
+                onClick: () => void abrirArchivoLocal(res.ruta!),
+              },
+            }
+          : {}),
       })
     } catch (err) {
       toast.error('No se pudieron exportar las notas', {

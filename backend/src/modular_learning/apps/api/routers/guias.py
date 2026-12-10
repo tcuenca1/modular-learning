@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import asdict
 from typing import Annotated, Any
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 
@@ -78,10 +79,16 @@ def descargar_pdf(guia_id: str, servicio: Servicio) -> Response:
     """Descarga directamente la guía formateada y estructurada como archivo PDF."""
     try:
         pdf_bytes, filename = servicio.exportar_pdf(guia_id)
+        ascii_name = filename.encode("ascii", "ignore").decode("ascii").strip() or "Guia.pdf"
+        utf8_name = quote(filename)
         return Response(
             content=pdf_bytes,
             media_type="application/pdf",
-            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+            headers={
+                "Content-Disposition": (
+                    f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{utf8_name}"
+                )
+            },
         )
     except LookupError as e:
         raise error_cliente(e, 404) from e

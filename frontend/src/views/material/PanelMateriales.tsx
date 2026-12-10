@@ -49,6 +49,7 @@ export function TablaMateriales({
   eliminandoArchivo,
   handleEliminarMaterial,
   onVerNota,
+  ocultarAsignatura = false,
 }: {
   registradosFiltrados: MaterialRegistrado[]
   cargandoRegistrados: boolean
@@ -57,6 +58,7 @@ export function TablaMateriales({
   eliminandoArchivo: string | null
   handleEliminarMaterial: (archivo: string) => void
   onVerNota: (ruta: string) => void
+  ocultarAsignatura?: boolean
 }) {
   return (
     <Card>
@@ -89,44 +91,69 @@ export function TablaMateriales({
             No hay materiales registrados para la selección actual.
           </p>
         ) : (
-          <div className="rounded-lg border border-slate-200 dark:border-slate-800">
-            <Table>
+          <div className="overflow-hidden rounded-lg border border-slate-200 dark:border-slate-800">
+            <Table className="table-fixed w-full">
               <TableHeader>
                 <TableRow>
-                  <TableHead>Archivo</TableHead>
-                  <TableHead className="w-40">Asignatura</TableHead>
-                  <TableHead className="w-32">Tipo</TableHead>
-                  <TableHead>Nota</TableHead>
-                  <TableHead className="w-28 text-right">Acciones</TableHead>
+                  <TableHead>Material</TableHead>
+                  {!ocultarAsignatura && <TableHead className="w-40">Asignatura</TableHead>}
+                  <TableHead className="w-24 text-right">Acciones</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {registradosFiltrados.map((m, idx) => {
                   const nombreArchivo = m.archivo || m.nombre || `material_${idx}`
                   const estaEliminando = eliminandoArchivo === nombreArchivo
+                  const notaCorta = ultimoTramo(m.nota)
                   return (
                     <TableRow key={idx}>
-                      <TableCell className="font-medium text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                        <FileText className="h-4 w-4 text-indigo-500 shrink-0" />
-                        <span className="truncate max-w-xs">{nombreArchivo}</span>
+                      <TableCell className="min-w-0">
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          <FileText className="h-4 w-4 text-indigo-500 shrink-0 mt-0.5" />
+                          <div className="min-w-0 flex-1">
+                            {m.nota ? (
+                              <button
+                                type="button"
+                                onClick={() => onVerNota(m.nota!)}
+                                className="block max-w-full truncate text-left font-medium text-slate-900 hover:text-indigo-600 hover:underline dark:text-slate-100 dark:hover:text-indigo-400 cursor-pointer"
+                                title={`Abrir nota de ${nombreArchivo}`}
+                              >
+                                {nombreArchivo}
+                              </button>
+                            ) : (
+                              <span className="block truncate font-medium text-slate-900 dark:text-slate-100">
+                                {nombreArchivo}
+                              </span>
+                            )}
+                            <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-slate-500">
+                              <span>{m.tipo || 'complementario'}</span>
+                              {notaCorta && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span className="truncate font-mono" title={m.nota || undefined}>
+                                    {notaCorta}
+                                  </span>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        </div>
                       </TableCell>
-                      <TableCell>
-                        <Badge variant="outline">{m.materia}</Badge>
-                      </TableCell>
-                      <TableCell className="text-xs text-slate-500">
-                        {m.tipo || 'complementario'}
-                      </TableCell>
-                      <TableCell className="font-mono text-xs text-slate-500 truncate max-w-xs">
-                        <span title={m.nota || undefined}>{ultimoTramo(m.nota) || '—'}</span>
-                      </TableCell>
-                      <TableCell className="text-right">
+                      {!ocultarAsignatura && (
+                        <TableCell className="truncate">
+                          <Badge variant="outline" className="max-w-full truncate">
+                            {m.materia}
+                          </Badge>
+                        </TableCell>
+                      )}
+                      <TableCell className="text-right whitespace-nowrap">
                         <div className="inline-flex items-center justify-end gap-1">
                           {m.nota && (
                             <Button
                               variant="ghost"
                               size="icon"
                               onClick={() => onVerNota(m.nota!)}
-                              title="Ver y descargar nota Markdown"
+                              title="Ver, editar o descargar nota Markdown"
                               aria-label={`Ver nota de ${nombreArchivo}`}
                               className="h-8 w-8 text-slate-400 hover:text-indigo-600"
                             >

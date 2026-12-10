@@ -240,7 +240,7 @@ def test_exportar_pdf(contexto):
     guia = servicio.crear("Redes", ["VLAN"])
     pdf_bytes, filename = servicio.exportar_pdf(guia.id)
     assert len(pdf_bytes) > 0
-    assert filename == f"Guia_redes_{guia.id}.pdf"
+    assert filename == f"Guia Redes {guia.creada[:10]}.pdf"
     assert len(servicio.exportador_pdf.guias_exportadas) == 1
     assert servicio.exportador_pdf.guias_exportadas[0].id == guia.id
 

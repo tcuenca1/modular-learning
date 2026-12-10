@@ -406,12 +406,9 @@
 }
 
 @media print {
-  /* Sin margen de página: Chrome y Edge solo imprimen fecha, URL y número de página en ese
-     margen, así que con 0 no aparecen y no hay que desactivarlos en el diálogo. El margen real
-     lo pone el relleno de cada página (abajo), repetido en cada hoja con box-decoration-break. */
   @page {
-    size: A5;
-    margin: 0;
+    size: A4;
+    margin: 16mm 18mm;
   }
   html,
   body,
@@ -424,13 +421,12 @@
     display: none !important;
   }
   .hoja {
-    max-width: none;
-    padding: 0;
+    max-width: none !important;
+    width: 100%;
+    padding: 0 !important;
   }
   .pagina {
-    padding: 13mm 11mm 15mm;
-    box-decoration-break: clone;
-    -webkit-box-decoration-break: clone;
+    padding: 0;
     box-shadow: none;
     border-radius: 0;
   }
@@ -449,8 +445,6 @@
   .hoja .katex-display {
     break-inside: avoid;
   }
-  /* Los diálogos de impresión suelen traer «gráficos de fondo» desactivado: sin esto se pierden
-     los fondos y el código (texto claro sobre fondo oscuro) quedaba casi invisible. */
   .hoja,
   .hoja * {
     print-color-adjust: exact;
@@ -469,7 +463,8 @@
     color: var(--color-slate-900) !important;
   }
   .prose {
-    font-size: 10pt;
+    font-size: 11.5pt;
+    line-height: 1.65;
   }
 }
 

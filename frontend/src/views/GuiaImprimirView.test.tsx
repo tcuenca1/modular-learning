@@ -74,10 +74,11 @@ describe('GuiaImprimirView', () => {
     expect(window.print).not.toHaveBeenCalled()
   })
 
-  it('el botón principal guarda o imprime y el PDF sencillo queda como alternativa', async () => {
+  it('el botón principal descarga el PDF en A4 y también permite imprimir', async () => {
     mostrar('/guia/g1/imprimir')
-    const boton = await screen.findByRole('button', { name: /Guardar PDF o imprimir/ })
-    boton.click()
+    expect(await screen.findByRole('button', { name: /Descargar PDF \(A4\)/ })).toBeInTheDocument()
+    const botonImprimir = screen.getByRole('button', { name: /^Imprimir$/ })
+    botonImprimir.click()
     expect(window.print).toHaveBeenCalledTimes(1)
     expect(screen.getByRole('link', { name: 'PDF sencillo' })).toHaveAttribute('href', '/api/guias/g1/pdf')
   })

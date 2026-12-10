@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "modular-learning"
-version = "2.2.0"
+version = "2.2.1"
 license = "AGPL-3.0-or-later"
 license-files = ["LICENSE"]
 description = "Plataforma de tutoría y gestión de conocimiento académica basada en consola (CLI) y Web con arquitectura hexagonal"
@@ -64,6 +64,7 @@ where = ["src"]
 [tool.setuptools.package-data]
 "modular_learning.core" = ["prompts/*.md"]
 "modular_learning.apps.api" = ["static/**/*"]
+"modular_learning.infrastructure" = ["pdf/fuentes/*.ttf"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

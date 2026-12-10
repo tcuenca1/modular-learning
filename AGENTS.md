@@ -14,7 +14,7 @@ CLI `ml` (Typer). La IA es Google Gemini por defecto (o una API compatible con O
 
 - Repositorio público: `github.com/tcuenca1/modular-learning`, licencia **AGPL-3.0-or-later**
   (PyMuPDF, una dependencia, también es AGPL).
-- Versión publicada: **2.2.0** (tag `v2.2.0`). El historial completo está en `CHANGELOG.md`.
+- Versión publicada: **2.2.1** (tag `v2.2.1`). El historial completo está en `CHANGELOG.md`.
 - Despliegue del autor: Render (imagen Docker) + Neon (PostgreSQL), con login y pocas cuentas
   de confianza. El autor decide cuándo publicitarlo; no lo abras al público por tu cuenta.
 - Prioridad actual del autor: **que las funcionalidades existentes funcionen al 100 % y sin
