@@ -5,11 +5,13 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Sin publicar]
 
+## [2.2.1] - 2026-12-10
+
 ### Corregido
-- Descargas directas a la carpeta **Descargas** en la aplicación de escritorio (`PuenteEscritorio.guardar_en_descargas` + helper `descargarArchivo`) para guías offline `.pdf`, exportaciones de notas `.zip` y descargas individuales `.md`, evitando colisiones de nombre e informando la ubicación guardada.
-- Botón **Descargar PDF** de las guías offline: descarga directamente el archivo `.pdf` en formato **A4** (tanto en Web como en Desktop) sin abrir el diálogo «Guardar como PDF», rediseñando `ExportadorPdfPyMuPDF` con la estética editorial limpia de la vista de impresión y actualizando la vista de impresión (`GuiaImprimirView` + `@page`) de A5 a A4 sin márgenes excesivos.
-- Visor de notas (`VisorNota`): montado en `document.body` mediante `createPortal` con bloqueo de scroll del fondo para abrir siempre centrado, y limpieza del frontmatter YAML en `<Markdown>` para que no se renderice como título gigante en lectura (manteniéndolo intacto al editar o descargar).
-- Tabla «Materiales convertidos en notas» sin desborde horizontal: columnas simplificadas (oculta *Asignatura* cuando ya hay una filtrada, el nombre del material abre la nota directamente y las acciones **Ver / Eliminar** quedan siempre visibles).
+- Descargas directas a la carpeta **Descargas** en la aplicación de escritorio (`PuenteEscritorio.guardar_en_descargas` + botón **Abrir archivo** en las notificaciones vía `abrir_archivo`) para guías offline `.pdf`, exportaciones de notas `.zip` y descargas individuales `.md`, evitando colisiones de nombre.
+- Botón **Descargar PDF** de las guías offline: descarga directa del archivo `Guia <Materia> <YYYY-MM-DD>.pdf` en formato **A4** (Web y Desktop) sin abrir el diálogo «Guardar como PDF», rediseñando `ExportadorPdfPyMuPDF` con fuentes embebidas (`IBM Plex Sans`, `IBM Plex Mono`, `Lora`), paleta cálida «Cuaderno», renderizado de fórmulas LaTeX (`$$...$$` / `$...$`), «Dudas habituales» uniformes con barra amarilla y prevención de títulos huérfanos; además se corrigió `@media print` en A4 para impresión desde navegador.
+- Visor de notas (`VisorNota`): montado en `document.body` mediante `createPortal` con bloqueo de scroll del fondo para abrir siempre centrado, y limpieza del frontmatter YAML en `<Markdown>` (manteniéndolo intacto al editar o descargar).
+- Tabla «Materiales convertidos en notas» sin desborde horizontal: columnas simplificadas, clic directo en el archivo para abrir la nota y acciones **Ver / Eliminar** siempre visibles.
 
 ## [2.2.0] - 2026-12-09
 
