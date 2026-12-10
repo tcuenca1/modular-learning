@@ -5,6 +5,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Sin publicar]
 
+## [2.2.0] - 2026-12-09
+
 ### Añadido
 - Conversión nativa a PDF en Windows mediante Microsoft Office COM (`ConversorOfficeWindows` para
   PowerPoint `.pptx`/`.ppt` y Word `.docx`/`.doc`) como respaldo automático de LibreOffice
