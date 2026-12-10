@@ -6,6 +6,7 @@ import logging
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -62,12 +63,16 @@ class ConversorLibreOffice(ConversorPdfPort):
                 tmp_dir,
                 ruta_archivo,
             ]
+            kwargs: dict[str, object] = {}
+            if sys.platform == "win32":
+                kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
             resultado = subprocess.run(
                 cmd,
                 capture_output=True,
                 text=True,
                 timeout=self.timeout,
                 check=False,
+                **kwargs,
             )
             if os.path.isdir(perfil_dir):
                 shutil.rmtree(perfil_dir, ignore_errors=True)

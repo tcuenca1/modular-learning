@@ -5,6 +5,18 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Sin publicar]
 
+### Añadido
+- Conversión nativa a PDF en Windows mediante Microsoft Office COM (`ConversorOfficeWindows` para
+  PowerPoint `.pptx`/`.ppt` y Word `.docx`/`.doc`) como respaldo automático de LibreOffice
+  (`ConversorPdfCompuesto`), sin abrir ventanas ni consolas visibles y respetando documentos ya
+  abiertos por el usuario.
+- Extracción y descripción con IA de imágenes incrustadas en presentaciones `.pptx` (hasta 6,
+  igual que en `.docx`) cuando no hay LibreOffice ni Microsoft PowerPoint disponibles.
+
+### Cambiado
+- `ConversorLibreOffice` añade `CREATE_NO_WINDOW` en Windows para evitar parpadeos de consola en
+  la aplicación de escritorio.
+
 ## [2.1.0] - 2026-12-06
 
 ### Añadido

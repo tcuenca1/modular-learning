@@ -124,9 +124,15 @@ class LectorDocumentosLocal(LectorDocumentosPort):
                 return f.read()
 
     def extraer_imagenes(self, ruta_archivo: str) -> list[dict[str, Any]]:
-        """Imágenes incrustadas en un .docx (PNG, JPEG, GIF o WebP), sin iconos diminutos."""
-        if os.path.splitext(ruta_archivo)[1].lower() != ".docx":
-            return []
+        """Imágenes incrustadas en un .docx o .pptx (PNG, JPEG, GIF o WebP), sin iconos."""
+        ext = os.path.splitext(ruta_archivo)[1].lower()
+        if ext == ".docx":
+            return self._imagenes_docx(ruta_archivo)
+        if ext == ".pptx":
+            return self._imagenes_pptx(ruta_archivo)
+        return []
+
+    def _imagenes_docx(self, ruta_archivo: str) -> list[dict[str, Any]]:
         import docx
 
         try:
@@ -149,6 +155,35 @@ class LectorDocumentosLocal(LectorDocumentosPort):
                 )
         imagenes.sort(key=lambda i: i["nombre"])
         return [{"mime_type": i["mime_type"], "data": i["data"]} for i in imagenes]
+
+    def _imagenes_pptx(self, ruta_archivo: str) -> list[dict[str, Any]]:
+        from pptx import Presentation
+
+        try:
+            prs = Presentation(ruta_archivo)
+        except Exception:
+            return []
+        imagenes: list[dict[str, Any]] = []
+        vistas: set[str] = set()
+        for slide in prs.slides:
+            candidatas_slide: list[dict[str, Any]] = []
+            for relacion in slide.part.rels.values():
+                if relacion.is_external or not relacion.reltype.endswith("/image"):
+                    continue
+                parte = relacion.target_part
+                nombre = str(parte.partname)
+                if nombre in vistas or parte.content_type not in MIMES_IMAGEN:
+                    continue
+                vistas.add(nombre)
+                if len(parte.blob) >= BYTES_MINIMOS_IMAGEN:
+                    candidatas_slide.append(
+                        {"nombre": nombre, "mime_type": parte.content_type, "data": parte.blob}
+                    )
+            candidatas_slide.sort(key=lambda i: i["nombre"])
+            imagenes.extend(
+                {"mime_type": i["mime_type"], "data": i["data"]} for i in candidatas_slide
+            )
+        return imagenes
 
     def listar_archivos(self, carpeta: str, recursivo: bool = True) -> list[str] | None:
         """Lista archivos de la carpeta (ordenados por nombre dentro de cada directorio)."""

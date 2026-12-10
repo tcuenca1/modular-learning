@@ -95,3 +95,107 @@ def test_conversor_libreoffice_comando_incluye_user_installation(monkeypatch, tm
     assert "perfil" in arg_env[0]
 
     conversor.borrar_temporal(ruta_pdf)
+
+
+def test_conversor_office_windows_simulado_pptx_y_docx(monkeypatch, tmp_path):
+    from modular_learning.infrastructure.documents import conversor_office_windows as mod
+
+    pptx_falso = tmp_path / "clase.pptx"
+    pptx_falso.write_bytes(b"pptx")
+    docx_falso = tmp_path / "guia.docx"
+    docx_falso.write_bytes(b"docx")
+
+    invocaciones: list[tuple[list[str], dict[str, str]]] = []
+
+    def fake_run(cmd, **kwargs):
+        env = kwargs.get("env") or {}
+        invocaciones.append((cmd, env))
+        salida = env["ML_OFFICE_SALIDA"]
+        with open(salida, "wb") as f:
+            f.write(b"%PDF-1.4 dummy")
+
+        class DummyResult:
+            returncode = 0
+            stderr = ""
+
+        return DummyResult()
+
+    monkeypatch.setattr(mod.sys, "platform", "win32")
+    monkeypatch.setattr(mod, "office_disponible_para", lambda ext: True)
+    monkeypatch.setattr(mod.subprocess, "run", fake_run)
+
+    conversor = mod.ConversorOfficeWindows(ruta_powershell="powershell.exe")
+
+    pdf_pptx = conversor.convertir_a_pdf(str(pptx_falso))
+    assert pdf_pptx is not None and os.path.isfile(pdf_pptx)
+    conversor.borrar_temporal(pdf_pptx)
+    assert not os.path.exists(pdf_pptx)
+
+    pdf_docx = conversor.convertir_a_pdf(str(docx_falso))
+    assert pdf_docx is not None and os.path.isfile(pdf_docx)
+    conversor.borrar_temporal(pdf_docx)
+    assert not os.path.exists(pdf_docx)
+
+    assert len(invocaciones) == 2
+    assert "PowerPoint.Application" in invocaciones[0][0][-1]
+    assert "Word.Application" in invocaciones[1][0][-1]
+
+
+def test_conversor_pdf_compuesto_usa_respaldo_si_el_primero_devuelve_none():
+    from modular_learning.core.ports.conversor_pdf import ConversorPdfPort
+    from modular_learning.infrastructure.documents.conversor_pdf import ConversorPdfCompuesto
+
+    class ConversorFalso(ConversorPdfPort):
+        def __init__(self, resultado: str | None) -> None:
+            self.resultado = resultado
+            self.llamadas: list[str] = []
+            self.borrados: list[str] = []
+
+        def convertir_a_pdf(self, ruta_archivo: str) -> str | None:
+            self.llamadas.append(ruta_archivo)
+            return self.resultado
+
+        def borrar_temporal(self, ruta_pdf: str) -> None:
+            self.borrados.append(ruta_pdf)
+
+    primero = ConversorFalso(None)
+    segundo = ConversorFalso("/tmp/ok.pdf")
+    compuesto = ConversorPdfCompuesto([primero, segundo])
+
+    assert compuesto.convertir_a_pdf("slides.pptx") == "/tmp/ok.pdf"
+    assert primero.llamadas == ["slides.pptx"]
+    assert segundo.llamadas == ["slides.pptx"]
+
+    compuesto.borrar_temporal("/tmp/ok.pdf")
+    assert primero.borrados == ["/tmp/ok.pdf"]
+    assert segundo.borrados == ["/tmp/ok.pdf"]
+
+
+def test_conversor_office_windows_real_powerpoint(tmp_path):
+    from modular_learning.infrastructure.documents.conversor_office_windows import (
+        ConversorOfficeWindows,
+        office_disponible_para,
+    )
+
+    if not office_disponible_para(".pptx"):
+        pytest.skip("Microsoft PowerPoint no está disponible en este equipo.")
+
+    prs = Presentation()
+    slide = prs.slides.add_slide(prs.slide_layouts[0])
+    slide.shapes.title.text = "Prueba real de conversión"
+    slide.placeholders[1].text = "Modular Learning Desktop"
+    ruta_pptx = tmp_path / "prueba_office.pptx"
+    prs.save(str(ruta_pptx))
+
+    conversor = ConversorOfficeWindows()
+    ruta_pdf = conversor.convertir_a_pdf(str(ruta_pptx))
+    try:
+        assert ruta_pdf is not None
+        assert os.path.isfile(ruta_pdf)
+        assert os.path.getsize(ruta_pdf) > 0
+        with open(ruta_pdf, "rb") as f:
+            assert f.read(4) == b"%PDF"
+    finally:
+        if ruta_pdf:
+            conversor.borrar_temporal(ruta_pdf)
+            assert not os.path.exists(ruta_pdf)

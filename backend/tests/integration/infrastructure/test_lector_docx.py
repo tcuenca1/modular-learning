@@ -82,3 +82,29 @@ def test_otros_formatos_y_archivos_rotos_no_tienen_imagenes(tmp_path):
     assert lector.extraer_imagenes(str(roto)) == []
     with pytest.raises(RuntimeError, match="documento de Word"):
         lector.extraer_texto(str(roto))
+
+
+def test_extrae_imagenes_incrustadas_de_pptx_sin_iconos_ni_duplicados(tmp_path):
+    from pptx import Presentation
+    from pptx.util import Inches as PptxInches
+
+    prs = Presentation()
+    slide1 = prs.slides.add_slide(prs.slide_layouts[6])
+    slide1.shapes.add_picture(_png(64, 10), PptxInches(1), PptxInches(1))  # grande
+    slide1.shapes.add_picture(_png(8, 11), PptxInches(0.5), PptxInches(0.5))  # icono
+
+    slide2 = prs.slides.add_slide(prs.slide_layouts[6])
+    slide2.shapes.add_picture(_png(64, 12), PptxInches(1), PptxInches(1))  # segunda grande
+
+    ruta_pptx = tmp_path / "clase.pptx"
+    prs.save(str(ruta_pptx))
+
+    lector = LectorDocumentosLocal()
+    imagenes = lector.extraer_imagenes(str(ruta_pptx))
+    assert len(imagenes) == 2
+    assert all(img["mime_type"] == "image/png" for img in imagenes)
+    assert all(len(img["data"]) >= BYTES_MINIMOS_IMAGEN for img in imagenes)
+
+    roto = tmp_path / "roto.pptx"
+    roto.write_bytes(b"no es un pptx")
+    assert lector.extraer_imagenes(str(roto)) == []

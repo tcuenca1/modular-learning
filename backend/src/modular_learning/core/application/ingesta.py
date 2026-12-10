@@ -32,8 +32,9 @@ from modular_learning.core.ports.repositorios import (
 logger = logging.getLogger(__name__)
 
 EXTENSIONES_MATERIAL = (".pdf", ".docx", ".txt", ".md", ".pptx")
-# Imágenes de un .docx que se describen con la IA (cada una es una consulta)
-MAXIMO_IMAGENES_DOCX = 6
+# Imágenes de un .docx o .pptx que se describen con la IA en el plan B (cada una es una consulta)
+MAXIMO_IMAGENES_DOCUMENTO = 6
+MAXIMO_IMAGENES_DOCX = MAXIMO_IMAGENES_DOCUMENTO
 PROMPT_FIGURA = (
     "Esta imagen forma parte de un material de clase. Descríbela en español en un máximo de "
     "cuatro frases para alguien que no puede verla: qué muestra (diagrama, gráfica, captura, "
@@ -102,6 +103,21 @@ class IngestaService:
             return "lectura"
         return "material_complementario"
 
+    def _describir_imagenes(self, ruta: str) -> tuple[list[str], int]:
+        """Describe hasta MAXIMO_IMAGENES_DOCUMENTO imágenes incrustadas con la IA."""
+        imagenes = self.lector_docs.extraer_imagenes(ruta)
+        figuras: list[str] = []
+        for numero, imagen in enumerate(imagenes[:MAXIMO_IMAGENES_DOCUMENTO], start=1):
+            try:
+                descripcion = self.llm.generar_texto_con_archivo(imagen, PROMPT_FIGURA)
+            except LLMNoDisponible:
+                raise  # sin IA (o sin cuota) no tiene sentido seguir con el documento
+            except Exception:
+                continue  # una imagen ilegible no impide procesar el resto
+            if descripcion and descripcion.strip():
+                figuras.append(f"[Figura {numero}: {descripcion.strip()}]")
+        return figuras, len(imagenes)
+
     def _generar_desde_docx(self, ruta: str, prompt: str) -> tuple[str, str | None]:
         """
         Un .docx con su texto, sus tablas y sus imágenes. Si hay conversor a PDF se envía el
@@ -120,28 +136,79 @@ class IngestaService:
                     self.conversor_pdf.borrar_temporal(pdf_temporal)
 
         texto = self.lector_docs.extraer_texto(ruta)
-        imagenes = self.lector_docs.extraer_imagenes(ruta)
-        figuras: list[str] = []
-        for numero, imagen in enumerate(imagenes[:MAXIMO_IMAGENES_DOCX], start=1):
-            try:
-                descripcion = self.llm.generar_texto_con_archivo(imagen, PROMPT_FIGURA)
-            except LLMNoDisponible:
-                raise  # sin IA (o sin cuota) no tiene sentido seguir con el documento
-            except Exception:
-                continue  # una imagen ilegible no impide procesar el resto
-            if descripcion and descripcion.strip():
-                figuras.append(f"[Figura {numero}: {descripcion.strip()}]")
+        figuras, total_imagenes = self._describir_imagenes(ruta)
         if figuras:
             texto = (
                 f"{texto}\n\nFIGURAS DEL DOCUMENTO (descritas a partir de sus imágenes):\n"
                 + "\n".join(figuras)
             )
         aviso = None
-        if len(imagenes) > MAXIMO_IMAGENES_DOCX:
+        if total_imagenes > MAXIMO_IMAGENES_DOCUMENTO:
             aviso = (
-                f"El documento tiene {len(imagenes)} imágenes y solo se interpretaron las primeras "
-                f"{MAXIMO_IMAGENES_DOCX}."
+                f"El documento tiene {total_imagenes} imágenes y solo se interpretaron las primeras "
+                f"{MAXIMO_IMAGENES_DOCUMENTO}."
             )
+        contenido = self.llm.generar_texto(f"{prompt}\n\nCONTENIDO DEL DOCUMENTO:\n{texto}")
+        return contenido, aviso
+
+    def _generar_desde_pptx(self, ruta: str, prompt: str) -> tuple[str, str | None]:
+        """
+        Una presentación .pptx. Si hay conversor a PDF (LibreOffice o Microsoft PowerPoint) se
+        envía el PDF completo. Si no, se extrae el texto y las imágenes incrustadas con python-pptx.
+        """
+        pdf_temporal = self.conversor_pdf.convertir_a_pdf(ruta) if self.conversor_pdf else None
+        if pdf_temporal:
+            try:
+                contenido = self.llm.generar_texto_con_archivo(
+                    {"mime_type": "application/pdf", "path": pdf_temporal}, prompt
+                )
+                return contenido, None
+            finally:
+                if self.conversor_pdf:
+                    self.conversor_pdf.borrar_temporal(pdf_temporal)
+
+        texto = self.lector_docs.extraer_texto(ruta)
+        texto_util = re.sub(
+            r"---\s*Diapositiva\s*\d+\s*---", "", texto, flags=re.IGNORECASE
+        ).strip()
+        figuras, total_imagenes = self._describir_imagenes(ruta)
+
+        if len(texto_util) < 200 and not figuras:
+            raise ValueError(
+                "La presentación es solo imágenes o contenido visual sin texto: "
+                "instala LibreOffice o Microsoft PowerPoint para procesarla"
+            )
+
+        if figuras:
+            texto = (
+                f"{texto}\n\nFIGURAS DEL DOCUMENTO (descritas a partir de sus imágenes):\n"
+                + "\n".join(figuras)
+            )
+            if total_imagenes > MAXIMO_IMAGENES_DOCUMENTO:
+                aviso = (
+                    "No se encontró LibreOffice ni Microsoft PowerPoint para convertir a PDF. "
+                    f"Se extrajo el texto y se interpretaron las primeras "
+                    f"{MAXIMO_IMAGENES_DOCUMENTO} de {total_imagenes} imágenes incrustadas "
+                    "(los diagramas vectoriales pueden omitirse)."
+                )
+            else:
+                etiqueta_img = (
+                    "1 imagen incrustada"
+                    if len(figuras) == 1
+                    else (f"{len(figuras)} imágenes incrustadas")
+                )
+                aviso = (
+                    "No se encontró LibreOffice ni Microsoft PowerPoint para convertir a PDF. "
+                    f"Se extrajo el texto y {etiqueta_img} "
+                    "(los diagramas vectoriales pueden omitirse)."
+                )
+        else:
+            aviso = (
+                "Se extrajo únicamente el texto de la presentación (plan B con python-pptx). "
+                "Los diagramas visuales no se pudieron procesar "
+                "(ni LibreOffice ni Microsoft PowerPoint disponibles)."
+            )
+
         contenido = self.llm.generar_texto(f"{prompt}\n\nCONTENIDO DEL DOCUMENTO:\n{texto}")
         return contenido, aviso
 
@@ -158,35 +225,7 @@ class IngestaService:
             )
 
         if ext == ".pptx":
-            pdf_temporal = None
-            if self.conversor_pdf:
-                pdf_temporal = self.conversor_pdf.convertir_a_pdf(ruta)
-
-            if pdf_temporal:
-                try:
-                    contenido = self.llm.generar_texto_con_archivo(
-                        {"mime_type": "application/pdf", "path": pdf_temporal}, prompt
-                    )
-                    return contenido, None
-                finally:
-                    if self.conversor_pdf:
-                        self.conversor_pdf.borrar_temporal(pdf_temporal)
-            else:
-                texto = self.lector_docs.extraer_texto(ruta)
-                texto_util = re.sub(
-                    r"---\s*Diapositiva\s*\d+\s*---", "", texto, flags=re.IGNORECASE
-                ).strip()
-                if len(texto_util) < 200:
-                    raise ValueError(
-                        "La presentación es solo imágenes: instala LibreOffice para procesarla"
-                    )
-
-                aviso = (
-                    "Se extrajo únicamente el texto de la presentación (plan B con python-pptx). "
-                    "Las imágenes y diagramas visuales no se pudieron procesar (LibreOffice no disponible)."
-                )
-                contenido = self.llm.generar_texto(f"{prompt}\n\nCONTENIDO DEL DOCUMENTO:\n{texto}")
-                return contenido, aviso
+            return self._generar_desde_pptx(ruta, prompt)
 
         mime = (
             "application/pdf" if ext == ".pdf" else (mimetypes.guess_type(ruta)[0] or "text/plain")
