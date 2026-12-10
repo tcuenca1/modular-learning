@@ -292,10 +292,40 @@ def test_ingestar_pptx_sin_conversor_plan_b_envia_texto_y_aviso():
 
     res = service.ingestar_archivo("presentacion.pptx", "presentacion.pptx", "Redes")
     assert "aviso" in res
-    assert "imágenes" in res["aviso"] or "imagenes" in res["aviso"]
+    assert "diagramas" in res["aviso"] or "imágenes" in res["aviso"]
+    assert "Microsoft PowerPoint" in res["aviso"]
     assert any(
         "Arquitectura de Software" in llamada.get("prompt", "")
         for llamada in fake_llm.llamadas_texto
+    )
+
+
+def test_ingestar_pptx_plan_b_describe_imagenes_incrustadas_aunque_haya_poco_texto():
+    conversor = FakeConversorPdfPort(ruta_retorno=None)
+    fake_llm = FakeLLM(texto_default="Diagrama de firewall perimetral.")
+    lector = InMemoryLectorDocumentosPort()
+    lector.materiales["visual.pptx"] = "--- Diapositiva 1 ---\nFirewall"
+    lector.imagenes["visual.pptx"] = [
+        {"mime_type": "image/png", "data": b"img1"},
+        {"mime_type": "image/jpeg", "data": b"img2"},
+    ]
+    service = IngestaService(
+        llm=fake_llm,
+        registro_repo=InMemoryRegistroMaterialesRepo(),
+        boveda_port=InMemoryBovedaPort(),
+        lector_docs=lector,
+        ajustes_port=InMemoryAjustesPort(),
+        conversor_pdf=conversor,
+    )
+
+    res = service.ingestar_archivo("visual.pptx", "visual.pptx", "Redes")
+    assert res is not None
+    assert "2 imágenes incrustadas" in res["aviso"]
+    assert sum(1 for ll in fake_llm.llamadas_texto if "archivo" in ll) == 2
+    assert any(
+        "FIGURAS DEL DOCUMENTO" in ll.get("prompt", "")
+        and "Diagrama de firewall perimetral." in ll.get("prompt", "")
+        for ll in fake_llm.llamadas_texto
     )
 
 
@@ -320,7 +350,8 @@ def test_ingestar_pptx_plan_b_sin_texto_error_no_llama_llm_ni_guarda_nota():
     )
 
     with pytest.raises(
-        ValueError, match="La presentación es solo imágenes: instala LibreOffice para procesarla"
+        ValueError,
+        match="instala LibreOffice o Microsoft PowerPoint para procesarla",
     ):
         service.ingestar_archivo("presentacion.pptx", "presentacion.pptx", "Redes")
 

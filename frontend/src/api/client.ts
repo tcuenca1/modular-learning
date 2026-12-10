@@ -1,4 +1,5 @@
 import type {
+  ActualizacionDesktopResponse,
   AvisoDatos,
   ActualizarPluginResponse,
   ActualizarUsuarioRequest,
@@ -6,6 +7,8 @@ import type {
   CrearUsuarioRequest,
   CuotasIAConfig,
   EstadoSesion,
+  ImportarNotasResponse,
+  InstalarActualizacionResponse,
   LoginRequest,
   RegistroRequest,
   DiaActividad,
@@ -251,6 +254,19 @@ export const api = {
     return handleResponse<GuardarConfigIAResponse>(res)
   },
 
+  async getActualizacionDesktop(forzar = false): Promise<ActualizacionDesktopResponse> {
+    const sufijo = forzar ? '?forzar=true' : ''
+    const res = await fetch(`${BASE_URL}/api/config/actualizacion${sufijo}`)
+    return handleResponse<ActualizacionDesktopResponse>(res)
+  },
+
+  async instalarActualizacionDesktop(): Promise<InstalarActualizacionResponse> {
+    const res = await fetch(`${BASE_URL}/api/config/actualizacion/instalar`, {
+      method: 'POST',
+    })
+    return handleResponse<InstalarActualizacionResponse>(res)
+  },
+
   // Materias
   async getMaterias(): Promise<MateriasResponse> {
     const res = await fetch(`${BASE_URL}/api/materias`)
@@ -463,6 +479,30 @@ export const api = {
     return handleResponse<NotaMarkdownDetalle>(res)
   },
 
+  async actualizarNotaMarkdown(id: string, contenido: string): Promise<NotaMarkdownDetalle> {
+    const res = await fetch(`${BASE_URL}/api/material/notas`, {
+      method: 'PUT',
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ id, contenido }),
+    })
+    return handleResponse<NotaMarkdownDetalle>(res)
+  },
+
+  async importarNotas(
+    archivo: File,
+    opciones: { materia?: string; sobrescribir?: boolean } = {}
+  ): Promise<ImportarNotasResponse> {
+    const formData = new FormData()
+    formData.append('archivo', archivo)
+    if (opciones.materia) formData.append('materia', opciones.materia)
+    if (opciones.sobrescribir) formData.append('sobrescribir', 'true')
+    const res = await fetch(`${BASE_URL}/api/material/notas/importar`, {
+      method: 'POST',
+      body: formData,
+    })
+    return handleResponse<ImportarNotasResponse>(res)
+  },
+
   async exportarNotasZip(materia?: string): Promise<{ blob: Blob; filename: string }> {
     const q = materia && materia !== '__todas__' ? `?materia=${encodeURIComponent(materia)}` : ''
     const res = await fetch(`${BASE_URL}/api/material/notas/exportar${q}`)
@@ -496,13 +536,14 @@ export const api = {
     archivo: File,
     materia: string,
     tipo: string = 'material_complementario',
-    opciones: { forzar?: boolean } = {}
+    opciones: { forzar?: boolean; alcance?: 'automatico' | 'toda_la_asignatura' } = {}
   ): Promise<IngestarResponse> {
     const formData = new FormData()
     formData.append('archivo', archivo)
     formData.append('materia', materia)
     formData.append('tipo', tipo)
     if (opciones.forzar) formData.append('forzar', 'true')
+    if (opciones.alcance) formData.append('alcance', opciones.alcance)
 
     const res = await fetch(`${BASE_URL}/api/material/ingestar`, {
       method: 'POST',

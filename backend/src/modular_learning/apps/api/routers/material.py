@@ -25,7 +25,11 @@ from modular_learning.apps.api.errores import (
     mensaje_evento_error,
     sin_rutas,
 )
-from modular_learning.apps.api.schemas import SincronizarMaterial, VaciarMaterialesRequest
+from modular_learning.apps.api.schemas import (
+    ActualizarNotaRequest,
+    SincronizarMaterial,
+    VaciarMaterialesRequest,
+)
 from modular_learning.apps.api.seguridad import modo_local
 from modular_learning.core.application.ingesta import EXTENSIONES_MATERIAL, IngestaService
 from modular_learning.core.application.materias import MateriasService
@@ -33,6 +37,27 @@ from modular_learning.core.domain.errores import Conflicto
 from modular_learning.core.domain.materias import slug_materia
 
 _CARACTERES_ZIP_INVALIDOS = re.compile(r'[<>:"/\\|?*\x00-\x1f]+')
+MAX_ARCHIVOS_ZIP_IMPORTAR = 200
+MAX_BYTES_ZIP_IMPORTAR = 20 * 1024 * 1024
+
+
+def _decodificar_markdown(crudo: bytes) -> str:
+    try:
+        return crudo.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return crudo.decode("latin-1", errors="replace")
+
+
+def _partes_seguras_zip(nombre_entrada: str) -> list[str] | None:
+    normalizado = nombre_entrada.replace("\\", "/")
+    if normalizado.startswith("/") or ":" in normalizado:
+        return None
+    partes = [p for p in normalizado.split("/") if p]
+    if not partes:
+        return None
+    if any(p in (".", "..") or p.startswith(".") or p == "__MACOSX" for p in partes):
+        return None
+    return partes
 
 
 def _segmento_zip(texto: str, respaldo: str) -> str:
@@ -80,6 +105,153 @@ def ver_nota(
     if not nota_id and not ruta:
         raise HTTPException(status_code=422, detail="Debes indicar el identificador de la nota.")
     return servicio.leer_nota(nota_id=nota_id, ruta=ruta)
+
+
+@router.put("/notas")
+def actualizar_nota(
+    body: ActualizarNotaRequest,
+    servicio: Annotated[IngestaService, Depends(get_ingesta_service)],
+) -> dict[str, Any]:
+    """Actualiza el contenido Markdown de una nota existente."""
+    return servicio.actualizar_nota(body.id, body.contenido)
+
+
+@router.post("/notas/importar")
+def importar_notas(
+    archivo: Annotated[UploadFile, File()],
+    servicio: Annotated[IngestaService, Depends(get_ingesta_service)],
+    materias_srv: Annotated[MateriasService, Depends(get_materias_service)],
+    materia: Annotated[str | None, Form()] = None,
+    sobrescribir: Annotated[bool, Form()] = False,
+) -> dict[str, Any]:
+    """
+    Importa una nota `.md` individual o un paquete `.zip` de notas (como el que genera
+    `GET /api/material/notas/exportar`) sin consumir cuota de IA.
+    """
+    nombre = os.path.basename(archivo.filename or "")
+    ext = os.path.splitext(nombre)[1].lower()
+    if ext not in (".md", ".zip"):
+        raise HTTPException(
+            status_code=400,
+            detail="Solo se admiten archivos .md o paquetes .zip de notas Markdown.",
+        )
+
+    materia_defecto = (materia or "").strip() or "General"
+    if materia_defecto == "__todas__":
+        materia_defecto = "General"
+    try:
+        materias_srv.validar_materia_recibida(materia_defecto)
+    except ValueError as e:
+        raise error_cliente(e, 422) from e
+
+    crudo = archivo.file.read(MAX_BYTES_ZIP_IMPORTAR + 1)
+    if len(crudo) > MAX_BYTES_ZIP_IMPORTAR:
+        raise HTTPException(
+            status_code=413,
+            detail="El archivo supera el límite de 20 MB para importación de notas.",
+        )
+
+    importadas = 0
+    omitidas = 0
+    errores: list[str] = []
+    materias_tocadas: set[str] = set()
+
+    if ext == ".md":
+        contenido = _decodificar_markdown(crudo)
+        res = servicio.importar_nota_markdown(
+            materia_defecto, nombre, contenido, tipo="material", sobrescribir=sobrescribir
+        )
+        if res["estado"] == "importada":
+            importadas += 1
+            materias_tocadas.add(res["materia"])
+        else:
+            omitidas += 1
+        return {
+            "importadas": importadas,
+            "omitidas": omitidas,
+            "errores": errores,
+            "materias": sorted(materias_tocadas),
+        }
+
+    try:
+        zf = zipfile.ZipFile(io.BytesIO(crudo))
+    except zipfile.BadZipFile as e:
+        raise HTTPException(
+            status_code=400, detail="El archivo .zip no es válido o está dañado."
+        ) from e
+
+    with zf:
+        total_bytes = 0
+        total_md = 0
+        for info in zf.infolist():
+            if info.is_dir():
+                continue
+            partes = _partes_seguras_zip(info.filename)
+            if not partes:
+                continue
+            nombre_item = partes[-1]
+            if not nombre_item.lower().endswith(".md"):
+                continue
+            total_md += 1
+            if total_md > MAX_ARCHIVOS_ZIP_IMPORTAR:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"El archivo .zip supera el máximo de {MAX_ARCHIVOS_ZIP_IMPORTAR} notas Markdown.",
+                )
+            total_bytes += info.file_size
+            if total_bytes > MAX_BYTES_ZIP_IMPORTAR:
+                raise HTTPException(
+                    status_code=413,
+                    detail="El contenido descomprimido del .zip supera el límite de 20 MB.",
+                )
+            if len(partes) >= 3:
+                materia_item = partes[0].strip() or materia_defecto
+                tipo_item = partes[1].strip() or "material"
+            elif len(partes) == 2:
+                materia_item = partes[0].strip() or materia_defecto
+                tipo_item = "material"
+            else:
+                materia_item = materia_defecto
+                tipo_item = "material"
+
+            try:
+                materias_srv.validar_materia_recibida(materia_item)
+            except ValueError:
+                materia_item = materia_defecto
+
+            try:
+                datos_md = zf.read(info)
+                if len(datos_md) > MAX_BYTES_ZIP_IMPORTAR:
+                    errores.append(f"{nombre_item}: excede el tamaño permitido.")
+                    continue
+                contenido_md = _decodificar_markdown(datos_md)
+                res = servicio.importar_nota_markdown(
+                    materia_item,
+                    nombre_item,
+                    contenido_md,
+                    tipo=tipo_item,
+                    sobrescribir=sobrescribir,
+                )
+                if res["estado"] == "importada":
+                    importadas += 1
+                    materias_tocadas.add(res["materia"])
+                else:
+                    omitidas += 1
+            except Exception as exc:
+                errores.append(f"{nombre_item}: {sin_rutas(str(exc))}")
+
+    if importadas == 0 and omitidas == 0 and not errores:
+        raise HTTPException(
+            status_code=400,
+            detail="El archivo .zip no contiene notas Markdown (.md) válidas.",
+        )
+
+    return {
+        "importadas": importadas,
+        "omitidas": omitidas,
+        "errores": errores,
+        "materias": sorted(materias_tocadas),
+    }
 
 
 @router.get("/notas/exportar")
@@ -206,6 +378,7 @@ def ingestar_material(
     materias_srv: Annotated[MateriasService, Depends(get_materias_service)],
     tipo: Annotated[str, Form()] = "material_complementario",
     forzar: Annotated[bool, Form()] = False,
+    alcance: Annotated[str, Form()] = "automatico",
 ) -> dict[str, Any]:
     nombre = os.path.basename(archivo.filename or "material")
     ext = os.path.splitext(nombre)[1].lower()
@@ -233,7 +406,13 @@ def ingestar_material(
                 f.write(bloque)
         try:
             return servicio.ingestar_archivo(
-                ruta, nombre, materia_limpia, tipo, forzar=forzar, sha256=hasher.hexdigest()
+                ruta,
+                nombre,
+                materia_limpia,
+                tipo,
+                forzar=forzar,
+                sha256=hasher.hexdigest(),
+                alcance=alcance,
             )
         except Conflicto:
             raise

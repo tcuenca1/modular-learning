@@ -5,6 +5,36 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Sin publicar]
 
+## [2.2.0] - 2026-12-09
+
+### Añadido
+- Conversión nativa a PDF en Windows mediante Microsoft Office COM (`ConversorOfficeWindows` para
+  PowerPoint `.pptx`/`.ppt` y Word `.docx`/`.doc`) como respaldo automático de LibreOffice
+  (`ConversorPdfCompuesto`), sin abrir ventanas ni consolas visibles y respetando documentos ya
+  abiertos por el usuario.
+- Extracción y descripción con IA de imágenes incrustadas en presentaciones `.pptx` (hasta 6,
+  igual que en `.docx`) cuando no hay LibreOffice ni Microsoft PowerPoint disponibles.
+- Alineación curricular multi-clase y de asignatura completa: muestreo estructurado del documento
+  completo (índice de encabezados + inicio, medio y final), alcances `clase`, `varias_clases` y
+  `toda_la_asignatura`, selector rápido de **Alcance** (`Automático (IA)` vs `Toda la asignatura`)
+  en la subida de material, e integración en las tutorías y guías offline de todas las clases
+  vinculadas.
+- Actualizador integrado para la aplicación de escritorio vía GitHub Releases: comprobación en
+  segundo plano (`GET /api/config/actualizacion`), banner discreto con botón **Actualizar ahora**,
+  descarga con verificación estricta SHA-256 contra `SHA256SUMS.txt` (`POST /api/config/actualizacion/instalar`),
+  lanzamiento del instalador con cierre limpio de la app y botón manual **Buscar actualizaciones**
+  en Configuración.
+- Editor de notas Markdown integrado en `VisorNota` (`PUT /api/material/notas`) con pestañas
+  **Escribir / Vista previa**, atajo `Ctrl+S`/`Cmd+S`, aviso de cambios sin guardar y sincronización
+  con el almacén y la bóveda de Obsidian en modo escritorio.
+- Importación de notas Markdown (`.md` individuales y paquetes `.zip` de respaldo) sin consumir
+  cuota de IA (`POST /api/material/notas/importar`), con protección contra rutas inseguras, omisión
+  de duplicados por defecto y botones en Material y Configuración.
+
+### Cambiado
+- `ConversorLibreOffice` añade `CREATE_NO_WINDOW` en Windows para evitar parpadeos de consola en
+  la aplicación de escritorio.
+
 ## [2.1.0] - 2026-12-06
 
 ### Añadido

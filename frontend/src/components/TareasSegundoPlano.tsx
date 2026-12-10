@@ -42,6 +42,9 @@ export function TareasSegundoPlanoProvider({ children }: { children: ReactNode }
   // --- Subida múltiple de material ---
   const [colaSubida, setColaSubida] = useState<ArchivoEnCola[]>([])
   const [uploadTipo, setUploadTipo] = useState('material_complementario')
+  const [uploadAlcance, setUploadAlcance] = useState<'automatico' | 'toda_la_asignatura'>(
+    'automatico'
+  )
   const [subiendoMaterial, setSubiendoMaterial] = useState(false)
   const [progresoSubida, setProgresoSubida] = useState<ProgresoSubidaMaterial | null>(null)
   const [versionMaterial, setVersionMaterial] = useState(0)
@@ -122,7 +125,9 @@ export function TareasSegundoPlanoProvider({ children }: { children: ReactNode }
         )
 
         try {
-          const res = await api.ingestarArchivo(actual.file, materiaDestino, uploadTipo)
+          const res = await api.ingestarArchivo(actual.file, materiaDestino, uploadTipo, {
+            alcance: uploadAlcance,
+          })
           exitosos++
           setColaSubida((prev) =>
             prev.map((item) =>
@@ -174,7 +179,7 @@ export function TareasSegundoPlanoProvider({ children }: { children: ReactNode }
         })
       }
     },
-    [uploadTipo]
+    [uploadTipo, uploadAlcance]
   )
 
   const forzarArchivo = useCallback(
@@ -197,6 +202,7 @@ export function TareasSegundoPlanoProvider({ children }: { children: ReactNode }
       try {
         const res = await api.ingestarArchivo(objetivo.file, materiaDestino, uploadTipo, {
           forzar: true,
+          alcance: uploadAlcance,
         })
         setColaSubida((prev) =>
           prev.map((item) =>
@@ -225,7 +231,7 @@ export function TareasSegundoPlanoProvider({ children }: { children: ReactNode }
         setProgresoSubida(null)
       }
     },
-    [subiendoMaterial, uploadTipo]
+    [subiendoMaterial, uploadTipo, uploadAlcance]
   )
 
   // --- Generación de guías offline ---
@@ -413,6 +419,8 @@ export function TareasSegundoPlanoProvider({ children }: { children: ReactNode }
       colaSubida,
       uploadTipo,
       setUploadTipo,
+      uploadAlcance,
+      setUploadAlcance,
       subiendoMaterial,
       progresoSubida,
       versionMaterial,
@@ -444,6 +452,7 @@ export function TareasSegundoPlanoProvider({ children }: { children: ReactNode }
     [
       colaSubida,
       uploadTipo,
+      uploadAlcance,
       subiendoMaterial,
       progresoSubida,
       versionMaterial,

@@ -177,10 +177,42 @@ export interface IngestarResponse {
   contenido_md: string
   aviso?: string
   alineacion?: {
+    alcance?: 'clase' | 'varias_clases' | 'toda_la_asignatura' | string
     clase_asignada?: number | string
     peso_afinidad?: number
+    clases_asignadas?: {
+      clase: number
+      peso_afinidad: number
+      subtemas?: string[]
+    }[]
     [key: string]: unknown
   }
+}
+
+export interface ImportarNotasResponse {
+  importadas: number
+  omitidas: number
+  errores: string[]
+  materias: string[]
+}
+
+export interface ActualizacionDesktopResponse {
+  disponible: boolean
+  version_actual: string
+  version_nueva?: string
+  notas?: string
+  url_release?: string
+  descarga_url?: string | null
+  nombre_instalador?: string | null
+  sha256_url?: string | null
+  publicado_en?: string | null
+  error?: string
+}
+
+export interface InstalarActualizacionResponse {
+  ok: boolean
+  version_nueva?: string
+  mensaje: string
 }
 
 export interface SincronizarEvento {

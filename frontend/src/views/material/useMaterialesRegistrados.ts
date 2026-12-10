@@ -72,6 +72,9 @@ export function useSubida(materiaDestino: string, cargarRegistrados: () => Promi
   const global = useTareasSegundoPlano()
   const [colaLocal, setColaLocal] = useState<ArchivoEnCola[]>([])
   const [tipoLocal, setTipoLocal] = useState('material_complementario')
+  const [alcanceLocal, setAlcanceLocal] = useState<'automatico' | 'toda_la_asignatura'>(
+    'automatico'
+  )
   const [subiendoLocal, setSubiendoLocal] = useState(false)
   const [progresoLocal, setProgresoLocal] = useState<{
     actual: number
@@ -90,6 +93,8 @@ export function useSubida(materiaDestino: string, cargarRegistrados: () => Promi
   const colaSubida = global ? global.colaSubida : colaLocal
   const uploadTipo = global ? global.uploadTipo : tipoLocal
   const setUploadTipo = global ? global.setUploadTipo : setTipoLocal
+  const uploadAlcance = global ? global.uploadAlcance : alcanceLocal
+  const setUploadAlcance = global ? global.setUploadAlcance : setAlcanceLocal
   const subiendo = global ? global.subiendoMaterial : subiendoLocal
   const progresoSubida = global ? global.progresoSubida : progresoLocal
 
@@ -180,7 +185,9 @@ export function useSubida(materiaDestino: string, cargarRegistrados: () => Promi
       )
 
       try {
-        const res = await api.ingestarArchivo(actual.file, materiaDestino, uploadTipo)
+        const res = await api.ingestarArchivo(actual.file, materiaDestino, uploadTipo, {
+          alcance: uploadAlcance,
+        })
         exitosos++
         setColaLocal((prev) =>
           prev.map((item) =>
@@ -251,6 +258,7 @@ export function useSubida(materiaDestino: string, cargarRegistrados: () => Promi
     try {
       const res = await api.ingestarArchivo(objetivo.file, materiaDestino, uploadTipo, {
         forzar: true,
+        alcance: uploadAlcance,
       })
       setColaLocal((prev) =>
         prev.map((item) =>
@@ -285,6 +293,8 @@ export function useSubida(materiaDestino: string, cargarRegistrados: () => Promi
     estadoCola,
     uploadTipo,
     setUploadTipo,
+    uploadAlcance,
+    setUploadAlcance,
     subiendo,
     progresoSubida,
     agregarArchivos,

@@ -32,8 +32,9 @@ from modular_learning.core.ports.repositorios import (
 logger = logging.getLogger(__name__)
 
 EXTENSIONES_MATERIAL = (".pdf", ".docx", ".txt", ".md", ".pptx")
-# Imágenes de un .docx que se describen con la IA (cada una es una consulta)
-MAXIMO_IMAGENES_DOCX = 6
+# Imágenes de un .docx o .pptx que se describen con la IA en el plan B (cada una es una consulta)
+MAXIMO_IMAGENES_DOCUMENTO = 6
+MAXIMO_IMAGENES_DOCX = MAXIMO_IMAGENES_DOCUMENTO
 PROMPT_FIGURA = (
     "Esta imagen forma parte de un material de clase. Descríbela en español en un máximo de "
     "cuatro frases para alguien que no puede verla: qué muestra (diagrama, gráfica, captura, "
@@ -102,6 +103,21 @@ class IngestaService:
             return "lectura"
         return "material_complementario"
 
+    def _describir_imagenes(self, ruta: str) -> tuple[list[str], int]:
+        """Describe hasta MAXIMO_IMAGENES_DOCUMENTO imágenes incrustadas con la IA."""
+        imagenes = self.lector_docs.extraer_imagenes(ruta)
+        figuras: list[str] = []
+        for numero, imagen in enumerate(imagenes[:MAXIMO_IMAGENES_DOCUMENTO], start=1):
+            try:
+                descripcion = self.llm.generar_texto_con_archivo(imagen, PROMPT_FIGURA)
+            except LLMNoDisponible:
+                raise  # sin IA (o sin cuota) no tiene sentido seguir con el documento
+            except Exception:
+                continue  # una imagen ilegible no impide procesar el resto
+            if descripcion and descripcion.strip():
+                figuras.append(f"[Figura {numero}: {descripcion.strip()}]")
+        return figuras, len(imagenes)
+
     def _generar_desde_docx(self, ruta: str, prompt: str) -> tuple[str, str | None]:
         """
         Un .docx con su texto, sus tablas y sus imágenes. Si hay conversor a PDF se envía el
@@ -120,28 +136,79 @@ class IngestaService:
                     self.conversor_pdf.borrar_temporal(pdf_temporal)
 
         texto = self.lector_docs.extraer_texto(ruta)
-        imagenes = self.lector_docs.extraer_imagenes(ruta)
-        figuras: list[str] = []
-        for numero, imagen in enumerate(imagenes[:MAXIMO_IMAGENES_DOCX], start=1):
-            try:
-                descripcion = self.llm.generar_texto_con_archivo(imagen, PROMPT_FIGURA)
-            except LLMNoDisponible:
-                raise  # sin IA (o sin cuota) no tiene sentido seguir con el documento
-            except Exception:
-                continue  # una imagen ilegible no impide procesar el resto
-            if descripcion and descripcion.strip():
-                figuras.append(f"[Figura {numero}: {descripcion.strip()}]")
+        figuras, total_imagenes = self._describir_imagenes(ruta)
         if figuras:
             texto = (
                 f"{texto}\n\nFIGURAS DEL DOCUMENTO (descritas a partir de sus imágenes):\n"
                 + "\n".join(figuras)
             )
         aviso = None
-        if len(imagenes) > MAXIMO_IMAGENES_DOCX:
+        if total_imagenes > MAXIMO_IMAGENES_DOCUMENTO:
             aviso = (
-                f"El documento tiene {len(imagenes)} imágenes y solo se interpretaron las primeras "
-                f"{MAXIMO_IMAGENES_DOCX}."
+                f"El documento tiene {total_imagenes} imágenes y solo se interpretaron las primeras "
+                f"{MAXIMO_IMAGENES_DOCUMENTO}."
             )
+        contenido = self.llm.generar_texto(f"{prompt}\n\nCONTENIDO DEL DOCUMENTO:\n{texto}")
+        return contenido, aviso
+
+    def _generar_desde_pptx(self, ruta: str, prompt: str) -> tuple[str, str | None]:
+        """
+        Una presentación .pptx. Si hay conversor a PDF (LibreOffice o Microsoft PowerPoint) se
+        envía el PDF completo. Si no, se extrae el texto y las imágenes incrustadas con python-pptx.
+        """
+        pdf_temporal = self.conversor_pdf.convertir_a_pdf(ruta) if self.conversor_pdf else None
+        if pdf_temporal:
+            try:
+                contenido = self.llm.generar_texto_con_archivo(
+                    {"mime_type": "application/pdf", "path": pdf_temporal}, prompt
+                )
+                return contenido, None
+            finally:
+                if self.conversor_pdf:
+                    self.conversor_pdf.borrar_temporal(pdf_temporal)
+
+        texto = self.lector_docs.extraer_texto(ruta)
+        texto_util = re.sub(
+            r"---\s*Diapositiva\s*\d+\s*---", "", texto, flags=re.IGNORECASE
+        ).strip()
+        figuras, total_imagenes = self._describir_imagenes(ruta)
+
+        if len(texto_util) < 200 and not figuras:
+            raise ValueError(
+                "La presentación es solo imágenes o contenido visual sin texto: "
+                "instala LibreOffice o Microsoft PowerPoint para procesarla"
+            )
+
+        if figuras:
+            texto = (
+                f"{texto}\n\nFIGURAS DEL DOCUMENTO (descritas a partir de sus imágenes):\n"
+                + "\n".join(figuras)
+            )
+            if total_imagenes > MAXIMO_IMAGENES_DOCUMENTO:
+                aviso = (
+                    "No se encontró LibreOffice ni Microsoft PowerPoint para convertir a PDF. "
+                    f"Se extrajo el texto y se interpretaron las primeras "
+                    f"{MAXIMO_IMAGENES_DOCUMENTO} de {total_imagenes} imágenes incrustadas "
+                    "(los diagramas vectoriales pueden omitirse)."
+                )
+            else:
+                etiqueta_img = (
+                    "1 imagen incrustada"
+                    if len(figuras) == 1
+                    else (f"{len(figuras)} imágenes incrustadas")
+                )
+                aviso = (
+                    "No se encontró LibreOffice ni Microsoft PowerPoint para convertir a PDF. "
+                    f"Se extrajo el texto y {etiqueta_img} "
+                    "(los diagramas vectoriales pueden omitirse)."
+                )
+        else:
+            aviso = (
+                "Se extrajo únicamente el texto de la presentación (plan B con python-pptx). "
+                "Los diagramas visuales no se pudieron procesar "
+                "(ni LibreOffice ni Microsoft PowerPoint disponibles)."
+            )
+
         contenido = self.llm.generar_texto(f"{prompt}\n\nCONTENIDO DEL DOCUMENTO:\n{texto}")
         return contenido, aviso
 
@@ -158,35 +225,7 @@ class IngestaService:
             )
 
         if ext == ".pptx":
-            pdf_temporal = None
-            if self.conversor_pdf:
-                pdf_temporal = self.conversor_pdf.convertir_a_pdf(ruta)
-
-            if pdf_temporal:
-                try:
-                    contenido = self.llm.generar_texto_con_archivo(
-                        {"mime_type": "application/pdf", "path": pdf_temporal}, prompt
-                    )
-                    return contenido, None
-                finally:
-                    if self.conversor_pdf:
-                        self.conversor_pdf.borrar_temporal(pdf_temporal)
-            else:
-                texto = self.lector_docs.extraer_texto(ruta)
-                texto_util = re.sub(
-                    r"---\s*Diapositiva\s*\d+\s*---", "", texto, flags=re.IGNORECASE
-                ).strip()
-                if len(texto_util) < 200:
-                    raise ValueError(
-                        "La presentación es solo imágenes: instala LibreOffice para procesarla"
-                    )
-
-                aviso = (
-                    "Se extrajo únicamente el texto de la presentación (plan B con python-pptx). "
-                    "Las imágenes y diagramas visuales no se pudieron procesar (LibreOffice no disponible)."
-                )
-                contenido = self.llm.generar_texto(f"{prompt}\n\nCONTENIDO DEL DOCUMENTO:\n{texto}")
-                return contenido, aviso
+            return self._generar_desde_pptx(ruta, prompt)
 
         mime = (
             "application/pdf" if ext == ".pdf" else (mimetypes.guess_type(ruta)[0] or "text/plain")
@@ -197,19 +236,27 @@ class IngestaService:
         )
 
     def _alinear_con_cronograma(
-        self, materia: str, contenido_md: str, nombre_archivo: str
+        self,
+        materia: str,
+        contenido_md: str,
+        nombre_archivo: str,
+        alcance: str = "automatico",
     ) -> dict[str, Any]:
         """
-        Asigna el material a la clase más afín y lo guarda en el cronograma. La IA decide
-        sobre una copia (tarda segundos); el cambio se aplica después sobre el cronograma
-        actual de forma atómica, para no pisar lo que se haya editado mientras tanto.
+        Asigna el material a una, varias o todas las clases del cronograma. Si `alcance` es
+        `"toda_la_asignatura"`, se vincula directamente a todas las clases sin consultar a la IA.
+        En modo `"automatico"`, la IA decide sobre una copia y el cambio se aplica después de
+        forma atómica sobre el cronograma actual.
         """
         if not self.cronograma_repo:
             return {}
         copia = copy.deepcopy(self.cronograma_repo.obtener_cronograma(materia) or [])
-        resultado = alineador_curricular.asignar_material_a_clase(
-            copia, contenido_md, nombre_archivo, llm=self.llm
-        )
+        if alcance == "toda_la_asignatura":
+            resultado = alineador_curricular.asignar_a_toda_la_asignatura(copia, nombre_archivo)
+        else:
+            resultado = alineador_curricular.asignar_material_a_clase(
+                copia, contenido_md, nombre_archivo, llm=self.llm
+            )
         if resultado.get("asignado") is True:
 
             def asignar(clases: list[dict[str, Any]]) -> None:
@@ -246,6 +293,7 @@ class IngestaService:
         *,
         forzar: bool = False,
         sha256: str | None = None,
+        alcance: str = "automatico",
     ) -> dict[str, Any]:
         """Ingesta un archivo individual, extrae contenido anonimizado y lo sincroniza."""
         materia = self._nombre_materia(materia)
@@ -300,9 +348,14 @@ class IngestaService:
             huella_texto=huella or None,
         )
 
+        alcance_normalizado = (
+            "toda_la_asignatura" if alcance == "toda_la_asignatura" else "automatico"
+        )
         alineacion: dict[str, Any] = {}
         try:
-            alineacion = self._alinear_con_cronograma(materia, contenido_md, nombre_original)
+            alineacion = self._alinear_con_cronograma(
+                materia, contenido_md, nombre_original, alcance=alcance_normalizado
+            )
         except Exception as e:
             logger.warning("No se pudo alinear '%s' con el cronograma: %s", nombre_original, e)
             alineacion = {"error": str(e)}
@@ -512,6 +565,74 @@ class IngestaService:
         if nota is None:
             raise NoEncontrado("Nota no encontrada.")
         return nota
+
+    def actualizar_nota(self, nota_id: str, contenido: str) -> dict[str, Any]:
+        """Actualiza el contenido Markdown de una nota existente; 404 si no existe."""
+        actualizada = self.boveda_port.actualizar_nota(nota_id, contenido)
+        if actualizada is None:
+            raise NoEncontrado("Nota no encontrada.")
+        return actualizada
+
+    def importar_nota_markdown(
+        self,
+        materia: str,
+        nombre_archivo: str,
+        contenido: str,
+        *,
+        tipo: str = "material",
+        sobrescribir: bool = False,
+    ) -> dict[str, Any]:
+        """
+        Importa una nota Markdown ya redactada directamente a la bóveda/almacén sin invocar a la IA.
+        Si ya existe una nota con el mismo nombre y tipo en esa asignatura y `sobrescribir` es
+        False, la omite para evitar duplicados.
+        """
+        materia_limpia = self._nombre_materia((materia or "").strip() or "General")
+        if self.materia_repo:
+            self.materia_repo.agregar_materia(materia_limpia)
+
+        nombre_base = os.path.splitext(os.path.basename(nombre_archivo))[0].strip() or "nota"
+        archivo_md = f"{nombre_base}.md"
+        tipo_norm = (tipo or "material").strip().lower()
+        if tipo_norm in ("tutoria", "tutorías", "tutorias"):
+            subcarpeta = "Tutoria"
+            tipo_efectivo = "tutoria"
+        elif tipo_norm in ("proyecto", "proyectos"):
+            subcarpeta = "Proyectos"
+            tipo_efectivo = "proyecto"
+        else:
+            subcarpeta = "Material"
+            tipo_efectivo = "material"
+
+        if not sobrescribir:
+            existentes = self.boveda_port.listar_notas(materia=materia_limpia, tipo=tipo_efectivo)
+            if any(str(n.get("archivo") or "").lower() == archivo_md.lower() for n in existentes):
+                return {
+                    "estado": "omitida",
+                    "archivo": archivo_md,
+                    "materia": materia_limpia,
+                    "tipo": tipo_efectivo,
+                }
+
+        ruta_boveda = self.ajustes_port.ruta_boveda()
+        ruta_guardada = self.boveda_port.guardar_nota(
+            materia_limpia, subcarpeta, nombre_base, contenido, ruta_boveda
+        )
+        if tipo_efectivo == "material" and not self.registro_repo.verificar_material_ingestado(
+            archivo_md
+        ):
+            self.registro_repo.registrar_material(
+                archivo_md,
+                materia_limpia,
+                nota=ruta_guardada,
+            )
+        return {
+            "estado": "importada",
+            "archivo": archivo_md,
+            "materia": materia_limpia,
+            "tipo": tipo_efectivo,
+            "ruta": ruta_guardada,
+        }
 
 
 __all__ = [

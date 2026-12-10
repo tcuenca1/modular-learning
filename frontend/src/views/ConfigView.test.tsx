@@ -57,7 +57,7 @@ describe('ConfigView y AjustesView · modo web puro vs modo local', () => {
     const usuario = userEvent.setup()
     render(<ConfigView />)
 
-    expect(await screen.findByText('Exportar notas')).toBeInTheDocument()
+    expect(await screen.findByText('Notas: exportar e importar')).toBeInTheDocument()
     expect(screen.queryByLabelText(/Carpeta de material/i)).not.toBeInTheDocument()
     expect(screen.queryByLabelText(/Obsidian/i)).not.toBeInTheDocument()
 
@@ -101,7 +101,7 @@ describe('ConfigView y AjustesView · modo web puro vs modo local', () => {
       </MemoryRouter>
     )
 
-    expect(await screen.findByText('Exportar notas')).toBeInTheDocument()
+    expect(await screen.findByText('Notas: exportar e importar')).toBeInTheDocument()
     expect(screen.queryByRole('tab', { name: /Plugins/i })).not.toBeInTheDocument()
     expect(screen.queryByTestId('plugins-stub')).not.toBeInTheDocument()
   })

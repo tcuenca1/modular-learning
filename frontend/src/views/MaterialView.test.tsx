@@ -148,10 +148,10 @@ describe('MaterialView · materiales', () => {
     const { container } = render(<MaterialView embebido materiaFiltro="Redes" />)
     await screen.findByText('subredes.pdf')
 
-    // Solo existe el selector de Tipo (sin selector duplicado de asignatura)
+    // Existen los selectores de Tipo y Alcance (sin selector duplicado de asignatura)
     const selectores = screen.getAllByRole('combobox')
-    expect(selectores).toHaveLength(1)
-    await usuario.selectOptions(selectores[0], 'actividad')
+    expect(selectores).toHaveLength(2)
+    await usuario.selectOptions(screen.getByLabelText(/Tipo:/i), 'actividad')
 
     const f1 = new File(['a'], 'tema1.pdf', { type: 'application/pdf' })
     const f2 = new File(['b'], 'tema2.md', { type: 'text/markdown' })
@@ -172,8 +172,12 @@ describe('MaterialView · materiales', () => {
     await usuario.click(botonSubir)
 
     await waitFor(() => expect(api.ingestarArchivo).toHaveBeenCalledTimes(2))
-    expect(api.ingestarArchivo).toHaveBeenNthCalledWith(1, f1, 'Redes', 'actividad')
-    expect(api.ingestarArchivo).toHaveBeenNthCalledWith(2, f2, 'Redes', 'actividad')
+    expect(api.ingestarArchivo).toHaveBeenNthCalledWith(1, f1, 'Redes', 'actividad', {
+      alcance: 'automatico',
+    })
+    expect(api.ingestarArchivo).toHaveBeenNthCalledWith(2, f2, 'Redes', 'actividad', {
+      alcance: 'automatico',
+    })
     expect(await screen.findByText(/Clase 3 \(80%\)/)).toBeInTheDocument()
     expect(await screen.findByText(/Clase 4 \(90%\)/)).toBeInTheDocument()
   })

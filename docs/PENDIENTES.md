@@ -19,13 +19,11 @@ antes de arreglarlo**; si no se reproduce, anótalo y no cambies nada.
   todo los parciales), ajustar `core/prompts/04_extraccion_silabo.md`.
 - **Ronda de agentes con navegador** (novato, móvil y accesibilidad).
 
-## 2. Producto y mejoras acordadas (v2.2.0)
+## 2. Producto y mejoras acordadas (próximas versiones)
 
 - **Enlace opcional de cuenta Web ↔ Desktop:** permitir usar la App Desktop sin cuenta
   (local-first) o iniciar sesión contra la instancia web para sincronizar asignaturas,
   cronogramas, progreso, repaso y notas entre ordenador y navegador/móvil.
-- **Editor de notas `.md` integrado** directamente en el visor web y desktop (hoy solo se leen y
-  descargan).
 - **Página de Privacidad y Términos** para la web pública en Render antes de abrir el registro a
   terceros (datos almacenados, envío al proveedor de IA y borrado de cuenta).
 - **Firma de código open-source** para el instalador Windows (evaluar solicitud en SignPath

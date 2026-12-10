@@ -48,5 +48,9 @@ class BovedaNotasPort(ABC):
     ) -> dict[str, Any] | None:
         """Devuelve una nota Markdown con su contenido por `nota_id` o `ruta`, o None si no existe."""
 
+    @abstractmethod
+    def actualizar_nota(self, nota_id: str, contenido: str) -> dict[str, Any] | None:
+        """Actualiza el contenido Markdown de una nota existente por `nota_id`, o None si no existe."""
+
 
 __all__ = ["BovedaNotasPort"]

@@ -117,7 +117,7 @@ La cuenta debe existir (la de administrador se crea al arrancar el servidor). `-
 
 - **Carpetas locales:** el escaneo y la ingesta desde carpetas no existen; el material se sube archivo a archivo desde la web.
 - **Documentos `.docx`:** sin LibreOffice se envía el texto con sus tablas y la IA describe cada imagen por separado (hasta 6 por documento; cada una cuenta como una consulta).
-- **Presentaciones `.pptx`:** la imagen no incluye LibreOffice, así que se extrae solo el texto, las tablas y las notas del orador.
+- **Presentaciones `.pptx`:** la imagen no incluye LibreOffice, así que se extrae el texto, las tablas, las notas del orador y la IA describe las imágenes incrustadas (hasta 6 por presentación; los diagramas vectoriales/SmartArt pueden omitirse).
 - **Notas en Markdown:** se escriben en el disco temporal del contenedor y se pierden al reiniciar en el plan gratuito. Las clases y las tarjetas de repaso sí quedan en la base.
 - **Tutoría en curso:** se guarda en la base de la cuenta (`tutoria/sesiones/`) tras cada paso y cada duda; si el servicio se duerme o reinicia, se retoma donde estaba y los pasos ya explicados no vuelven a consultar a la IA. Una tutoría sin actividad en 7 días caduca y se borra al empezar la siguiente. Lo que estuviera generándose justo en el reinicio se pide de nuevo.
 

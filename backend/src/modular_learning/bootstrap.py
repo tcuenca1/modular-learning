@@ -33,7 +33,7 @@ from modular_learning.core.ports.repositorios import (
     MateriaRepo,
     RegistroMaterialesRepo,
 )
-from modular_learning.infrastructure.documents.conversor_libreoffice import ConversorLibreOffice
+from modular_learning.infrastructure.documents.conversor_pdf import ConversorPdfCompuesto
 from modular_learning.infrastructure.documents.lector_documentos import LectorDocumentosLocal
 from modular_learning.infrastructure.llm.cuota import ContadorUsoIA, LLMConCuota
 from modular_learning.infrastructure.llm.gestor_llm import obtener_llm
@@ -160,7 +160,7 @@ def build_container(
         escribir_en_disco=escribir_en_disco,
     )
     lector_docs = LectorDocumentosLocal()
-    conversor_pdf = ConversorLibreOffice()
+    conversor_pdf = ConversorPdfCompuesto()
     tarjetas_repo = JsonTarjetasRepo()
     historial_repo = JsonHistorialRepo()
     guias_repo = JsonGuiasRepo()

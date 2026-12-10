@@ -45,5 +45,15 @@ class PuenteEscritorio:
             return False
         return bool(webbrowser.open(limpia))
 
+    def cerrar_app(self) -> bool:
+        """Cierra la ventana de escritorio limpiamente (p. ej. tras lanzar el instalador)."""
+        if self._ventana is None:
+            return False
+        try:
+            self._ventana.destroy()
+            return True
+        except Exception:
+            return False
+
 
 __all__ = ["PuenteEscritorio"]

@@ -37,7 +37,7 @@ Tiene dos interfaces sobre el mismo núcleo: una **web** (`ml-web`) y una **lín
 - **Python** 3.10 o superior.
 - **Node.js** 22 o superior y **npm** (para compilar la web).
 - **Clave de API de Google Gemini.** Se obtiene en [Google AI Studio](https://aistudio.google.com/), que ofrece un nivel gratuito con límites de uso. Sin clave la aplicación arranca y puedes ver asignaturas, cronogramas y progreso, pero la tutoría, los cuestionarios, la ingesta de material y la lectura de sílabos no funcionan (la web lo avisa en Ajustes).
-- **LibreOffice** (opcional): mejora la lectura de presentaciones `.pptx`. Sin él se extrae solo el texto.
+- **LibreOffice o Microsoft Office** (opcional): convierte presentaciones `.pptx` y documentos `.docx` a PDF antes de enviarlos a la IA (en Windows detecta Microsoft PowerPoint y Word automáticamente si no hay LibreOffice). Sin ellos se extrae el texto y hasta 6 imágenes incrustadas.
 
 Gemini es el proveedor por defecto. También puedes usar cualquier API compatible con la de OpenAI (OpenAI, Groq, OpenRouter, DeepSeek o un modelo local con Ollama o LM Studio) con `ML_PROVEEDOR_IA=openai`; ver [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md#proveedor-de-ia). Esa vía está probada contra un servidor simulado; la calidad de las respuestas depende del modelo que elijas.
 

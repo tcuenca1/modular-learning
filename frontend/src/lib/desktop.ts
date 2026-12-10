@@ -6,6 +6,7 @@
 export interface PuentePyWebView {
   elegir_carpeta: (titulo?: string) => Promise<string | null>
   abrir_externo: (url: string) => Promise<boolean>
+  cerrar_app?: () => Promise<boolean>
 }
 
 declare global {
@@ -40,6 +41,18 @@ export function abrirEnlaceExterno(url: string): boolean {
   }
   void api.abrir_externo(url)
   return true
+}
+
+export async function cerrarAppDesktop(): Promise<boolean> {
+  const api = typeof window !== 'undefined' ? window.pywebview?.api : undefined
+  if (!api || typeof api.cerrar_app !== 'function') {
+    return false
+  }
+  try {
+    return Boolean(await api.cerrar_app())
+  } catch {
+    return false
+  }
 }
 
 /**
