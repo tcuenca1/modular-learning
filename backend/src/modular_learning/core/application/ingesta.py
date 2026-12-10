@@ -236,19 +236,27 @@ class IngestaService:
         )
 
     def _alinear_con_cronograma(
-        self, materia: str, contenido_md: str, nombre_archivo: str
+        self,
+        materia: str,
+        contenido_md: str,
+        nombre_archivo: str,
+        alcance: str = "automatico",
     ) -> dict[str, Any]:
         """
-        Asigna el material a la clase más afín y lo guarda en el cronograma. La IA decide
-        sobre una copia (tarda segundos); el cambio se aplica después sobre el cronograma
-        actual de forma atómica, para no pisar lo que se haya editado mientras tanto.
+        Asigna el material a una, varias o todas las clases del cronograma. Si `alcance` es
+        `"toda_la_asignatura"`, se vincula directamente a todas las clases sin consultar a la IA.
+        En modo `"automatico"`, la IA decide sobre una copia y el cambio se aplica después de
+        forma atómica sobre el cronograma actual.
         """
         if not self.cronograma_repo:
             return {}
         copia = copy.deepcopy(self.cronograma_repo.obtener_cronograma(materia) or [])
-        resultado = alineador_curricular.asignar_material_a_clase(
-            copia, contenido_md, nombre_archivo, llm=self.llm
-        )
+        if alcance == "toda_la_asignatura":
+            resultado = alineador_curricular.asignar_a_toda_la_asignatura(copia, nombre_archivo)
+        else:
+            resultado = alineador_curricular.asignar_material_a_clase(
+                copia, contenido_md, nombre_archivo, llm=self.llm
+            )
         if resultado.get("asignado") is True:
 
             def asignar(clases: list[dict[str, Any]]) -> None:
@@ -285,6 +293,7 @@ class IngestaService:
         *,
         forzar: bool = False,
         sha256: str | None = None,
+        alcance: str = "automatico",
     ) -> dict[str, Any]:
         """Ingesta un archivo individual, extrae contenido anonimizado y lo sincroniza."""
         materia = self._nombre_materia(materia)
@@ -339,9 +348,14 @@ class IngestaService:
             huella_texto=huella or None,
         )
 
+        alcance_normalizado = (
+            "toda_la_asignatura" if alcance == "toda_la_asignatura" else "automatico"
+        )
         alineacion: dict[str, Any] = {}
         try:
-            alineacion = self._alinear_con_cronograma(materia, contenido_md, nombre_original)
+            alineacion = self._alinear_con_cronograma(
+                materia, contenido_md, nombre_original, alcance=alcance_normalizado
+            )
         except Exception as e:
             logger.warning("No se pudo alinear '%s' con el cronograma: %s", nombre_original, e)
             alineacion = {"error": str(e)}
@@ -551,6 +565,74 @@ class IngestaService:
         if nota is None:
             raise NoEncontrado("Nota no encontrada.")
         return nota
+
+    def actualizar_nota(self, nota_id: str, contenido: str) -> dict[str, Any]:
+        """Actualiza el contenido Markdown de una nota existente; 404 si no existe."""
+        actualizada = self.boveda_port.actualizar_nota(nota_id, contenido)
+        if actualizada is None:
+            raise NoEncontrado("Nota no encontrada.")
+        return actualizada
+
+    def importar_nota_markdown(
+        self,
+        materia: str,
+        nombre_archivo: str,
+        contenido: str,
+        *,
+        tipo: str = "material",
+        sobrescribir: bool = False,
+    ) -> dict[str, Any]:
+        """
+        Importa una nota Markdown ya redactada directamente a la bóveda/almacén sin invocar a la IA.
+        Si ya existe una nota con el mismo nombre y tipo en esa asignatura y `sobrescribir` es
+        False, la omite para evitar duplicados.
+        """
+        materia_limpia = self._nombre_materia((materia or "").strip() or "General")
+        if self.materia_repo:
+            self.materia_repo.agregar_materia(materia_limpia)
+
+        nombre_base = os.path.splitext(os.path.basename(nombre_archivo))[0].strip() or "nota"
+        archivo_md = f"{nombre_base}.md"
+        tipo_norm = (tipo or "material").strip().lower()
+        if tipo_norm in ("tutoria", "tutorías", "tutorias"):
+            subcarpeta = "Tutoria"
+            tipo_efectivo = "tutoria"
+        elif tipo_norm in ("proyecto", "proyectos"):
+            subcarpeta = "Proyectos"
+            tipo_efectivo = "proyecto"
+        else:
+            subcarpeta = "Material"
+            tipo_efectivo = "material"
+
+        if not sobrescribir:
+            existentes = self.boveda_port.listar_notas(materia=materia_limpia, tipo=tipo_efectivo)
+            if any(str(n.get("archivo") or "").lower() == archivo_md.lower() for n in existentes):
+                return {
+                    "estado": "omitida",
+                    "archivo": archivo_md,
+                    "materia": materia_limpia,
+                    "tipo": tipo_efectivo,
+                }
+
+        ruta_boveda = self.ajustes_port.ruta_boveda()
+        ruta_guardada = self.boveda_port.guardar_nota(
+            materia_limpia, subcarpeta, nombre_base, contenido, ruta_boveda
+        )
+        if tipo_efectivo == "material" and not self.registro_repo.verificar_material_ingestado(
+            archivo_md
+        ):
+            self.registro_repo.registrar_material(
+                archivo_md,
+                materia_limpia,
+                nota=ruta_guardada,
+            )
+        return {
+            "estado": "importada",
+            "archivo": archivo_md,
+            "materia": materia_limpia,
+            "tipo": tipo_efectivo,
+            "ruta": ruta_guardada,
+        }
 
 
 __all__ = [

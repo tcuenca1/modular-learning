@@ -164,6 +164,8 @@ export function FormularioSubida({
   estadoCola,
   uploadTipo,
   setUploadTipo,
+  uploadAlcance,
+  setUploadAlcance,
   subiendo,
   progresoSubida,
   agregarArchivos,
@@ -184,6 +186,8 @@ export function FormularioSubida({
   }
   uploadTipo: string
   setUploadTipo: (tipo: string) => void
+  uploadAlcance: 'automatico' | 'toda_la_asignatura'
+  setUploadAlcance: (alcance: 'automatico' | 'toda_la_asignatura') => void
   subiendo: boolean
   progresoSubida: { actual: number; total: number; nombre: string } | null
   agregarArchivos: (lista: FileList | File[] | null) => void
@@ -218,25 +222,48 @@ export function FormularioSubida({
               : 'Crea o selecciona una asignatura arriba para subir material.'}
           </CardDescription>
         </div>
-        <div className="flex items-center gap-2">
-          <label
-            htmlFor="upload-tipo"
-            className="text-xs font-medium text-slate-600 dark:text-slate-400 whitespace-nowrap"
-          >
-            Tipo:
-          </label>
-          <select
-            id="upload-tipo"
-            value={uploadTipo}
-            onChange={(e) => setUploadTipo(e.target.value)}
-            disabled={subiendo || !materiaDestino}
-            className="h-9 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-900 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-50 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200"
-          >
-            <option value="material_complementario">Material de estudio</option>
-            <option value="actividad">Actividad o práctica</option>
-            <option value="diapositiva">Diapositivas</option>
-            <option value="lectura">Lectura o artículo</option>
-          </select>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2">
+            <label
+              htmlFor="upload-tipo"
+              className="text-xs font-medium text-slate-600 dark:text-slate-400 whitespace-nowrap"
+            >
+              Tipo:
+            </label>
+            <select
+              id="upload-tipo"
+              value={uploadTipo}
+              onChange={(e) => setUploadTipo(e.target.value)}
+              disabled={subiendo || !materiaDestino}
+              className="h-9 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-900 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-50 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200"
+            >
+              <option value="material_complementario">Material de estudio</option>
+              <option value="actividad">Actividad o práctica</option>
+              <option value="diapositiva">Diapositivas</option>
+              <option value="lectura">Lectura o artículo</option>
+            </select>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <label
+              htmlFor="upload-alcance"
+              className="text-xs font-medium text-slate-600 dark:text-slate-400 whitespace-nowrap"
+            >
+              Alcance:
+            </label>
+            <select
+              id="upload-alcance"
+              value={uploadAlcance}
+              onChange={(e) =>
+                setUploadAlcance(e.target.value as 'automatico' | 'toda_la_asignatura')
+              }
+              disabled={subiendo || !materiaDestino}
+              className="h-9 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-900 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-50 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200"
+            >
+              <option value="automatico">Automático (IA)</option>
+              <option value="toda_la_asignatura">Toda la asignatura</option>
+            </select>
+          </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -337,8 +364,12 @@ export function FormularioSubida({
                       {item.estado === 'ok' && (
                         <Badge className="gap-1 bg-emerald-600 text-white text-[11px]">
                           <CheckCircle2 className="h-3 w-3" />
-                          Clase {item.resultado?.alineacion?.clase_asignada ?? 'X'} (
-                          {item.resultado?.alineacion?.peso_afinidad ?? 0}%)
+                          {item.resultado?.alineacion?.alcance === 'toda_la_asignatura'
+                            ? 'Toda la asignatura'
+                            : item.resultado?.alineacion?.alcance === 'varias_clases' &&
+                                (item.resultado.alineacion.clases_asignadas?.length ?? 0) > 1
+                              ? `${item.resultado.alineacion.clases_asignadas?.length} clases (${item.resultado.alineacion.peso_afinidad ?? 0}%)`
+                              : `Clase ${item.resultado?.alineacion?.clase_asignada ?? 'X'} (${item.resultado?.alineacion?.peso_afinidad ?? 0}%)`}
                         </Badge>
                       )}
                       {item.estado === 'error' && item.duplicado && (

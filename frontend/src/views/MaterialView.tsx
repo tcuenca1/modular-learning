@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Download, FolderGit2, Layers } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Download, FolderGit2, Layers, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/api/client'
 import type { NotaMarkdownDetalle, NotaMarkdownResumen } from '@/api/types'
@@ -46,6 +46,8 @@ export function MaterialView({
   const setMateriaSeleccionada = setInternalMateriaSeleccionada
   const [modoLocal, setModoLocal] = useState(false)
   const [exportandoZip, setExportandoZip] = useState(false)
+  const [importandoNotas, setImportandoNotas] = useState(false)
+  const inputImportarRef = useRef<HTMLInputElement | null>(null)
   const [notasTutoria, setNotasTutoria] = useState<NotaMarkdownResumen[]>([])
   const [notaAbierta, setNotaAbierta] = useState<NotaMarkdownDetalle | null>(null)
   const [cargandoNota, setCargandoNota] = useState(false)
@@ -126,6 +128,15 @@ export function MaterialView({
     }
   }
 
+  const cargarNotasTutoria = useCallback(async () => {
+    try {
+      const res = await api.getNotasMarkdown({ materia: materiaDestino || undefined, tipo: 'tutoria' })
+      setNotasTutoria(res.notas || [])
+    } catch {
+      setNotasTutoria([])
+    }
+  }, [materiaDestino])
+
   useEffect(() => {
     let activo = true
     api
@@ -140,6 +151,44 @@ export function MaterialView({
       activo = false
     }
   }, [materiaDestino])
+
+  const handleImportarNotas = async (archivo: File | null) => {
+    if (!archivo) return
+    try {
+      setImportandoNotas(true)
+      const res = await api.importarNotas(archivo, {
+        materia: materiaDestino || undefined,
+      })
+      const partes = [
+        res.importadas === 1 ? '1 nota importada' : `${res.importadas} notas importadas`,
+      ]
+      if (res.omitidas > 0) {
+        partes.push(res.omitidas === 1 ? '1 omitida por duplicado' : `${res.omitidas} omitidas por duplicado`)
+      }
+      toast.success('Importación completada', {
+        description: partes.join(' · '),
+      })
+      if (res.errores.length > 0) {
+        toast.warning('Algunas notas no se importaron', {
+          description: res.errores.slice(0, 3).join(' | '),
+        })
+      }
+      await Promise.all([
+        cargarRegistrados(),
+        cargarNotasTutoria(),
+        api
+          .getMaterias()
+          .then((m) => setMaterias(m.materias))
+          .catch(() => {}),
+      ])
+    } catch (err) {
+      toast.error('No se pudieron importar las notas', {
+        description: err instanceof Error ? err.message : String(err),
+      })
+    } finally {
+      setImportandoNotas(false)
+    }
+  }
 
   const abrirNota = async (opciones: { id?: string; ruta?: string }) => {
     setCargandoNota(true)
@@ -164,6 +213,18 @@ export function MaterialView({
 
   return (
     <div className="space-y-8 pb-12">
+      <input
+        ref={inputImportarRef}
+        type="file"
+        accept=".md,.zip"
+        aria-label="Seleccionar archivo .md o .zip para importar notas"
+        className="sr-only"
+        onChange={(e) => {
+          const archivo = e.target.files?.[0] || null
+          e.target.value = ''
+          void handleImportarNotas(archivo)
+        }}
+      />
       {!embebido && (
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -176,22 +237,46 @@ export function MaterialView({
                 : 'Sube tus archivos de clase y gestiona tus notas de estudio en Markdown.'}
             </p>
           </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handleExportarNotas}
-            disabled={exportandoZip}
-            className="gap-2"
-          >
-            <Download className="h-4 w-4" />
-            {exportandoZip ? 'Preparando .zip…' : 'Exportar notas (.zip)'}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => inputImportarRef.current?.click()}
+              disabled={importandoNotas}
+              className="gap-2"
+            >
+              <Upload className="h-4 w-4" />
+              {importandoNotas ? 'Importando…' : 'Importar notas (.md / .zip)'}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleExportarNotas}
+              disabled={exportandoZip}
+              className="gap-2"
+            >
+              <Download className="h-4 w-4" />
+              {exportandoZip ? 'Preparando .zip…' : 'Exportar notas (.zip)'}
+            </Button>
+          </div>
         </div>
       )}
 
       {embebido && subpestañaActiva === 'materiales' && (
-        <div className="flex justify-end">
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => inputImportarRef.current?.click()}
+            disabled={importandoNotas}
+            className="gap-2"
+          >
+            <Upload className="h-4 w-4" />
+            {importandoNotas ? 'Importando…' : 'Importar notas (.md / .zip)'}
+          </Button>
           <Button
             type="button"
             variant="outline"
@@ -318,6 +403,7 @@ export function MaterialView({
       <VisorNota
         nota={notaAbierta}
         cargando={cargandoNota}
+        onGuardar={(actualizada) => setNotaAbierta(actualizada)}
         onCerrar={() => {
           setCargandoNota(false)
           setNotaAbierta(null)

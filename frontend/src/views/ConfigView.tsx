@@ -1,18 +1,21 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import {
   AlertCircle,
   CheckCircle2,
   Download,
+  ExternalLink,
   Folder,
   FolderOpen,
   HardDrive,
   KeyRound,
   Palette,
+  RefreshCw,
   Save,
+  Upload,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/api/client'
-import type { Configuracion } from '@/api/types'
+import type { ActualizacionDesktopResponse, Configuracion } from '@/api/types'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { Button } from '@/components/ui/button'
 import {
@@ -23,7 +26,12 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { elegirCarpetaNativa, esEscritorio } from '@/lib/desktop'
+import {
+  abrirEnlaceExterno,
+  cerrarAppDesktop,
+  elegirCarpetaNativa,
+  esEscritorio,
+} from '@/lib/desktop'
 
 export function ConfigView() {
   const [config, setConfig] = useState<Configuracion | null>(null)
@@ -32,6 +40,11 @@ export function ConfigView() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [exportando, setExportando] = useState(false)
+  const [importando, setImportando] = useState(false)
+  const inputImportarRef = useRef<HTMLInputElement | null>(null)
+  const [actualizacion, setActualizacion] = useState<ActualizacionDesktopResponse | null>(null)
+  const [buscandoActualizacion, setBuscandoActualizacion] = useState(false)
+  const [instalandoActualizacion, setInstalandoActualizacion] = useState(false)
   const [proveedorIA, setProveedorIA] = useState<'gemini' | 'openai'>('gemini')
   const [apiKeyIA, setApiKeyIA] = useState('')
   const [baseUrlIA, setBaseUrlIA] = useState('')
@@ -277,30 +290,182 @@ export function ConfigView() {
         </div>
       )}
 
-      {/* Exportar notas en modo web */}
-      {!modoLocal && (
+      {/* Exportar e importar notas */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Download className="h-5 w-5 text-indigo-500" />
+            Notas: exportar e importar
+          </CardTitle>
+          <CardDescription>
+            Descarga todas tus notas en Markdown (.zip) para respaldo, o importa archivos .md y
+            paquetes .zip sin consumir cuota de IA.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap items-center gap-3">
+          <input
+            ref={inputImportarRef}
+            type="file"
+            accept=".md,.zip"
+            aria-label="Seleccionar archivo .md o .zip para importar notas"
+            className="sr-only"
+            onChange={(e) => {
+              const archivo = e.target.files?.[0] || null
+              e.target.value = ''
+              if (!archivo) return
+              void (async () => {
+                try {
+                  setImportando(true)
+                  const res = await api.importarNotas(archivo)
+                  const partes = [
+                    res.importadas === 1 ? '1 nota importada' : `${res.importadas} notas importadas`,
+                  ]
+                  if (res.omitidas > 0) {
+                    partes.push(
+                      res.omitidas === 1
+                        ? '1 omitida por duplicado'
+                        : `${res.omitidas} omitidas por duplicado`
+                    )
+                  }
+                  toast.success('Importación completada', { description: partes.join(' · ') })
+                } catch (err) {
+                  toast.error('No se pudieron importar las notas', {
+                    description: err instanceof Error ? err.message : String(err),
+                  })
+                } finally {
+                  setImportando(false)
+                }
+              })()
+            }}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleExportarNotas}
+            disabled={exportando}
+            className="gap-2"
+          >
+            <Download className="h-4 w-4" />
+            {exportando ? 'Preparando archivo…' : 'Descargar todas las notas (.zip)'}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => inputImportarRef.current?.click()}
+            disabled={importando}
+            className="gap-2"
+          >
+            <Upload className="h-4 w-4" />
+            {importando ? 'Importando…' : 'Importar notas (.zip / .md)'}
+          </Button>
+        </CardContent>
+      </Card>
+
+      {/* Actualizaciones de escritorio */}
+      {modoLocal && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Download className="h-5 w-5 text-indigo-500" />
-              Exportar notas
+              <RefreshCw className="h-5 w-5 text-indigo-500" />
+              Actualizaciones
             </CardTitle>
             <CardDescription>
-              Descarga todas tus notas de estudio y resúmenes de tutoría en Markdown (.zip),
-              organizados por asignatura para respaldo o uso offline.
+              Comprueba si hay una nueva versión publicada en GitHub Releases y actualiza en un clic
+              con verificación SHA-256.
             </CardDescription>
           </CardHeader>
-          <CardContent>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleExportarNotas}
-              disabled={exportando}
-              className="gap-2"
-            >
-              <Download className="h-4 w-4" />
-              {exportando ? 'Preparando archivo…' : 'Descargar todas las notas (.zip)'}
-            </Button>
+          <CardContent className="space-y-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={buscandoActualizacion || instalandoActualizacion}
+                onClick={() => {
+                  void (async () => {
+                    try {
+                      setBuscandoActualizacion(true)
+                      const res = await api.getActualizacionDesktop(true)
+                      setActualizacion(res)
+                      if (res.error) {
+                        toast.error('No se pudo comprobar actualizaciones', {
+                          description: res.error,
+                        })
+                      } else if (res.disponible) {
+                        toast.success(`Nueva versión disponible: v${res.version_nueva}`)
+                      } else {
+                        toast.info(`Ya tienes la versión más reciente (v${res.version_actual}).`)
+                      }
+                    } catch (err) {
+                      toast.error('Error al buscar actualizaciones', {
+                        description: err instanceof Error ? err.message : String(err),
+                      })
+                    } finally {
+                      setBuscandoActualizacion(false)
+                    }
+                  })()
+                }}
+                className="gap-2"
+              >
+                <RefreshCw className={`h-4 w-4 ${buscandoActualizacion ? 'animate-spin' : ''}`} />
+                {buscandoActualizacion ? 'Comprobando…' : 'Buscar actualizaciones'}
+              </Button>
+
+              {actualizacion?.disponible && actualizacion.descarga_url && (
+                <Button
+                  type="button"
+                  disabled={instalandoActualizacion}
+                  onClick={() => {
+                    void (async () => {
+                      try {
+                        setInstalandoActualizacion(true)
+                        const res = await api.instalarActualizacionDesktop()
+                        toast.success('Instalador verificado', { description: res.mensaje })
+                        setTimeout(() => {
+                          void cerrarAppDesktop()
+                        }, 1200)
+                      } catch (err) {
+                        toast.error('No se pudo instalar la actualización', {
+                          description: err instanceof Error ? err.message : String(err),
+                        })
+                        setInstalandoActualizacion(false)
+                      }
+                    })()
+                  }}
+                  className="gap-2 bg-indigo-600 text-white hover:bg-indigo-500"
+                >
+                  <Download className="h-4 w-4" />
+                  {instalandoActualizacion
+                    ? 'Descargando y verificando…'
+                    : `Actualizar a v${actualizacion.version_nueva}`}
+                </Button>
+              )}
+
+              {actualizacion?.disponible && actualizacion.url_release && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    const url = actualizacion.url_release!
+                    if (!abrirEnlaceExterno(url)) {
+                      window.open(url, '_blank', 'noopener,noreferrer')
+                    }
+                  }}
+                  className="gap-1.5 text-xs"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  Ver novedades
+                </Button>
+              )}
+            </div>
+
+            {actualizacion && !actualizacion.error && (
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                {actualizacion.disponible
+                  ? `Versión instalada: v${actualizacion.version_actual} · Disponible: v${actualizacion.version_nueva}`
+                  : `Estás al día con la versión v${actualizacion.version_actual}.`}
+              </p>
+            )}
           </CardContent>
         </Card>
       )}

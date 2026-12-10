@@ -58,6 +58,8 @@ export interface ContextoTareasSegundoPlano {
   colaSubida: ArchivoEnCola[]
   uploadTipo: string
   setUploadTipo: (tipo: string) => void
+  uploadAlcance: 'automatico' | 'toda_la_asignatura'
+  setUploadAlcance: (alcance: 'automatico' | 'toda_la_asignatura') => void
   subiendoMaterial: boolean
   progresoSubida: ProgresoSubidaMaterial | null
   versionMaterial: number

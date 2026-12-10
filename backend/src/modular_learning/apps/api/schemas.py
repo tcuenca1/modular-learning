@@ -129,3 +129,8 @@ class IngestarProyectoRequest(BaseModel):
 
 class VaciarMaterialesRequest(BaseModel):
     borrar_notas_obsidian: bool = True
+
+
+class ActualizarNotaRequest(BaseModel):
+    id: str = Field(min_length=1, max_length=500)
+    contenido: str = Field(max_length=1_500_000)

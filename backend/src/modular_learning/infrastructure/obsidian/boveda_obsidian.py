@@ -373,5 +373,40 @@ tags: [{materia_sin_espacios}, repaso, tutor_ia]
                 pass
         return None
 
+    def actualizar_nota(self, nota_id: str, contenido: str) -> dict[str, Any] | None:
+        """Actualiza el contenido Markdown de una nota en el almacén y, en modo local, en disco."""
+        almacen = self._almacen_seguro()
+        if almacen is None or not nota_id:
+            return None
+
+        entrada_actualizada: dict[str, Any] | None = None
+        with almacen.bloquear(CLAVE_INDICE_NOTAS):
+            indice = self._leer_indice(almacen)
+            for entrada in indice:
+                if entrada.get("id") == nota_id:
+                    entrada["fecha"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+                    entrada_actualizada = dict(entrada)
+                    break
+            if entrada_actualizada is None:
+                return None
+            almacen.escribir(f"notas/{nota_id}", contenido)
+            almacen.escribir(CLAVE_INDICE_NOTAS, json.dumps(indice, ensure_ascii=False))
+
+        if self._debe_escribir_en_disco():
+            ruta_disco = str(entrada_actualizada.get("ruta") or "")
+            if ruta_disco:
+                try:
+                    boveda = os.path.realpath(self._resolver_ruta_boveda(None))
+                    destino = os.path.realpath(ruta_disco)
+                    dentro = os.path.commonpath([boveda, destino]) == boveda and destino != boveda
+                    if dentro and destino.lower().endswith(".md"):
+                        os.makedirs(os.path.dirname(destino), exist_ok=True)
+                        with open(destino, "w", encoding="utf-8") as f:
+                            f.write(contenido)
+                except (ValueError, OSError):
+                    pass
+
+        return {**_entrada_publica(entrada_actualizada), "contenido": contenido}
+
 
 __all__ = ["BovedaObsidianAdapter"]

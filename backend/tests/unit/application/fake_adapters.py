@@ -391,6 +391,16 @@ class InMemoryBovedaPort(BovedaNotasPort):
                 }
         return None
 
+    def actualizar_nota(self, nota_id: str, contenido: str) -> dict[str, Any] | None:
+        if nota_id in self.notas:
+            self.notas[nota_id] = contenido
+            return self.leer_nota(nota_id=nota_id)
+        for mat, tema in list(self.resumenes):
+            if nota_id == f"tutoria/{mat}/{tema}":
+                self.resumenes[(mat, tema)] = contenido
+                return self.leer_nota(nota_id=nota_id)
+        return None
+
 
 class InMemoryLectorDocumentosPort(LectorDocumentosPort):
     """Adaptador de lectura de documentos y plantillas en memoria."""

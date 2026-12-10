@@ -13,6 +13,11 @@ from modular_learning.apps.api.dependencies import get_configuracion_service
 from modular_learning.apps.api.errores import error_cliente, error_interno
 from modular_learning.apps.api.schemas import AvisosVistos, GuardarConfig, GuardarConfigIA
 from modular_learning.apps.api.seguridad import en_nube, modo_local
+from modular_learning.apps.desktop.actualizador import (
+    comprobar_actualizacion,
+    descargar_y_verificar_instalador,
+    lanzar_instalador,
+)
 from modular_learning.core.application.configuracion import ConfiguracionService
 from modular_learning.infrastructure.llm.cuota import ContadorUsoIA
 from modular_learning.infrastructure.llm.gestor_llm import ia_configurada, proveedor_ia
@@ -163,4 +168,55 @@ def guardar_configuracion_ia(
         "ok": True,
         "ia_configurada": ia_configurada(),
         "proveedor_ia": proveedor_ia(),
+    }
+
+
+@router.get("/actualizacion")
+def consultar_actualizacion(
+    request: Request,
+    forzar: bool = False,
+) -> dict[str, Any]:
+    """Comprueba si hay una versión más reciente publicada en GitHub Releases (solo escritorio)."""
+    version_actual = str(getattr(request.app, "version", "0.0.0"))
+    if not modo_local():
+        return {"disponible": False, "version_actual": version_actual}
+    return comprobar_actualizacion(version_actual, forzar=forzar)
+
+
+@router.post("/actualizacion/instalar")
+def instalar_actualizacion(request: Request) -> dict[str, Any]:
+    """Descarga el instalador, verifica su SHA-256 y lo ejecuta (solo escritorio en Windows)."""
+    if not modo_local():
+        raise HTTPException(
+            403,
+            "La instalación de actualizaciones solo está disponible en la aplicación de escritorio.",
+        )
+    version_actual = str(getattr(request.app, "version", "0.0.0"))
+    info = comprobar_actualizacion(version_actual, forzar=True)
+    if not info.get("disponible"):
+        raise HTTPException(409, "Ya estás usando la versión más reciente.")
+    descarga_url = info.get("descarga_url")
+    if not descarga_url:
+        raise HTTPException(
+            404,
+            "Esta versión todavía no tiene un instalador de Windows publicado en GitHub Releases.",
+        )
+    try:
+        ruta_exe = descargar_y_verificar_instalador(
+            str(descarga_url),
+            info.get("sha256_url"),
+            nombre_archivo=str(info.get("nombre_instalador") or "ModularLearning-Setup.exe"),
+        )
+        lanzar_instalador(ruta_exe)
+    except (ValueError, FileNotFoundError) as err:
+        raise error_cliente(err) from err
+    except RuntimeError as err:
+        raise error_cliente(err, 400) from err
+    except Exception as err:
+        raise error_interno(err) from err
+
+    return {
+        "ok": True,
+        "version_nueva": info.get("version_nueva"),
+        "mensaje": "Instalador verificado e iniciado. La aplicación se cerrará para completar la actualización.",
     }

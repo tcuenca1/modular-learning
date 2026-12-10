@@ -139,6 +139,13 @@ class GuiaOfflineService:
             extension=EXTENSIONES.get(guia.extension, EXTENSIONES["estandar"]),
             marcador=MARCADOR_RESPUESTAS,
         )
+        materiales = [str(m).strip() for m in (detalle.get("materiales_asociados") or []) if m]
+        if materiales:
+            prompt += (
+                "\n\nMATERIALES DE REFERENCIA ASOCIADOS A ESTA CLASE: "
+                + ", ".join(materiales)
+                + ". Menciona e integra sus conceptos relevantes cuando corresponda."
+            )
         clase.contenido, clase.respuestas = separar_respuestas(self.llm.generar_texto(prompt))
         self.guias_repo.guardar(guia)
         return clase
