@@ -7,6 +7,7 @@ import { VisorNota } from '@/components/VisorNota'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { esDeLaMateria } from '@/lib/asignaturas'
+import { abrirArchivoLocal, descargarArchivo } from '@/lib/desktop'
 import { cn } from '@/lib/utils'
 import { PanelCarpetas } from './material/PanelCarpetas'
 import {
@@ -108,16 +109,21 @@ export function MaterialView({
     try {
       setExportandoZip(true)
       const { blob, filename } = await api.exportarNotasZip(materiaDestino || undefined)
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = filename
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
-      URL.revokeObjectURL(url)
+      const res = await descargarArchivo(filename, blob, 'application/zip')
+      if (!res.guardado) {
+        toast.error('No se pudo guardar el archivo en Descargas.')
+        return
+      }
       toast.success('Notas exportadas', {
-        description: `Se descargó ${filename}.`,
+        description: res.ruta ? `Guardado en ${res.ruta}` : `Se descargó ${filename}.`,
+        ...(res.ruta
+          ? {
+              action: {
+                label: 'Abrir archivo',
+                onClick: () => void abrirArchivoLocal(res.ruta!),
+              },
+            }
+          : {}),
       })
     } catch (err) {
       toast.error('No se pudieron exportar las notas', {
@@ -372,6 +378,7 @@ export function MaterialView({
           <TablaMateriales
             {...materiales}
             registradosFiltrados={registradosFiltrados}
+            ocultarAsignatura={Boolean(materiaDestino)}
             onVerNota={(ruta) => void abrirNota({ ruta })}
           />
 

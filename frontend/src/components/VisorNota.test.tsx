@@ -55,4 +55,19 @@ describe('VisorNota', () => {
       expect(onGuardar).toHaveBeenCalledTimes(1)
     })
   })
+
+  it('se monta en document.body mediante portal y bloquea el scroll del fondo', () => {
+    document.body.style.overflow = ''
+    const { container, unmount } = render(
+      <VisorNota nota={NOTA_EJEMPLO} cargando={false} onCerrar={vi.fn()} />
+    )
+
+    // El contenedor local queda vacío porque el modal se monta en document.body
+    expect(container.firstChild).toBeNull()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(document.body.style.overflow).toBe('hidden')
+
+    unmount()
+    expect(document.body.style.overflow).toBe('')
+  })
 })

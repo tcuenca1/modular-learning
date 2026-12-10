@@ -727,6 +727,34 @@ export const api = {
     return handleResponse<Guia>(res)
   },
 
+  async descargarPdfGuia(id: string): Promise<{ blob: Blob; filename: string }> {
+    const res = await fetch(`${BASE_URL}/api/guias/${encodeURIComponent(id)}/pdf`)
+    if (!res.ok) {
+      let msg = `Error ${res.status}`
+      try {
+        const err = await res.json()
+        if (err && typeof err.detail === 'string') msg = err.detail
+      } catch {
+        // sin JSON
+      }
+      throw new Error(msg)
+    }
+    const disp = res.headers.get('content-disposition') || ''
+    const matchUtf8 = /filename\*=UTF-8''([^;]+)/i.exec(disp)
+    const matchAscii = /filename="?([^";]+)"?/i.exec(disp)
+    let filename = `guia-${id}.pdf`
+    if (matchUtf8?.[1]) {
+      try {
+        filename = decodeURIComponent(matchUtf8[1])
+      } catch {
+        filename = matchAscii?.[1] || filename
+      }
+    } else if (matchAscii?.[1]) {
+      filename = matchAscii[1]
+    }
+    return { blob: await res.blob(), filename }
+  },
+
   async eliminarGuia(id: string): Promise<{ ok: boolean }> {
     const res = await fetch(`${BASE_URL}/api/guias/${encodeURIComponent(id)}`, {
       method: 'DELETE',

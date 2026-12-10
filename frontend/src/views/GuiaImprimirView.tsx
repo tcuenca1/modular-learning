@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Printer } from 'lucide-react'
+import { ArrowLeft, Download, Printer } from 'lucide-react'
+import { toast } from 'sonner'
 import { api } from '@/api/client'
 import type { Guia } from '@/api/types'
 import { Markdown } from '@/components/Markdown'
 import { PantallaError } from '@/components/PantallaError'
 import { formatoCorto, parsearFecha } from '@/lib/asignaturas'
+import { abrirArchivoLocal, descargarArchivo } from '@/lib/desktop'
 import { NOMBRE_EXTENSION, PARAMETRO_GUARDAR_PDF } from '@/lib/guias'
 
 const formatoLargo = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -16,13 +18,14 @@ function fechaCorta(valor: string): string {
 }
 
 /**
- * Guía lista para imprimir o guardar como PDF desde el navegador: A5 (cómodo en el móvil),
- * siempre en claro aunque el sistema esté en modo oscuro, una clase por página.
+ * Guía lista para imprimir o guardar como PDF en formato A4, siempre en claro aunque el sistema
+ * esté en modo oscuro, una clase por página.
  */
 export function GuiaImprimirView() {
   const { id = '' } = useParams()
   const [guia, setGuia] = useState<Guia | null>(null)
   const [error, setError] = useState<unknown>(null)
+  const [descargandoPdf, setDescargandoPdf] = useState(false)
   const [parametros, setParametros] = useSearchParams()
   const guardarAlCargar = parametros.get(PARAMETRO_GUARDAR_PDF) === '1'
 
@@ -84,26 +87,64 @@ export function GuiaImprimirView() {
   const creada = parsearFecha(guia.creada)
   const conRespuestas = guia.clases.some((c) => c.respuestas)
 
+  const handleDescargarPdfDirecto = async () => {
+    if (descargandoPdf) return
+    try {
+      setDescargandoPdf(true)
+      const { blob, filename } = await api.descargarPdfGuia(guia.id)
+      const res = await descargarArchivo(filename, blob, 'application/pdf')
+      if (!res.guardado) {
+        toast.error('No se pudo guardar el PDF en Descargas.')
+        return
+      }
+      toast.success('PDF descargado', {
+        description: res.ruta ? `Guardado en ${res.ruta}` : `Se descargó ${filename}.`,
+        ...(res.ruta
+          ? {
+              action: {
+                label: 'Abrir archivo',
+                onClick: () => void abrirArchivoLocal(res.ruta!),
+              },
+            }
+          : {}),
+      })
+    } catch (err) {
+      toast.error('No se pudo descargar el PDF', {
+        description: err instanceof Error ? err.message : String(err),
+      })
+    } finally {
+      setDescargandoPdf(false)
+    }
+  }
+
   return (
     <div className="hoja-fondo min-h-screen">
       <div className="no-imprimir sticky top-0 z-10 border-b border-slate-300 bg-slate-100/95 backdrop-blur">
-        <div className="mx-auto flex max-w-[148mm] flex-wrap items-center justify-between gap-3 px-4 py-3">
+        <div className="mx-auto flex max-w-[210mm] flex-wrap items-center justify-between gap-3 px-4 py-3">
           <Link to="/estudiar?tab=guia" className="inline-flex items-center gap-1.5 text-sm text-slate-700 hover:text-slate-950">
             <ArrowLeft className="h-4 w-4" /> Guía offline
           </Link>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={descargandoPdf}
+              onClick={() => void handleDescargarPdfDirecto()}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-indigo-700 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-800 disabled:opacity-60"
+            >
+              <Download className="h-4 w-4" />
+              {descargandoPdf ? 'Descargando…' : 'Descargar PDF (A4)'}
+            </button>
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-indigo-700 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-800"
+              className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
-              <Printer className="h-4 w-4" /> Guardar PDF o imprimir
+              <Printer className="h-4 w-4" /> Imprimir
             </button>
           </div>
           <p className="w-full text-xs text-slate-600">
-            En el diálogo elige «Guardar como PDF» como destino. Fondos, márgenes y saltos de página
-            ya van incluidos: no hace falta cambiar ninguna opción. Si tu navegador no puede
-            imprimir, usa el{' '}
+            «Descargar PDF (A4)» guarda el archivo directamente en tu carpeta de Descargas. También
+            puedes usar «Imprimir» o abrir el{' '}
             <a href={`/api/guias/${guia.id}/pdf`} download className="underline underline-offset-2">
               PDF sencillo
             </a>
@@ -112,7 +153,7 @@ export function GuiaImprimirView() {
         </div>
       </div>
 
-      <article className="hoja mx-auto max-w-[148mm] px-4 py-6 sm:py-10">
+      <article className="hoja mx-auto max-w-[210mm] px-4 py-6 sm:py-10 print:max-w-none print:px-0 print:py-0">
         {/* Portada */}
         <section className="pagina">
           <p className="cifra text-xs text-slate-500">Modular Learning · guía offline</p>

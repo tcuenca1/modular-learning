@@ -5,6 +5,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Sin publicar]
 
+### Corregido
+- Descargas directas a la carpeta **Descargas** en la aplicación de escritorio (`PuenteEscritorio.guardar_en_descargas` + helper `descargarArchivo`) para guías offline `.pdf`, exportaciones de notas `.zip` y descargas individuales `.md`, evitando colisiones de nombre e informando la ubicación guardada.
+- Botón **Descargar PDF** de las guías offline: descarga directamente el archivo `.pdf` en formato **A4** (tanto en Web como en Desktop) sin abrir el diálogo «Guardar como PDF», rediseñando `ExportadorPdfPyMuPDF` con la estética editorial limpia de la vista de impresión y actualizando la vista de impresión (`GuiaImprimirView` + `@page`) de A5 a A4 sin márgenes excesivos.
+- Visor de notas (`VisorNota`): montado en `document.body` mediante `createPortal` con bloqueo de scroll del fondo para abrir siempre centrado, y limpieza del frontmatter YAML en `<Markdown>` para que no se renderice como título gigante en lectura (manteniéndolo intacto al editar o descargar).
+- Tabla «Materiales convertidos en notas» sin desborde horizontal: columnas simplificadas (oculta *Asignatura* cuando ya hay una filtrada, el nombre del material abre la nota directamente y las acciones **Ver / Eliminar** quedan siempre visibles).
+
 ## [2.2.0] - 2026-12-09
 
 ### Añadido

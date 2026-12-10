@@ -58,3 +58,27 @@ def test_el_pdf_dibuja_tablas_y_no_interpreta_html_de_los_titulos():
     assert (
         "Redes <b>X</b>" in texto and "A & B" in texto
     )  # los títulos se escapan, no se interpretan
+
+
+def test_el_pdf_renderiza_formulas_latex_y_dudas_habituales():
+    import fitz
+
+    guia = GuiaOffline(
+        id="g3",
+        materia="Continuidad",
+        extension="sintesis",
+        creada="2026-12-10",
+        clases=[
+            ClaseGuia(
+                tema="Métricas de recuperación",
+                contenido=(
+                    "La fórmula es:\n\n$$RTO = t_r - t_d$$\n\n"
+                    "*(Duda habitual: ¿Es igual que RPO? No, RPO mide pérdida de datos.)*"
+                ),
+            )
+        ],
+    )
+    pdf = fitz.open(stream=ExportadorPdfPyMuPDF().exportar_guia(guia), filetype="pdf")
+    texto = "".join(p.get_text() for p in pdf)
+    assert "$$" not in texto
+    assert "RTO" in texto and "Duda habitual:" in texto

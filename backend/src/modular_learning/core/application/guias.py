@@ -264,15 +264,20 @@ class GuiaOfflineService:
         return self.guias_repo.eliminar([guia_id]) > 0
 
     def exportar_pdf(self, guia_id: str) -> tuple[bytes, str]:
-        """Genera un archivo PDF vectorizado en A5 para la guía indicada."""
+        """Genera un archivo PDF vectorizado en A4 para la guía indicada."""
         guia = self.guias_repo.obtener(guia_id)
         if not guia:
             raise NoEncontrado(f"Guía {guia_id} no encontrada.")
         if not self.exportador_pdf:
             raise ValueError("No hay exportador de PDF configurado.")
         pdf_bytes = self.exportador_pdf.exportar_guia(guia)
-        slug = slug_materia(guia.materia)
-        nombre_archivo = f"Guia_{slug}_{guia.id}.pdf"
+        fecha = (guia.creada or "")[:10] or _ahora()[:10]
+        materia_limpia = (
+            "".join(c for c in guia.materia if c not in '<>:"/\\|?*\r\n\t').strip()
+            or slug_materia(guia.materia)
+            or "Guia"
+        )
+        nombre_archivo = f"Guia {materia_limpia} {fecha}.pdf"
         return pdf_bytes, nombre_archivo
 
 

@@ -31,6 +31,7 @@ FRONTEND_DIR = RAIZ / "frontend"
 BACKEND_SRC = RAIZ / "backend" / "src"
 PROMPTS_DIR = BACKEND_SRC / "modular_learning" / "core" / "prompts"
 STATIC_DIR = BACKEND_SRC / "modular_learning" / "apps" / "api" / "static"
+FUENTES_PDF_DIR = BACKEND_SRC / "modular_learning" / "infrastructure" / "pdf" / "fuentes"
 ENTRY_POINT = BACKEND_SRC / "modular_learning" / "apps" / "desktop" / "main.py"
 FAVICON_SVG = FRONTEND_DIR / "public" / "favicon.svg"
 ICONO_OUT = RAIZ / "build" / "desktop" / "icono.ico"
@@ -100,6 +101,8 @@ def _compilar_pyinstaller(icono: Path | None) -> Path:
         f"{PROMPTS_DIR}{sep}modular_learning/core/prompts",
         "--add-data",
         f"{STATIC_DIR}{sep}modular_learning/apps/api/static",
+        "--add-data",
+        f"{FUENTES_PDF_DIR}{sep}modular_learning/infrastructure/pdf/fuentes",
         "--hidden-import",
         "uvicorn.logging",
         "--hidden-import",

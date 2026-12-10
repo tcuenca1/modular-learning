@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Download, Eye, Pencil, Save, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/api/client'
@@ -6,20 +7,32 @@ import type { NotaMarkdownDetalle } from '@/api/types'
 import { Markdown } from '@/components/Markdown'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { abrirArchivoLocal, descargarArchivo } from '@/lib/desktop'
 import { atraparTab } from '@/lib/foco'
 import { cn } from '@/lib/utils'
 
-function descargarMarkdown(archivo: string, contenido: string) {
+async function descargarMarkdown(archivo: string, contenido: string) {
   const nombre = archivo.toLowerCase().endsWith('.md') ? archivo : `${archivo || 'nota'}.md`
-  const blob = new Blob([contenido], { type: 'text/markdown;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const enlace = document.createElement('a')
-  enlace.href = url
-  enlace.download = nombre
-  document.body.appendChild(enlace)
-  enlace.click()
-  enlace.remove()
-  URL.revokeObjectURL(url)
+  try {
+    const res = await descargarArchivo(nombre, contenido, 'text/markdown;charset=utf-8')
+    if (!res.guardado) {
+      toast.error('No se pudo guardar la nota en Descargas.')
+      return
+    }
+    if (res.ruta) {
+      toast.success('Nota descargada', {
+        description: `Guardado en ${res.ruta}`,
+        action: {
+          label: 'Abrir archivo',
+          onClick: () => void abrirArchivoLocal(res.ruta!),
+        },
+      })
+    }
+  } catch (err) {
+    toast.error('No se pudo descargar la nota', {
+      description: err instanceof Error ? err.message : String(err),
+    })
+  }
 }
 
 /** Modal de lectura, edición y descarga de una nota Markdown (material o cierre de tutoría). */
@@ -79,6 +92,15 @@ export function VisorNota({
 
   useEffect(() => {
     if (!abierto) return
+    const overflowPrevio = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = overflowPrevio
+    }
+  }, [abierto])
+
+  useEffect(() => {
+    if (!abierto) return
     const previo = document.activeElement as HTMLElement | null
     cerrarRef.current?.focus()
 
@@ -109,7 +131,7 @@ export function VisorNota({
 
   if (!abierto) return null
 
-  return (
+  const contenidoModal = (
     <div
       className="animar-velo fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-[1px]"
       onMouseDown={(ev) => {
@@ -169,7 +191,7 @@ export function VisorNota({
                   variant="outline"
                   size="sm"
                   className="toque gap-1.5"
-                  onClick={() => descargarMarkdown(nota.archivo || nota.titulo, nota.contenido)}
+                  onClick={() => void descargarMarkdown(nota.archivo || nota.titulo, nota.contenido)}
                 >
                   <Download className="h-4 w-4" />
                   Descargar .md
@@ -280,4 +302,6 @@ export function VisorNota({
       </div>
     </div>
   )
+
+  return typeof document !== 'undefined' ? createPortal(contenidoModal, document.body) : contenidoModal
 }

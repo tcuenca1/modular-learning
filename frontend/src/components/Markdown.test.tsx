@@ -59,5 +59,20 @@ describe('Markdown en el móvil', () => {
       'class="texto-partible"'
     )
   })
+
+  it('oculta el frontmatter YAML inicial sin eliminar separadores del cuerpo', () => {
+    const md = '---\ntipo: proyecto\nmateria: Seguridad\n---\n\n# Proyecto SGSI\n\n---\n\nDetalle'
+    const html = renderToStaticMarkup(<Markdown>{md}</Markdown>)
+    expect(html).not.toContain('tipo: proyecto')
+    expect(html).toContain('Proyecto SGSI')
+    expect(html).toContain('<hr/>')
+  })
+
+  it('convierte párrafos de Duda habitual en citas visuales uniformes', () => {
+    const md = '*(Duda habitual: ¿Por qué usar VLAN? Para segmentar tráfico.)*'
+    const html = renderToStaticMarkup(<Markdown>{md}</Markdown>)
+    expect(html).toContain('<blockquote>')
+    expect(html).toContain('Duda habitual:')
+  })
 })
 

@@ -7,6 +7,28 @@ import { cn } from '@/lib/utils'
 
 const PLUGINS_REMARK: Options['remarkPlugins'] = [remarkGfm, remarkMath]
 const PLUGINS_REHYPE: Options['rehypePlugins'] = [[rehypeKatex, { throwOnError: false, strict: false }]]
+const RE_FRONTMATTER_YAML = /^\uFEFF?---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/
+const RE_DUDA_HABITUAL =
+  /^([ \t]*)(?:\*{1,2}|_)?\(?(Duda habitual\b[^\n]*?)\)?(?:\*{1,2}|_)?[ \t]*$/gim
+
+/**
+ * Elimina el bloque frontmatter YAML (`--- ... ---`) al inicio del documento para que
+ * `---` no se renderice como encabezado gigante en modo lectura.
+ */
+function quitarFrontmatterYaml(texto: string): string {
+  return texto.replace(RE_FRONTMATTER_YAML, '')
+}
+
+function normalizarDudasHabituales(texto: string): string {
+  return texto.replace(RE_DUDA_HABITUAL, (linea, _margen: string, cuerpo: string) => {
+    if (linea.trimStart().startsWith('>')) return linea
+    let limpio = cuerpo.trim().replace(/^[*_]+|[*_]+$/g, '').trim()
+    if (limpio.endsWith(')') && !limpio.includes('(')) {
+      limpio = limpio.slice(0, -1).trimEnd()
+    }
+    return `> ${limpio}`
+  })
+}
 
 /**
  * Texto de una línea (enunciados, opciones) con fórmulas `$...$`, sin estilos de lectura. Parte
@@ -31,6 +53,7 @@ export function TextoConFormulas({ children }: { children: string }) {
  * y fórmulas LaTeX: `$...$` en línea y `$$...$$` en bloque, renderizadas con KaTeX.
  */
 export function Markdown({ children, className }: { children: string; className?: string }) {
+  const contenidoLimpio = normalizarDudasHabituales(quitarFrontmatterYaml(children))
   return (
     <div className={cn('prose max-w-none', className)}>
       <ReactMarkdown
@@ -57,7 +80,7 @@ export function Markdown({ children, className }: { children: string; className?
           },
         }}
       >
-        {children}
+        {contenidoLimpio}
       </ReactMarkdown>
     </div>
   )

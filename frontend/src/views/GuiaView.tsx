@@ -11,8 +11,29 @@ import { useTareasSegundoPlano } from '@/hooks/useTareasSegundoPlano'
 import type { MateriaConCronograma } from '@/lib/asignaturas'
 import { clave, esCompletada, formatoCorto, materiasConCronograma, parsearFecha } from '@/lib/asignaturas'
 import { describirCorte, resolverIndiceHasta } from '@/lib/parciales'
-import { MAXIMO_CLASES_GUIA, NOMBRE_EXTENSION, enlaceGuardarPdf, extensionPara } from '@/lib/guias'
+import { abrirArchivoLocal, descargarArchivo } from '@/lib/desktop'
+import { MAXIMO_CLASES_GUIA, NOMBRE_EXTENSION, extensionPara } from '@/lib/guias'
 import { cn } from '@/lib/utils'
+
+async function descargarGuiaPdfDirecto(guiaId: string): Promise<void> {
+  const { blob, filename } = await api.descargarPdfGuia(guiaId)
+  const res = await descargarArchivo(filename, blob, 'application/pdf')
+  if (!res.guardado) {
+    toast.error('No se pudo guardar el PDF en Descargas.')
+    return
+  }
+  toast.success('PDF descargado', {
+    description: res.ruta ? `Guardado en ${res.ruta}` : `Se descargó ${filename}.`,
+    ...(res.ruta
+      ? {
+          action: {
+            label: 'Abrir archivo',
+            onClick: () => void abrirArchivoLocal(res.ruta!),
+          },
+        }
+      : {}),
+  })
+}
 
 type EstadoClase = 'espera' | 'generando' | 'lista' | 'error'
 
@@ -36,6 +57,21 @@ function Generacion({
   const listas = estados.filter((e) => e === 'lista').length
   const generando = estados.includes('generando')
   const fallidas = estados.filter((e) => e === 'error').length
+  const [descargandoPdf, setDescargandoPdf] = useState(false)
+
+  const handleDescargar = async () => {
+    if (descargandoPdf) return
+    try {
+      setDescargandoPdf(true)
+      await descargarGuiaPdfDirecto(guia.id)
+    } catch (err) {
+      toast.error('No se pudo descargar el PDF', {
+        description: err instanceof Error ? err.message : String(err),
+      })
+    } finally {
+      setDescargandoPdf(false)
+    }
+  }
 
   return (
     <section className="space-y-5 rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
@@ -92,13 +128,14 @@ function Generacion({
             Lista. Guárdala en PDF o imprímela; al volver te preguntaré cómo te fue.
           </p>
           <div className="flex items-center gap-2">
-            {/* Abre la vista de impresión y su diálogo: el PDF sale con el mismo diseño */}
-            <Link
-              to={enlaceGuardarPdf(guia.id)}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-md bg-indigo-700 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-800 dark:bg-indigo-400 dark:text-slate-950 dark:hover:bg-indigo-300"
+            <button
+              type="button"
+              disabled={descargandoPdf}
+              onClick={() => void handleDescargar()}
+              className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-md bg-indigo-700 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-800 disabled:opacity-60 dark:bg-indigo-400 dark:text-slate-950 dark:hover:bg-indigo-300"
             >
-              <Download className="h-4 w-4" /> Descargar PDF
-            </Link>
+              <Download className="h-4 w-4" /> {descargandoPdf ? 'Descargando…' : 'Descargar PDF'}
+            </button>
             <Link
               to={`/guia/${guia.id}/imprimir`}
               className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
@@ -123,7 +160,22 @@ function ListaGuias({
   onEliminar: (id: string) => void
   onDeshacer: (id: string) => void
 }) {
+  const [descargandoId, setDescargandoId] = useState<string | null>(null)
   if (guias.length === 0) return null
+
+  const handleDescargarPdf = async (id: string) => {
+    if (descargandoId) return
+    try {
+      setDescargandoId(id)
+      await descargarGuiaPdfDirecto(id)
+    } catch (err) {
+      toast.error('No se pudo descargar el PDF', {
+        description: err instanceof Error ? err.message : String(err),
+      })
+    } finally {
+      setDescargandoId(null)
+    }
+  }
   return (
     <section>
       <h2 className="border-b border-slate-200 pb-2 text-xl text-slate-900 dark:border-slate-800 dark:text-slate-100">
@@ -161,13 +213,15 @@ function ListaGuias({
                         ¿Cómo te fue?
                       </Link>
                     )}
-                    <Link
-                      to={enlaceGuardarPdf(g.id)}
-                      title="Guardar como PDF"
-                      className="inline-flex items-center gap-1 font-medium text-indigo-700 hover:underline hover:underline-offset-4 dark:text-indigo-300"
+                    <button
+                      type="button"
+                      disabled={descargandoId === g.id}
+                      onClick={() => void handleDescargarPdf(g.id)}
+                      title="Descargar PDF en formato A4"
+                      className="inline-flex cursor-pointer items-center gap-1 font-medium text-indigo-700 hover:underline hover:underline-offset-4 disabled:opacity-60 dark:text-indigo-300"
                     >
-                      <Download className="h-3 w-3" /> PDF
-                    </Link>
+                      <Download className="h-3 w-3" /> {descargandoId === g.id ? 'Descargando…' : 'PDF'}
+                    </button>
                     <Link
                       to={`/guia/${g.id}/imprimir`}
                       className="text-slate-500 hover:underline hover:underline-offset-4 dark:text-slate-400 text-xs"
