@@ -436,17 +436,33 @@ export function BienvenidaView({ registro = false }: BienvenidaViewProps) {
       </main>
 
       <footer className="relative border-t border-slate-200 dark:border-slate-800">
-        <p className="mx-auto max-w-6xl px-4 py-5 text-sm text-slate-600 sm:px-8 dark:text-slate-400">
-          Software libre bajo licencia AGPL-3.0.{' '}
-          <a
-            href={URL_CODIGO}
-            target="_blank"
-            rel="noreferrer"
-            className="font-medium text-indigo-700 underline underline-offset-2 hover:text-indigo-900 dark:text-indigo-300 dark:hover:text-indigo-100"
-          >
-            Código fuente
-          </a>
-        </p>
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-5 text-sm text-slate-600 sm:px-8 dark:text-slate-400">
+          <p>
+            Software libre bajo licencia AGPL-3.0.{' '}
+            <a
+              href={URL_CODIGO}
+              target="_blank"
+              rel="noreferrer"
+              className="font-medium text-indigo-700 underline underline-offset-2 hover:text-indigo-900 dark:text-indigo-300 dark:hover:text-indigo-100"
+            >
+              Código fuente
+            </a>
+          </p>
+          <nav aria-label="Información legal" className="flex items-center gap-4">
+            <Link
+              to="/privacidad"
+              className="font-medium text-slate-600 underline underline-offset-2 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
+            >
+              Privacidad
+            </Link>
+            <Link
+              to="/terminos"
+              className="font-medium text-slate-600 underline underline-offset-2 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
+            >
+              Términos
+            </Link>
+          </nav>
+        </div>
       </footer>
     </div>
   )

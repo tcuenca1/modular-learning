@@ -1,35 +1,62 @@
 # Pendientes técnicos
 
-Trabajo técnico que queda en el código, en orden de prioridad. El autor lleva aparte (en su
-repositorio privado) la versión completa, con sus decisiones y planes de despliegue. Al terminar
-una tarea, bórrala de aquí (el detalle queda en el commit y en `CHANGELOG.md`); lo que
+Trabajo técnico y de producto que queda en el repositorio, ordenado de **mayor a menor impacto**.
+El autor lleva aparte (en su repositorio privado) notas personales y decisiones de despliegue. Al
+terminar una tarea, bórrala de aquí (el detalle queda en el commit y en `CHANGELOG.md`); lo que
 descubras fuera del alcance de tu tarea va a «Hallazgos».
 
 Prioridad: **que lo que ya existe funcione al 100 % y sin errores** antes de añadir
 funcionalidades. Lee `AGENTS.md`. Una tarea por commit, con su test. **Reproduce cada problema
 antes de arreglarlo**; si no se reproduce, anótalo y no cambies nada.
 
-## 1. Con IA real y navegador (en local, con la clave del autor)
+## 1. Impacto crítico — Calidad, validación integral y lanzamiento seguro
 
-- **Prueba funcional completa:** recorrer todos los flujos con Gemini real (asignaturas,
-  sílabos `.pdf`/`.docx`/`.md` con parciales, material con tablas e imágenes, tutoría completa
-  cambiando de pantalla a mitad de un paso, cuestionario, repaso, guía offline con «Descargar
-  PDF», cuentas, CLI) y anotar cada fallo. Móvil (375 px) y tema oscuro en cada vista.
+- **Validación funcional completa con IA real (en local, con la clave del autor):** recorrer todos
+  los flujos con Gemini real (asignaturas, sílabos `.pdf`/`.docx`/`.md` con parciales, material
+  con tablas e imágenes, tutoría completa cambiando de pantalla a mitad de un paso, cuestionario,
+  repaso, guía offline con «Descargar PDF», cuentas, CLI) y anotar cada fallo. Móvil (375 px) y
+  tema oscuro en cada vista.
 - **Calidad de la IA:** `python scripts/evaluar_ia.py`; si falla la lectura del sílabo (sobre
   todo los parciales), ajustar `core/prompts/04_extraccion_silabo.md`.
-- **Ronda de agentes con navegador** (novato, móvil y accesibilidad).
+- **Auditoría planificada del sistema con subagentes especializados (CLI, Desktop y Web):**
+  definir y ejecutar una ronda estructurada de subagentes especializados cubriendo las tres
+  superficies:
+  - *Web:* usuario novato, móvil (375 px), tema claro/oscuro, accesibilidad y seguridad HTTP.
+  - *Desktop:* instalador Windows, auto-actualizador, arranque limpio y modo local-first.
+  - *CLI:* comandos `ml`, flujos interactivos y coherencia con el núcleo.
+- **Acceso público, login y enlace opcional de cuenta Web ↔ Desktop:**
+  - Habilitar login obligatorio (`ML_REQUIERE_ACCESO=1`) y flujo de registro controlado al abrir
+    la instancia web al público.
+  - Permitir usar la App Desktop sin cuenta (local-first) o iniciar sesión contra la instancia
+    web para sincronizar asignaturas, cronogramas, progreso, repaso y notas entre ordenador y
+    navegador/móvil.
 
-## 2. Producto y mejoras acordadas (próximas versiones)
+## 2. Impacto alto — Adopción masiva y difusión
 
-- **Enlace opcional de cuenta Web ↔ Desktop:** permitir usar la App Desktop sin cuenta
-  (local-first) o iniciar sesión contra la instancia web para sincronizar asignaturas,
-  cronogramas, progreso, repaso y notas entre ordenador y navegador/móvil.
-- **Página de Privacidad y Términos** para la web pública en Render antes de abrir el registro a
-  terceros (datos almacenados, envío al proveedor de IA y borrado de cuenta).
+- **Reducir fricción inicial para todo tipo de estudiante (organizado y no organizado):**
+  diseñar flujos de entrada rápida para quien llega sin sílabo o con poco tiempo (p. ej.
+  «estudiar ya» subiendo un solo PDF/apunte o un tema suelto, micro-sesiones de 10 minutos o modo
+  «examen mañana», y ejemplo interactivo en un clic para evitar pantallas vacías).
+- **Plan base de difusión y lanzamiento:** definir una estrategia reutilizable de lanzamiento
+  (beta cerrada → publicación abierta, canales, mensaje orientado a problemas reales de estudio y
+  material de presentación corto).
+
+## 3. Impacto medio — Confianza, ayuda integrada y accesibilidad
+
+- **Panel / botón de Ayuda y Manual de usuario integrado:** el manual ya existe en el repositorio
+  (`docs/manual/MANUAL_FUNCIONAL.md` y `.pdf`), pero falta exponer un botón/panel de Ayuda
+  dentro de la app (guía rápida de uso, enlace o visor del manual actualizado y solución de
+  problemas frecuentes) para que cualquier usuario pueda orientarse sin salir de la plataforma.
+- **Atajos de teclado:** incorporar atajos claros y descubribles (p. ej. `?` para abrir ayuda y
+  chuleta de atajos, `Esc` para cerrar diálogos, navegación rápida entre vistas y acciones clave
+  en tutoría/repaso), desactivados automáticamente al escribir en campos de texto.
+- **Mejora integral de accesibilidad (a11y):** pulir navegación completa con teclado, gestión de
+  foco en modales/paneles, etiquetas ARIA para lectores de pantalla, contraste en tema claro y
+  oscuro, y tamaños táctiles (verificado en la auditoría de subagentes).
 - **Firma de código open-source** para el instalador Windows (evaluar solicitud en SignPath
   Foundation para eliminar el aviso de Windows SmartScreen).
 
-## 3. Deuda técnica interna
+## 4. Impacto bajo — Deuda técnica interna
 
 - `SessionStore` usa `DocumentoJson` directamente: un puerto `SesionesTutoriaRepo` inyectado
   desde `bootstrap` (con fake) dejaría la persistencia de tutorías en un solo sitio.

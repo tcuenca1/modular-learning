@@ -276,6 +276,25 @@ export function LoginView({
             </button>
           </p>
         )}
+
+        <nav
+          aria-label="Información legal"
+          className="mt-6 flex items-center justify-center gap-4 text-xs text-slate-500 dark:text-slate-400"
+        >
+          <Link
+            to="/privacidad"
+            className="underline underline-offset-2 hover:text-slate-900 dark:hover:text-slate-200"
+          >
+            Privacidad
+          </Link>
+          <span aria-hidden>·</span>
+          <Link
+            to="/terminos"
+            className="underline underline-offset-2 hover:text-slate-900 dark:hover:text-slate-200"
+          >
+            Términos de uso
+          </Link>
+        </nav>
       </main>
     </div>
   )

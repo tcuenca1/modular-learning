@@ -52,7 +52,9 @@ def _generar_icono_ico(svg_origen: Path, destino_ico: Path) -> Path | None:
         import fitz
 
         doc = fitz.open(str(svg_origen))
-        pix = doc[0].get_pixmap(matrix=fitz.Matrix(8, 8), alpha=True)
+        rect = doc[0].rect
+        escala = 256.0 / max(rect.width, rect.height, 1.0)
+        pix = doc[0].get_pixmap(matrix=fitz.Matrix(escala, escala), alpha=True)
         png_bytes = pix.tobytes("png")
         doc.close()
 
