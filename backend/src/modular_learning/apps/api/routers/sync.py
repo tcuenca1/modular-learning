@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import datetime, timezone
 from typing import Any, Literal
 
@@ -14,10 +15,12 @@ from modular_learning.core.domain.sincronizacion import (
     es_clave_sincronizable,
     fusionar_materias_json,
 )
-from modular_learning.infrastructure.persistence.almacen import almacen_por_defecto
+from modular_learning.infrastructure.persistence.almacen import ClaveInvalida, almacen_por_defecto
 from modular_learning.infrastructure.sync.cliente_nube import ClienteSyncNube, ErrorSyncNube
 
 router = APIRouter(prefix="/api/sync", tags=["sync"])
+
+MAX_DOCUMENTOS_IMPORTAR = 500
 
 
 class ImportarSyncBody(BaseModel):
@@ -65,21 +68,46 @@ def exportar_instantanea() -> dict[str, Any]:
 @router.post("/importar")
 def importar_instantanea(body: ImportarSyncBody) -> dict[str, Any]:
     """Importa documentos académicos validados en la cuenta activa (fusión o reemplazo)."""
-    for clave in body.documentos:
+    if len(body.documentos) > MAX_DOCUMENTOS_IMPORTAR:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Demasiados documentos en una sola sincronización (máximo {MAX_DOCUMENTOS_IMPORTAR}).",
+        )
+
+    for clave, contenido in body.documentos.items():
         if not es_clave_sincronizable(clave):
             raise HTTPException(
                 status_code=422,
                 detail=f"Clave no permitida para sincronización: «{clave[:80]}».",
             )
+        if clave == "config/materias.json":
+            try:
+                parsed = json.loads(contenido)
+            except ValueError as exc:
+                raise HTTPException(
+                    status_code=422, detail="El catálogo config/materias.json no es JSON válido."
+                ) from exc
+            if not isinstance(parsed, list):
+                raise HTTPException(
+                    status_code=422, detail="El catálogo config/materias.json debe ser una lista."
+                )
 
     almacen = almacen_por_defecto()
     escritos = 0
     for clave, contenido in body.documentos.items():
-        if body.modo == "fusionar" and clave == "config/materias.json":
-            actual = almacen.leer(clave)
-            if actual is not None:
-                contenido = fusionar_materias_json(actual, contenido)
-        almacen.escribir(clave, contenido)
+        try:
+            with almacen.bloquear(clave):
+                a_escribir = contenido
+                if body.modo == "fusionar" and clave == "config/materias.json":
+                    actual = almacen.leer(clave)
+                    if actual is not None:
+                        a_escribir = fusionar_materias_json(actual, contenido)
+                almacen.escribir(clave, a_escribir)
+        except (ClaveInvalida, OSError, ValueError) as exc:
+            raise HTTPException(
+                status_code=422,
+                detail=f"No se pudo guardar la clave «{clave[:80]}».",
+            ) from exc
         escritos += 1
 
     return {"ok": True, "escritos": escritos, "modo": body.modo}

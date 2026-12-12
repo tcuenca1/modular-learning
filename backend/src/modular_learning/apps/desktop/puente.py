@@ -101,13 +101,18 @@ class PuenteEscritorio:
             return None
 
     def abrir_archivo(self, ruta: str) -> bool:
-        """Abre un archivo guardado dentro de la carpeta de Descargas con la app predeterminada del SO."""
+        """Abre un archivo guardado dentro de Descargas (solo extensiones de documento/imagen)."""
+        extensiones_seguras = frozenset(
+            {".pdf", ".md", ".zip", ".txt", ".json", ".png", ".jpg", ".jpeg", ".webp"}
+        )
         try:
             carpeta = (self._carpeta_descargas or carpeta_descargas_usuario()).resolve()
             objetivo = Path(ruta).resolve()
             if not objetivo.is_file():
                 return False
-            if os.path.commonpath([str(carpeta), str(objetivo)]) != str(carpeta):
+            if objetivo.suffix.lower() not in extensiones_seguras:
+                return False
+            if not objetivo.is_relative_to(carpeta):
                 return False
             if sys.platform == "win32":
                 os.startfile(str(objetivo))  # type: ignore[attr-defined]

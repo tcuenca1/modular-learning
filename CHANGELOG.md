@@ -21,6 +21,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 - Título de pestaña simplificado a `Modular Learning` en `frontend/index.html`, manteniendo los títulos y descripciones extendidos únicamente en las etiquetas Open Graph y Twitter.
 - Generación del icono `.ico` de escritorio (`scripts/build_desktop.py`) con escalado dinámico exacto a `256×256` independiente del `viewBox` del SVG.
 
+### Corregido
+- **Endurecimiento pre-release (Ronda 4):** fusión a 3 bandas con hashes SHA-256 en sincronización Web ↔ Desktop (preserva avances locales al cerrar Desktop), exclusión mutua (`_LOCK_SYNC`) y cierre ordenado de FastAPI antes de sincronizar; bloqueo de redirecciones HTTP, HTTPS obligatorio en servidores remotos, tope de 500 documentos en `/api/sync/importar` y tope de lectura HTTP (4 MB); importación diferida y aislamiento de `DATABASE_URL`/`.env` en Desktop; lista blanca de extensiones en `PuenteEscritorio.abrir_archivo()`, descarga nativa del Manual PDF en `PanelAyuda`, `CloseApplications=force` en Inno Setup; y casos borde en `evaluacion.py`, `tutoria.py` y `materias.py`.
+
 ## [2.2.1] - 2026-12-10
 
 ### Corregido

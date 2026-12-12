@@ -37,6 +37,8 @@ def mezclar_opciones(pregunta: dict, rng: random.Random | None = None) -> dict:
     """
     rng = rng or random.Random()
     opciones = [_limpiar_opcion(o) for o in pregunta.get("opciones", [])]
+    if not opciones or len(opciones) > len(LETRAS):
+        raise ValueError(f"La pregunta debe tener entre 1 y {len(LETRAS)} opciones.")
     correcta_bruta = str(pregunta.get("respuesta_correcta", ""))
     correcta = _limpiar_opcion(correcta_bruta)
 
@@ -220,7 +222,8 @@ Devuelve ÚNICAMENTE el JSON válido, sin bloques markdown de código adicionale
     def comprobar_pregunta(self, pregunta: Pregunta, respuesta: str) -> dict[str, Any]:
         """Comprueba una sola pregunta al instante sin alterar el repaso espaciado."""
         correcta = str(pregunta.get("respuesta_correcta", ""))
-        ok = respuesta.strip().lower() == correcta.strip().lower()
+        correcta_norm = correcta.strip().lower()
+        ok = bool(correcta_norm) and respuesta.strip().lower() == correcta_norm
         return {
             "correcto": ok,
             "respuesta_correcta": correcta,
@@ -236,7 +239,8 @@ Devuelve ÚNICAMENTE el JSON válido, sin bloques markdown de código adicionale
         for idx, p in enumerate(preguntas):
             elegida = respuestas[idx] if idx < len(respuestas) else ""
             correcta = p.get("respuesta_correcta", "")
-            ok = elegida.strip().lower() == str(correcta).strip().lower()
+            correcta_norm = str(correcta).strip().lower()
+            ok = bool(correcta_norm) and elegida.strip().lower() == correcta_norm
             aciertos += int(ok)
             detalle.append(
                 {

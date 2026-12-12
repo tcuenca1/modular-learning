@@ -72,3 +72,32 @@ def test_sync_exportar_e_importar_aisla_cuentas_y_rechaza_claves_prohibidas(tmp_
             json={"documentos": {"../cuentas/otro.json": "{}"}, "modo": "fusionar"},
         )
         assert traversal.status_code == 422
+
+        # Rechazo (422) si config/materias.json no es una lista JSON válida
+        materias_roto = cliente_a.post(
+            "/api/sync/importar",
+            json={"documentos": {"config/materias.json": "{roto"}, "modo": "fusionar"},
+        )
+        assert materias_roto.status_code == 422
+
+        # Rechazo (422) si supera el tope de 500 documentos en una sola petición
+        demasiados = {f"notas/doc_{i}.md": "x" for i in range(501)}
+        dos = cliente_a.post(
+            "/api/sync/importar",
+            json={"documentos": demasiados, "modo": "fusionar"},
+        )
+        assert dos.status_code == 422
+
+
+def test_cliente_sync_exige_https_en_servidores_remotos():
+    import pytest
+
+    from modular_learning.infrastructure.sync.cliente_nube import (
+        ErrorSyncNube,
+        _normalizar_url_servidor,
+    )
+
+    assert _normalizar_url_servidor("http://127.0.0.1:8017/") == "http://127.0.0.1:8017"
+    assert _normalizar_url_servidor("https://mi-app.onrender.com/") == "https://mi-app.onrender.com"
+    with pytest.raises(ErrorSyncNube, match="HTTPS"):
+        _normalizar_url_servidor("http://mi-app.onrender.com")

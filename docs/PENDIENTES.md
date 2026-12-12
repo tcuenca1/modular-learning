@@ -18,12 +18,6 @@ antes de arreglarlo**; si no se reproduce, anótalo y no cambies nada.
   tema oscuro en cada vista.
 - **Calidad de la IA:** `python scripts/evaluar_ia.py`; si falla la lectura del sílabo (sobre
   todo los parciales), ajustar `core/prompts/04_extraccion_silabo.md`.
-- **Auditoría planificada del sistema con subagentes especializados (CLI, Desktop y Web):**
-  definir y ejecutar una ronda estructurada de subagentes especializados cubriendo las tres
-  superficies:
-  - *Web:* usuario novato, móvil (375 px), tema claro/oscuro, accesibilidad y seguridad HTTP.
-  - *Desktop:* instalador Windows, auto-actualizador, arranque limpio y modo local-first.
-  - *CLI:* comandos `ml`, flujos interactivos y coherencia con el núcleo.
 
 ## 2. Impacto alto — Difusión y lanzamiento
 

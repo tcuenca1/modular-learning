@@ -85,3 +85,36 @@ def test_planificar_sincronizacion_fusionar_subir_y_descargar():
     plan_descargar = planificar_sincronizacion(local, remoto, modo="descargar")
     assert plan_descargar.subir_remoto == {}
     assert plan_descargar.escribir_local == {"schedules/b.json": "remoto-b"}
+
+
+def test_fusion_tres_bandas_sube_avance_local_sin_sobrescribirlo_con_remoto_viejo():
+    from modular_learning.core.domain.sincronizacion import hash_documento
+
+    base_v1 = '{"clases": [{"estado": "pendiente"}]}'
+    local_v2 = '{"clases": [{"estado": "completado"}]}'
+    hashes_base = {"schedules/redes_cronograma.json": hash_documento(base_v1)}
+
+    plan = planificar_sincronizacion(
+        local={"schedules/redes_cronograma.json": local_v2},
+        remoto={"schedules/redes_cronograma.json": base_v1},
+        modo="fusionar",
+        hashes_base=hashes_base,
+    )
+    assert plan.escribir_local == {}
+    assert plan.subir_remoto == {"schedules/redes_cronograma.json": local_v2}
+
+
+def test_fusionar_materias_permite_limpiar_carpeta_y_protege_json_corrupto():
+    local = json.dumps([{"slug": "redes", "nombre": "Redes", "carpeta": "Sem 5"}])
+    remoto_sin_carpeta = json.dumps([{"slug": "redes", "nombre": "Redes", "carpeta": ""}])
+    fusion = json.loads(fusionar_materias_json(local, remoto_sin_carpeta))
+    assert fusion[0]["carpeta"] == ""
+
+    # Si el remoto está corrupto, conserva el catálogo local válido
+    protegido = json.loads(fusionar_materias_json(local, "{json roto"))
+    assert protegido[0]["slug"] == "redes"
+
+
+def test_rechaza_caracteres_windows_y_claves_muy_largas():
+    assert es_clave_sincronizable("notas/clase<1>.md") is False
+    assert es_clave_sincronizable("notas/" + "a" * 240 + ".md") is False

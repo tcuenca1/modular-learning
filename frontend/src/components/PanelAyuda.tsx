@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { BookOpen, Compass, Download, HelpCircle, Keyboard, X } from 'lucide-react'
+import { toast } from 'sonner'
 import { Markdown } from '@/components/Markdown'
 import { ATAJOS_TECLADO } from '@/lib/atajos'
+import { descargarArchivo } from '@/lib/desktop'
 import { atraparTab } from '@/lib/foco'
 import { cn } from '@/lib/utils'
 
@@ -23,6 +25,7 @@ export function PanelAyuda({ abierto, alCerrar }: PanelAyudaProps) {
   const [pestana, setPestana] = useState<PestanaAyuda>('guia')
   const [manualTexto, setManualTexto] = useState<string | null>(null)
   const [cargandoManual, setCargandoManual] = useState(false)
+  const [descargandoPdf, setDescargandoPdf] = useState(false)
   const [errorManual, setErrorManual] = useState<string | null>(null)
   const dialogRef = useRef<HTMLDivElement>(null)
   const anteriorFocoRef = useRef<HTMLElement | null>(null)
@@ -247,10 +250,41 @@ export function PanelAyuda({ abierto, alCerrar }: PanelAyudaProps) {
                 <a
                   href="/manual/MANUAL_FUNCIONAL.pdf"
                   download="Modular-Learning-Manual.pdf"
+                  onClick={async (e) => {
+                    e.preventDefault()
+                    if (descargandoPdf) return
+                    setDescargandoPdf(true)
+                    try {
+                      const res = await fetch('/manual/MANUAL_FUNCIONAL.pdf')
+                      if (!res.ok) throw new Error('No se pudo descargar el manual PDF.')
+                      const blob = await res.blob()
+                      const resultado = await descargarArchivo(
+                        'Modular-Learning-Manual.pdf',
+                        blob,
+                        'application/pdf'
+                      )
+                      if (resultado.ruta) {
+                        const rutaGuardada = resultado.ruta
+                        toast.success('Manual guardado en Descargas', {
+                          description: rutaGuardada,
+                          action: {
+                            label: 'Abrir archivo',
+                            onClick: () => void window.pywebview?.api?.abrir_archivo?.(rutaGuardada),
+                          },
+                        })
+                      }
+                    } catch (err) {
+                      toast.error('No pude descargar el manual PDF', {
+                        description: err instanceof Error ? err.message : String(err),
+                      })
+                    } finally {
+                      setDescargandoPdf(false)
+                    }
+                  }}
                   className="toque inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                 >
                   <Download className="h-3.5 w-3.5" aria-hidden />
-                  Descargar manual (.pdf)
+                  {descargandoPdf ? 'Descargando…' : 'Descargar manual (.pdf)'}
                 </a>
               </div>
 
