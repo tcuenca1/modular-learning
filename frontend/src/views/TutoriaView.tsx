@@ -36,6 +36,7 @@ import { Input } from '@/components/ui/input'
 import { useEventStream } from '@/hooks/useEventStream'
 import { useSesion } from '@/hooks/useSesion'
 import { clave } from '@/lib/asignaturas'
+import { cn } from '@/lib/utils'
 import { borrarTutoria, guardarTutoria, leerTutoria, soloTerminadas } from '@/lib/tutoriaGuardada'
 
 /** Línea discreta con la pregunta fallada que motiva la sesión de refuerzo. */
@@ -77,8 +78,9 @@ export function TutoriaView() {
 
   // Estado de configuración previa
   const [materias, setMaterias] = useState<string[]>([])
-  const [materia, setMateria] = useState(materiaInicial)
+  const [materia, setMateria] = useState(materiaInicial || 'Estudio libre')
   const [nivel, setNivel] = useState('INTERMEDIO')
+  const [modoExpres, setModoExpres] = useState(params.get('expres') === '1')
   const [tema, setTema] = useState(params.get('tema') || '')
   const [enfoque, setEnfoque] = useState(params.get('enfoque') || '')
   const [claseId, setClaseId] = useState<string | undefined>(params.get('clase_id') || undefined)
@@ -139,10 +141,12 @@ export function TutoriaView() {
       .getMaterias()
       .then((res) => {
         setMaterias(res.materias)
-        // El enlace puede traer el nombre derivado del cronograma: se cruza con el catálogo
+        // El enlace puede traer el nombre derivado del cronograma o «Estudio libre»
         const enCatalogo = res.materias.find((m) => clave(m) === clave(materiaInicial))
         if (enCatalogo) setMateria(enCatalogo)
+        else if (clave(materiaInicial) === clave('Estudio libre')) setMateria('Estudio libre')
         else if (res.materias.length > 0) setMateria(res.materias[0])
+        else setMateria('Estudio libre')
       })
       .catch((err) => console.error(err))
   }, [materiaInicial])
@@ -228,6 +232,7 @@ export function TutoriaView() {
         clase_id: claseId,
         nivel_profundidad: nivel,
         enfoque: enfoque.trim() || undefined,
+        modo_expres: modoExpres,
       })
       setPendiente(null)
       setSesion(res)
@@ -611,8 +616,14 @@ export function TutoriaView() {
                   <Input
                     value={dudaInput}
                     onChange={(e) => setDudaInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && dudaInput.trim() && !enviandoDuda) {
+                        e.preventDefault()
+                        e.currentTarget.form?.requestSubmit()
+                      }
+                    }}
                     aria-label="Tu pregunta sobre este paso"
-                    placeholder="Pregunta lo que no te quedó claro…"
+                    placeholder="Pregunta lo que no te quedó claro… (Ctrl + Enter para enviar)"
                     className="text-xs"
                     disabled={enviandoDuda}
                   />
@@ -700,6 +711,9 @@ export function TutoriaView() {
                   onChange={(e) => { setMateria(e.target.value); setClaseId(undefined); }}
                   className="mt-1 h-9 w-full rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-900 shadow-sm focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200"
                 >
+                  {!materias.some((m) => clave(m) === clave('Estudio libre')) && (
+                    <option value="Estudio libre">Estudio libre (sin sílabo)</option>
+                  )}
                   {materias.map((m) => (
                     <option key={m} value={m}>
                       {m}
@@ -728,6 +742,43 @@ export function TutoriaView() {
                 </p>
               </div>
             </div>
+
+            {/* Selector de ritmo: Normal vs. Exprés (10 min) */}
+            <fieldset className="space-y-1.5">
+              <legend className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Ritmo de la sesión
+              </legend>
+              <div className="grid grid-cols-2 gap-2.5 sm:max-w-md">
+                <button
+                  type="button"
+                  aria-pressed={!modoExpres}
+                  onClick={() => setModoExpres(false)}
+                  className={cn(
+                    'toque cursor-pointer rounded-lg border px-3 py-2 text-left text-xs transition-colors',
+                    !modoExpres
+                      ? 'border-indigo-600 bg-indigo-50/70 text-indigo-950 dark:border-indigo-400 dark:bg-indigo-950/50 dark:text-indigo-100'
+                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400'
+                  )}
+                >
+                  <span className="block font-semibold">Normal</span>
+                  <span className="block text-[11px] opacity-80">Ruta completa paso a paso</span>
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={modoExpres}
+                  onClick={() => setModoExpres(true)}
+                  className={cn(
+                    'toque cursor-pointer rounded-lg border px-3 py-2 text-left text-xs transition-colors',
+                    modoExpres
+                      ? 'border-emerald-600 bg-emerald-50/70 text-emerald-950 dark:border-emerald-400 dark:bg-emerald-950/50 dark:text-emerald-100'
+                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400'
+                  )}
+                >
+                  <span className="block font-semibold">Exprés (10 min)</span>
+                  <span className="block text-[11px] opacity-80">3 pasos cortos al grano</span>
+                </button>
+              </div>
+            </fieldset>
 
             {/* Píldoras de clases pendientes del cronograma con buen espaciado vertical */}
             <div className="space-y-3">

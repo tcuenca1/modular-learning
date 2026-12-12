@@ -244,3 +244,16 @@ def test_pregunta_sin_materia_la_toma_de_su_clase():
     assert {p["materia"] for p in filtrado} == {"bases-de-datos"}
     todas = _servicio_con_dos_materias(llm).generar_quiz()
     assert [p["materia"] for p in todas] == ["", "redes", ""]  # ambigua: no se inventa
+
+
+def test_comprobar_pregunta_evalua_al_instante_sin_tocar_repaso():
+    servicio = _servicio_con_dos_materias()
+    pregunta = _pregunta(1, explicacion="Porque A es correcta.")
+    bien = servicio.comprobar_pregunta(pregunta, "  a) uno  ")
+    assert bien["correcto"] is True
+    assert bien["respuesta_correcta"] == "A) Uno"
+    assert bien["explicacion"] == "Porque A es correcta."
+
+    mal = servicio.comprobar_pregunta(pregunta, "B) Dos")
+    assert mal["correcto"] is False
+    assert mal["respuesta_correcta"] == "A) Uno"

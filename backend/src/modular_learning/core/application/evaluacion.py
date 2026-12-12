@@ -217,6 +217,16 @@ Devuelve ÚNICAMENTE el JSON válido, sin bloques markdown de código adicionale
             raise RuntimeError("El LLM no generó preguntas válidas para el quiz.")
         return preguntas[:cantidad]  # el modelo a veces devuelve más de las pedidas
 
+    def comprobar_pregunta(self, pregunta: Pregunta, respuesta: str) -> dict[str, Any]:
+        """Comprueba una sola pregunta al instante sin alterar el repaso espaciado."""
+        correcta = str(pregunta.get("respuesta_correcta", ""))
+        ok = respuesta.strip().lower() == correcta.strip().lower()
+        return {
+            "correcto": ok,
+            "respuesta_correcta": correcta,
+            "explicacion": str(pregunta.get("explicacion", "")),
+        }
+
     def evaluar_respuestas(
         self, preguntas: list[Pregunta], respuestas: list[str]
     ) -> dict[str, Any]:

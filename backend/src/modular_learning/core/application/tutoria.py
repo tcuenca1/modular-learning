@@ -50,6 +50,8 @@ class SesionTutoria:
     clase_id: str | None = None
     # Texto ya generado de cada paso explicado: se reenvía sin otra consulta a la IA
     explicaciones: dict[int, str] = field(default_factory=dict)
+    # Modo exprés (10 min): 3 pasos cortos al grano
+    modo_expres: bool = False
 
     def a_dict(self) -> dict[str, Any]:
         """Forma serializable en JSON (para guardarla y retomarla tras un reinicio)."""
@@ -150,6 +152,7 @@ class TutoriaService:
         nivel_profundidad: str | None,
         enfoque: str | None = None,
         clase_id: str | None = None,
+        modo_expres: bool = False,
     ) -> SesionTutoria:
         """Genera el roadmap con el LLM y construye la sesión inicial.
 
@@ -175,11 +178,19 @@ class TutoriaService:
             )
         if fallos:
             objetivo += ". Otras preguntas de este tema que fallé antes: " + " | ".join(fallos)
+        if modo_expres:
+            objetivo += (
+                ". MODO EXPRÉS (10 minutos): genera exactamente 3 pasos breves y directos al grano: "
+                "1) Idea esencial del tema, 2) Ejemplo práctico o fórmula clave, "
+                "3) Trampa típica de examen y verificación rápida."
+            )
 
         prompt_plantilla = self.lector_docs.leer_prompt("01_roadmap_aprendizaje.md")
         prompt_roadmap = prompt_plantilla.format(tema=tema, objetivo=objetivo)
         data_roadmap = self.llm.generar_json_estructurado(prompt_roadmap)
         pasos = normalizar_roadmap(data_roadmap)
+        if modo_expres and len(pasos) > 3:
+            pasos = pasos[:3]
 
         return SesionTutoria(
             sesion_id=sesion_id,
@@ -192,6 +203,7 @@ class TutoriaService:
             enfoque=enfoque,
             fallos_previos=fallos,
             clase_id=clase_id or detalle.get("id"),
+            modo_expres=bool(modo_expres),
             historial=[
                 {"role": "user", "parts": [prompt_roadmap]},
                 {"role": "model", "parts": [json.dumps(data_roadmap, ensure_ascii=False)]},
@@ -256,6 +268,13 @@ CONTEXTO PRÁCTICO DEL ESTUDIANTE (Proyectos reales vinculados a esta asignatura
 DIRECTIVA: Cuando el paso actual tenga relación con estos proyectos reales, utiliza ejemplos,
 nombres de componentes o un ejercicio práctico breve conectado con lo que el estudiante construye.
 """
+
+        if sesion.modo_expres:
+            prompt += (
+                "\n\nMODO EXPRÉS (10 minutos): sé muy conciso y directo al grano. "
+                "Resume el concepto en 2-3 párrafos cortos o una lista clara, incluye un ejemplo "
+                "breve y cierra con una pregunta rápida de comprobación."
+            )
 
         return prompt
 

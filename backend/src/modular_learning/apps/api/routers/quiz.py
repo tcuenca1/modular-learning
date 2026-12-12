@@ -12,7 +12,7 @@ from modular_learning.apps.api.dependencies import (
     get_session_store,
 )
 from modular_learning.apps.api.errores import error_cliente, error_interno
-from modular_learning.apps.api.schemas import RespuestaQuiz
+from modular_learning.apps.api.schemas import ComprobarPreguntaQuiz, RespuestaQuiz
 from modular_learning.apps.api.session_store import SessionStore
 from modular_learning.core.application.evaluacion import (
     MAX_PREGUNTAS,
@@ -48,6 +48,21 @@ def generar_quiz(
     except Exception as e:
         raise error_interno(e) from e
     return publicar_quiz(store, preguntas)
+
+
+@router.post("/comprobar")
+def comprobar_pregunta_quiz(
+    body: ComprobarPreguntaQuiz,
+    servicio: Annotated[EvaluacionService, Depends(get_evaluacion_service)],
+    store: Annotated[SessionStore, Depends(get_session_store)],
+) -> dict[str, Any]:
+    """Comprueba una sola pregunta sin cerrar el quiz ni modificar el repaso espaciado."""
+    preguntas = store.obtener_quiz(body.quiz_id)
+    if preguntas is None:
+        raise HTTPException(status_code=404, detail="Quiz no encontrado o expirado.")
+    if not 0 <= body.indice < len(preguntas):
+        raise HTTPException(status_code=404, detail="Pregunta inexistente en el quiz.")
+    return servicio.comprobar_pregunta(preguntas[body.indice], body.respuesta)
 
 
 @router.post("/evaluar")

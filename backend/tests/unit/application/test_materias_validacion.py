@@ -150,3 +150,22 @@ def test_los_parciales_deben_terminar_en_una_clase_del_cronograma():
         servicio.guardar_parciales("redes", [{"nombre": "P1", "hasta": "zzz"}])
     with pytest.raises(DatoInvalido, match="nombre"):
         servicio.guardar_parciales("redes", [{"nombre": " ", "hasta": "c1"}])
+
+
+def test_crear_asignatura_ejemplo_crea_cronograma_y_es_idempotente():
+    from datetime import date
+
+    servicio = _servicio([])
+    materia, creada = servicio.crear_asignatura_ejemplo(hoy=date(2026, 5, 10))
+    assert creada is True
+    assert materia.nombre == "Fundamentos de Redes (Ejemplo)"
+    assert materia.carpeta == "Ejemplo"
+    clases = servicio.obtener_cronograma(materia.nombre)
+    assert clases is not None and len(clases) == 4
+    assert clases[0]["estado"] == "completado"
+    assert clases[1]["fecha"] == "2026-05-10"
+
+    # Segunda llamada: idempotente, no duplica ni falla
+    materia2, creada2 = servicio.crear_asignatura_ejemplo(hoy=date(2026, 5, 10))
+    assert creada2 is False
+    assert materia2.slug == materia.slug

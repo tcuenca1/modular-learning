@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { api } from '@/api/client'
 import type { ClaseCronograma, Guia } from '@/api/types'
@@ -15,6 +15,7 @@ import {
   type ProgresoSubidaMaterial,
   type QuizGenerando,
   type SilaboEnCurso,
+  type TipoAlertaTarea,
 } from '@/hooks/useTareasSegundoPlano'
 import { ErrorAPI } from '@/lib/errores'
 import {
@@ -28,6 +29,7 @@ const QUIZ_VACIO: EstadoQuizActivo = {
   quizId: null,
   preguntas: [],
   respuestasUsuario: {},
+  comprobadas: {},
   preguntaActual: 0,
   resultado: null,
   errorMensaje: null,
@@ -39,6 +41,44 @@ const QUIZ_VACIO: EstadoQuizActivo = {
  * de pestaña o navegue a otra sección de la aplicación.
  */
 export function TareasSegundoPlanoProvider({ children }: { children: ReactNode }) {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const ubicacionRef = useRef({ pathname: location.pathname, search: location.search })
+  const [alertasListas, setAlertasListas] = useState<Set<TipoAlertaTarea>>(() => new Set())
+
+  useEffect(() => {
+    ubicacionRef.current = { pathname: location.pathname, search: location.search }
+    const params = new URLSearchParams(location.search)
+    const tab = params.get('tab')
+    queueMicrotask(() => {
+      setAlertasListas((prev) => {
+        if (prev.size === 0) return prev
+        const siguiente = new Set(prev)
+        if (location.pathname === '/estudiar' && tab === 'guia') siguiente.delete('guia')
+        if (location.pathname === '/estudiar' && tab === 'repaso') siguiente.delete('repaso')
+        if (location.pathname === '/asignaturas' && tab === 'material') siguiente.delete('material')
+        if (location.pathname === '/asignaturas' && tab !== 'material') siguiente.delete('silabo')
+        return siguiente.size === prev.size ? prev : siguiente
+      })
+    })
+  }, [location.pathname, location.search])
+
+  const marcarAlertaSiFuera = useCallback((tipo: TipoAlertaTarea) => {
+    const { pathname, search } = ubicacionRef.current
+    const tab = new URLSearchParams(search).get('tab')
+    const yaViendo =
+      (tipo === 'guia' && pathname === '/estudiar' && tab === 'guia') ||
+      (tipo === 'repaso' && pathname === '/estudiar' && tab === 'repaso') ||
+      (tipo === 'material' && pathname === '/asignaturas' && tab === 'material') ||
+      (tipo === 'silabo' && pathname === '/asignaturas' && tab !== 'material')
+    if (yaViendo) return
+    setAlertasListas((prev) => {
+      if (prev.has(tipo)) return prev
+      const siguiente = new Set(prev)
+      siguiente.add(tipo)
+      return siguiente
+    })
+  }, [])
   // --- Subida múltiple de material ---
   const [colaSubida, setColaSubida] = useState<ArchivoEnCola[]>([])
   const [uploadTipo, setUploadTipo] = useState('material_complementario')
@@ -166,8 +206,13 @@ export function TareasSegundoPlanoProvider({ children }: { children: ReactNode }
           description: `Procesados: ${exitosos} exitosos, ${fallidos} con error.`,
         })
       } else if (fallidos === 0) {
+        marcarAlertaSiFuera('material')
         toast.success(exitosos === 1 ? 'Nota creada' : `${exitosos} notas creadas`, {
           description: `Material incorporado en ${materiaDestino}.`,
+          action: {
+            label: 'Ver material',
+            onClick: () => navigate('/asignaturas?tab=material'),
+          },
         })
       } else if (exitosos > 0) {
         toast.warning('Subida completada con avisos', {
@@ -179,7 +224,7 @@ export function TareasSegundoPlanoProvider({ children }: { children: ReactNode }
         })
       }
     },
-    [uploadTipo, uploadAlcance]
+    [marcarAlertaSiFuera, navigate, uploadTipo, uploadAlcance]
   )
 
   const forzarArchivo = useCallback(
@@ -247,21 +292,36 @@ export function TareasSegundoPlanoProvider({ children }: { children: ReactNode }
     estadosGuiaRef.current = estadosGuia
   }, [estadosGuia])
 
-  const generarClasesGuia = useCallback(async (g: Guia, indices: number[]) => {
-    for (const i of indices) {
-      setEstadosGuia((prev) => prev.map((e, j) => (j === i ? 'generando' : e)))
-      try {
-        await api.generarClaseGuia(g.id, i)
-        setEstadosGuia((prev) => prev.map((e, j) => (j === i ? 'lista' : e)))
-      } catch (err) {
-        setEstadosGuia((prev) => prev.map((e, j) => (j === i ? 'error' : e)))
-        toast.error(`No pude escribir «${g.clases[i].tema}»`, {
-          description: err instanceof Error ? err.message : String(err),
+  const generarClasesGuia = useCallback(
+    async (g: Guia, indices: number[]) => {
+      let fallos = 0
+      for (const i of indices) {
+        setEstadosGuia((prev) => prev.map((e, j) => (j === i ? 'generando' : e)))
+        try {
+          await api.generarClaseGuia(g.id, i)
+          setEstadosGuia((prev) => prev.map((e, j) => (j === i ? 'lista' : e)))
+        } catch (err) {
+          fallos++
+          setEstadosGuia((prev) => prev.map((e, j) => (j === i ? 'error' : e)))
+          toast.error(`No pude escribir «${g.clases[i].tema}»`, {
+            description: err instanceof Error ? err.message : String(err),
+          })
+        }
+      }
+      setVersionGuias((v) => v + 1)
+      if (indices.length > 0 && fallos === 0) {
+        marcarAlertaSiFuera('guia')
+        toast.success('Tu guía está lista', {
+          description: `Guía de ${g.materia} generada (${g.clases.length} clases).`,
+          action: {
+            label: 'Abrir guía',
+            onClick: () => navigate('/estudiar?tab=guia'),
+          },
         })
       }
-    }
-    setVersionGuias((v) => v + 1)
-  }, [])
+    },
+    [marcarAlertaSiFuera, navigate]
+  )
 
   const iniciarGuia = useCallback(
     (g: Guia) => {
@@ -306,8 +366,13 @@ export function TareasSegundoPlanoProvider({ children }: { children: ReactNode }
         materiaSolicitada: materia || undefined,
       }
       setBorradorSilabo(borrador)
+      marcarAlertaSiFuera('silabo')
       toast.success('Clases extraídas', {
         description: `Se estructuraron ${borrador.clases.length} sesiones de clase.`,
+        action: {
+          label: 'Revisar clases',
+          onClick: () => navigate('/asignaturas'),
+        },
       })
       return borrador
     } catch (err) {
@@ -318,7 +383,7 @@ export function TareasSegundoPlanoProvider({ children }: { children: ReactNode }
     } finally {
       setSilaboEnCurso(null)
     }
-  }, [])
+  }, [marcarAlertaSiFuera, navigate])
 
   const generarCronogramaIA = useCallback(async (materia: string) => {
     setSilaboEnCurso({ tipo: 'generar', etiqueta: materia, materia })
@@ -331,8 +396,13 @@ export function TareasSegundoPlanoProvider({ children }: { children: ReactNode }
         materiaSolicitada: materia,
       }
       setBorradorSilabo(borrador)
+      marcarAlertaSiFuera('silabo')
       toast.success('Borrador generado', {
         description: `${borrador.clases.length} clases de introducción. Revísalas antes de guardar.`,
+        action: {
+          label: 'Revisar clases',
+          onClick: () => navigate('/asignaturas'),
+        },
       })
       return borrador
     } catch (err) {
@@ -343,7 +413,7 @@ export function TareasSegundoPlanoProvider({ children }: { children: ReactNode }
     } finally {
       setSilaboEnCurso(null)
     }
-  }, [])
+  }, [marcarAlertaSiFuera, navigate])
 
   const actualizarBorradorSilabo = useCallback(
     (updater: (prev: ClaseCronograma[]) => ClaseCronograma[]) => {
@@ -369,6 +439,7 @@ export function TareasSegundoPlanoProvider({ children }: { children: ReactNode }
         quizId: null,
         preguntas: [],
         respuestasUsuario: {},
+        comprobadas: {},
         preguntaActual: 0,
         resultado: null,
         errorMensaje: null,
@@ -382,15 +453,21 @@ export function TareasSegundoPlanoProvider({ children }: { children: ReactNode }
           quizId: res.quiz_id,
           preguntas: res.preguntas,
           respuestasUsuario: {},
+          comprobadas: {},
           preguntaActual: 0,
           resultado: null,
           errorMensaje: null,
         })
-        toast.success('Repaso listo', {
+        marcarAlertaSiFuera('repaso')
+        toast.success('Tu quiz está listo', {
           description:
             modo === 'vencidas'
               ? `${res.preguntas.length} preguntas que tocaba volver a ver hoy.`
               : `${res.preguntas.length} preguntas sobre ${materia || 'lo que ya estudiaste'}.`,
+          action: {
+            label: 'Abrir quiz',
+            onClick: () => navigate('/estudiar?tab=repaso'),
+          },
         })
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err)
@@ -400,7 +477,7 @@ export function TareasSegundoPlanoProvider({ children }: { children: ReactNode }
         setQuizGenerando(null)
       }
     },
-    []
+    [marcarAlertaSiFuera, navigate]
   )
 
   const actualizarQuizActivo = useCallback(
@@ -448,6 +525,7 @@ export function TareasSegundoPlanoProvider({ children }: { children: ReactNode }
       generarQuiz,
       actualizarQuizActivo,
       limpiarQuizActivo,
+      alertasListas,
     }),
     [
       colaSubida,
@@ -480,6 +558,7 @@ export function TareasSegundoPlanoProvider({ children }: { children: ReactNode }
       generarQuiz,
       actualizarQuizActivo,
       limpiarQuizActivo,
+      alertasListas,
     ]
   )
 

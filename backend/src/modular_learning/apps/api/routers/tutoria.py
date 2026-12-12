@@ -51,6 +51,7 @@ def iniciar_tutoria(
             nivel_profundidad=body.nivel_profundidad,
             enfoque=body.enfoque,
             clase_id=body.clase_id,
+            modo_expres=body.modo_expres,
         )
     except (ValueError, FileNotFoundError) as e:
         raise error_cliente(e) from e
@@ -71,6 +72,7 @@ def iniciar_tutoria(
         "enfoque": sesion.enfoque,
         "fallos_previos": sesion.fallos_previos,
         "clase_id": sesion.clase_id,
+        "modo_expres": sesion.modo_expres,
     }
 
 

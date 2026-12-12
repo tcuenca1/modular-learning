@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from datetime import date, timedelta
 from typing import Any
 
 from modular_learning.core.domain.cronograma import buscar_clase, nuevo_id_clase
@@ -295,6 +296,58 @@ class MateriasService:
                 )
         self.cronograma_repo.guardar_parciales(materia, parciales)
         return parciales
+
+    def crear_asignatura_ejemplo(self, hoy: date | None = None) -> tuple[Materia, bool]:
+        """Crea una asignatura de ejemplo con 4 clases (sin llamar a la IA).
+
+        Es idempotente: si la asignatura de ejemplo ya existe en el catálogo, la devuelve
+        con `creada=False` sin sobrescribir su cronograma.
+        """
+        nombre = "Fundamentos de Redes (Ejemplo)"
+        slug = slug_materia(nombre)
+        existente = next((m for m in self.materia_repo.listar() if m.slug == slug), None)
+        if existente:
+            return existente, False
+
+        materia = self.crear_materia(nombre, carpeta="Ejemplo")
+        base = hoy or date.today()
+        clases: Cronograma = [
+            {
+                "id": nuevo_id_clase(),
+                "semana": 1,
+                "fecha": (base - timedelta(days=3)).isoformat(),
+                "tema": "Modelo OSI y encapsulación de paquetes",
+                "objetivo": "Distinguir las capas del modelo OSI y cómo viajan los datos.",
+                "estado": "completado",
+            },
+            {
+                "id": nuevo_id_clase(),
+                "semana": 2,
+                "fecha": base.isoformat(),
+                "tema": "Direccionamiento IPv4 y subredes (CIDR)",
+                "objetivo": "Calcular máscaras de subred, direcciones de red y broadcast.",
+                "estado": "pendiente",
+            },
+            {
+                "id": nuevo_id_clase(),
+                "semana": 3,
+                "fecha": (base + timedelta(days=4)).isoformat(),
+                "tema": "Protocolos TCP vs UDP y control de flujo",
+                "objetivo": "Comparar fiabilidad, latencia y handshake de 3 vías.",
+                "estado": "pendiente",
+            },
+            {
+                "id": nuevo_id_clase(),
+                "semana": 4,
+                "fecha": (base + timedelta(days=8)).isoformat(),
+                "tema": "DNS, HTTP/HTTPS y resolución de nombres",
+                "objetivo": "Seguir el recorrido completo desde una URL hasta la respuesta web.",
+                "estado": "pendiente",
+            },
+        ]
+        if self.cronograma_repo:
+            self.cronograma_repo.guardar_cronograma(materia.nombre, clases)
+        return materia, True
 
 
 # Formato de los cortes de parcial antiguos (`hasta` era la fecha de la clase)

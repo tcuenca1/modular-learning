@@ -1,5 +1,7 @@
 import { useSearchParams } from 'react-router-dom'
 import { FileDown, GraduationCap, Repeat2 } from 'lucide-react'
+import { PuntoNotificacion } from '@/components/PuntoNotificacion'
+import { useTareasSegundoPlano } from '@/hooks/useTareasSegundoPlano'
 import { cn } from '@/lib/utils'
 import { GuiaView } from '@/views/GuiaView'
 import { QuizView } from '@/views/QuizView'
@@ -15,6 +17,7 @@ type Pestana = (typeof PESTANAS)[number]['id']
 
 export function EstudiarView() {
   const [params, setParams] = useSearchParams()
+  const tareas = useTareasSegundoPlano()
 
   const tabParam = params.get('tab')
   const activa: Pestana =
@@ -57,6 +60,20 @@ export function EstudiarView() {
             >
               <Icono className="h-4 w-4" />
               {p.nombre}
+              {p.id === 'repaso' &&
+                !esActiva &&
+                (tareas?.alertasListas.has('repaso') ? (
+                  <PuntoNotificacion variante="lista" etiqueta="Quiz listo en Repaso" />
+                ) : tareas?.quizGenerando ? (
+                  <PuntoNotificacion variante="curso" etiqueta="Preparando quiz en Repaso" />
+                ) : null)}
+              {p.id === 'guia' &&
+                !esActiva &&
+                (tareas?.alertasListas.has('guia') ? (
+                  <PuntoNotificacion variante="lista" etiqueta="Guía lista en Guía offline" />
+                ) : tareas?.generandoGuia ? (
+                  <PuntoNotificacion variante="curso" etiqueta="Generando guía offline" />
+                ) : null)}
             </button>
           )
         })}
