@@ -35,6 +35,7 @@ from modular_learning.apps.api.routers import (
     repaso,
     silabo,
     stats,
+    sync,
     tutoria,
 )
 from modular_learning.apps.api.seguridad import (
@@ -214,6 +215,7 @@ def create_app(
     app.include_router(material.router)
     app.include_router(plugins.router)
     app.include_router(proyectos.router)
+    app.include_router(sync.router)
 
     # Rutas estáticas y fallback SPA
     index_html = RUTA_ESTATICOS / "index.html"

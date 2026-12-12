@@ -3,10 +3,21 @@
 from __future__ import annotations
 
 import sys
+import threading
 
 from modular_learning.apps.desktop.entorno import preparar_entorno_escritorio
 from modular_learning.apps.desktop.puente import PuenteEscritorio
 from modular_learning.apps.desktop.servidor import ServidorEscritorio
+from modular_learning.infrastructure.persistence.almacen import almacen_por_defecto
+from modular_learning.infrastructure.sync.cliente_nube import ClienteSyncNube
+
+
+def _sincronizar_en_segundo_plano(timeout: float = 5.0) -> None:
+    """Sincroniza silenciosamente con la cuenta web si está enlazada (nunca bloquea)."""
+    try:
+        ClienteSyncNube(almacen_por_defecto()).sincronizar_silencioso(timeout=timeout)
+    except Exception:
+        pass
 
 
 def run() -> None:
@@ -26,6 +37,14 @@ def run() -> None:
     url = servidor.iniciar()
     puente = PuenteEscritorio()
 
+    # Al abrir Desktop: sincronización silenciosa en hilo daemon si hay cuenta web conectada
+    threading.Thread(
+        target=_sincronizar_en_segundo_plano,
+        kwargs={"timeout": 5.0},
+        name="modular-learning-sync-inicio",
+        daemon=True,
+    ).start()
+
     try:
         ventana = webview.create_window(
             "Modular Learning",
@@ -39,6 +58,8 @@ def run() -> None:
         puente.asociar_ventana(ventana)
         webview.start()
     finally:
+        # Al cerrar Desktop: intento rápido de sincronización (máx. 5 s) antes de apagar
+        _sincronizar_en_segundo_plano(timeout=5.0)
         servidor.detener()
 
 
