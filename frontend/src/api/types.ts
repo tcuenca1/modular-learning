@@ -332,6 +332,7 @@ export interface IniciarTutoriaRequest {
   clase_id?: string
   nivel_profundidad?: 'resumen' | 'estandar' | 'profundo' | string
   enfoque?: string
+  modo_expres?: boolean
 }
 
 export interface SesionTutoriaResponse {
@@ -345,6 +346,7 @@ export interface SesionTutoriaResponse {
   subtemas_adicionales: string[]
   enfoque: string | null
   fallos_previos: string[]
+  modo_expres?: boolean
 }
 export type IniciarTutoriaResponse = SesionTutoriaResponse
 
@@ -391,6 +393,12 @@ export interface DetalleEvaluacion {
   elegida: string
   materia: string
   tema: string
+  explicacion: string
+}
+
+export interface ComprobacionPreguntaResponse {
+  correcto: boolean
+  respuesta_correcta: string
   explicacion: string
 }
 

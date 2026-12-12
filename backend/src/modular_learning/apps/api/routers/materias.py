@@ -47,6 +47,20 @@ def crear_materia(
     }
 
 
+@router.post("/ejemplo", status_code=201)
+def crear_asignatura_ejemplo(
+    servicio: Annotated[MateriasService, Depends(get_materias_service)],
+) -> dict[str, Any]:
+    materia, creada = servicio.crear_asignatura_ejemplo()
+    return {
+        "creada": creada,
+        "materia": materia.a_dict(),
+        "materias": servicio.listar_materias(),
+        "catalogo": servicio.listar_catalogo(),
+        "carpetas": servicio.listar_carpetas(),
+    }
+
+
 @router.post("/carpetas/archivar")
 def archivar_carpeta(
     body: ArchivarCarpeta,

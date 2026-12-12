@@ -6,6 +6,13 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 ## [Sin publicar]
 
 ### Añadido
+- Entrada rápida **«Estudiar ya sin sílabo»** en Hoy y soporte de **«Estudio libre»** automático en Tutoría para estudiar cualquier tema al instante sin configurar asignaturas ni cronogramas previos.
+- **Modo «Exprés (10 min)»** en Tutoría (`modo_expres` en backend y selector de ritmo Normal vs. Exprés en interfaz) que genera 3 pasos cortos al grano y una verificación rápida.
+- Botón de 1 clic **«Probar con una asignatura de ejemplo»** (`POST /api/materias/ejemplo`) en Hoy cuando el catálogo está vacío, sin consumir cuota de IA.
+- **Panel de Ayuda (`?`)** accesible desde la barra lateral con 3 pestañas (*Guía rápida*, *Atajos de teclado* y *Manual completo* en Markdown con descarga de `MANUAL_FUNCIONAL.pdf` maquetado con la tipografía del sistema e imágenes de interfaz).
+- Botón **«Comprobar respuesta»** pregunta por pregunta en el Quiz (`POST /api/quiz/comprobar`) para recibir corrección y explicación inmediata sin esperar al final del cuestionario.
+- Notificaciones clickeables («Tu guía está lista», «Tu quiz está listo», sílabos y material) que llevan al apartado exacto, junto a un punto pulsante indicador en la barra lateral y las pestañas de `Estudiar` respetando `prefers-reduced-motion`.
+- **Atajos de teclado globales** (`?` Ayuda, `Esc` cerrar diálogos, `Alt+1..5` navegación entre vistas, `Ctrl+Enter` enviar duda en Tutoría), desactivados automáticamente al escribir en campos de texto.
 - Páginas públicas de **Política de privacidad** (`/privacidad`) y **Términos de uso** (`/terminos`) accesibles con y sin sesión iniciada, enlazadas desde la portada, el acceso `/entrar` y Ajustes.
 - Tarjeta social Open Graph dedicada (`frontend/public/portada/og-social.png`, `1200×630`) y script reproducible `scripts/generar_og.py`.
 

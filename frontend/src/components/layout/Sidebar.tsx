@@ -4,6 +4,7 @@ import {
   BookMarked,
   CalendarDays,
   GraduationCap,
+  HelpCircle,
   Menu,
   ListChecks,
   LogOut,
@@ -13,8 +14,10 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { api } from '@/api/client'
+import { PuntoNotificacion } from '@/components/PuntoNotificacion'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { useSesion } from '@/hooks/useSesion'
+import { useTareasSegundoPlano } from '@/hooks/useTareasSegundoPlano'
 import { atraparTab } from '@/lib/foco'
 import { cn } from '@/lib/utils'
 
@@ -51,7 +54,15 @@ function Marca({ className }: { className?: string }) {
   )
 }
 
-function EnlaceNav({ item, onNavegar }: { item: ItemNav; onNavegar?: () => void }) {
+function EnlaceNav({
+  item,
+  onNavegar,
+  indicador,
+}: {
+  item: ItemNav
+  onNavegar?: () => void
+  indicador?: 'lista' | 'curso' | null
+}) {
   const Icono = item.icono
   return (
     <NavLink
@@ -83,7 +94,17 @@ function EnlaceNav({ item, onNavegar }: { item: ItemNav; onNavegar?: () => void 
             )}
             strokeWidth={1.75}
           />
-          {item.nombre}
+          <span className="flex-1 truncate">{item.nombre}</span>
+          {indicador && (
+            <PuntoNotificacion
+              variante={indicador}
+              etiqueta={
+                indicador === 'lista'
+                  ? `Novedad lista en ${item.nombre}`
+                  : `Tarea en curso en ${item.nombre}`
+              }
+            />
+          )}
         </>
       )}
     </NavLink>
@@ -116,10 +137,30 @@ function CuentaSidebar() {
   )
 }
 
-function ContenidoSidebar({ onNavegar }: { onNavegar?: () => void }) {
+function ContenidoSidebar({
+  onNavegar,
+  onAbrirAyuda,
+}: {
+  onNavegar?: () => void
+  onAbrirAyuda?: () => void
+}) {
   const [online, setOnline] = useState<boolean | null>(null)
   const { autenticacion, usuario } = useSesion()
+  const tareas = useTareasSegundoPlano()
   const items = autenticacion && usuario?.es_admin ? [...ITEMS_NAV, ITEM_USUARIOS] : ITEMS_NAV
+
+  const indicadorDe = (ruta: string): 'lista' | 'curso' | null => {
+    if (!tareas) return null
+    if (ruta === '/estudiar') {
+      if (tareas.alertasListas.has('guia') || tareas.alertasListas.has('repaso')) return 'lista'
+      if (tareas.generandoGuia || tareas.quizGenerando) return 'curso'
+    }
+    if (ruta === '/asignaturas') {
+      if (tareas.alertasListas.has('silabo') || tareas.alertasListas.has('material')) return 'lista'
+      if (tareas.silaboEnCurso || tareas.subiendoMaterial) return 'curso'
+    }
+    return null
+  }
 
   useEffect(() => {
     api
@@ -134,7 +175,12 @@ function ContenidoSidebar({ onNavegar }: { onNavegar?: () => void }) {
 
       <nav className="mt-8 flex-1 space-y-1 px-3">
         {items.map((item) => (
-          <EnlaceNav key={item.ruta} item={item} onNavegar={onNavegar} />
+          <EnlaceNav
+            key={item.ruta}
+            item={item}
+            onNavegar={onNavegar}
+            indicador={indicadorDe(item.ruta)}
+          />
         ))}
       </nav>
 
@@ -144,7 +190,26 @@ function ContenidoSidebar({ onNavegar }: { onNavegar?: () => void }) {
             No hay conexión con el servidor local.
           </p>
         )}
-        <div className="flex items-center justify-end px-3">
+        <div className="flex items-center justify-between gap-2 px-3">
+          {onAbrirAyuda ? (
+            <button
+              type="button"
+              onClick={() => {
+                onNavegar?.()
+                onAbrirAyuda()
+              }}
+              aria-label="Abrir ayuda y atajos de teclado"
+              className="toque inline-flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-200/60 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+            >
+              <HelpCircle className="h-4 w-4 shrink-0" aria-hidden />
+              <span>Ayuda</span>
+              <kbd className="hidden rounded border border-slate-300 bg-slate-100 px-1 py-0.5 font-mono text-[10px] text-slate-500 sm:inline dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
+                ?
+              </kbd>
+            </button>
+          ) : (
+            <span />
+          )}
           <ThemeToggle compacto />
         </div>
         <CuentaSidebar />
@@ -153,7 +218,7 @@ function ContenidoSidebar({ onNavegar }: { onNavegar?: () => void }) {
   )
 }
 
-export function Sidebar() {
+export function Sidebar({ onAbrirAyuda }: { onAbrirAyuda?: () => void } = {}) {
   const [abierto, setAbierto] = useState(false)
   const { autenticacion, usuario, salir } = useSesion()
   const botonMenu = useRef<HTMLButtonElement>(null)
@@ -186,7 +251,7 @@ export function Sidebar() {
     <>
       {/* Escritorio: barra fija */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 border-r border-slate-200 bg-slate-100/60 md:block dark:border-slate-800 dark:bg-slate-900/40">
-        <ContenidoSidebar />
+        <ContenidoSidebar onAbrirAyuda={onAbrirAyuda} />
       </aside>
 
       {/* Móvil: cabecera + cajón */}
@@ -239,7 +304,7 @@ export function Sidebar() {
               <X className="h-4 w-4" />
             </button>
             {/* Cerrar el cajón al navegar */}
-            <ContenidoSidebar onNavegar={() => setAbierto(false)} />
+            <ContenidoSidebar onNavegar={() => setAbierto(false)} onAbrirAyuda={onAbrirAyuda} />
           </aside>
         </div>
       )}

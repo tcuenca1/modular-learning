@@ -20,6 +20,7 @@ import type {
   Configuracion,
   ConfigurarPluginRequest,
   CronogramasResponse,
+  ComprobacionPreguntaResponse,
   EscaneoResponse,
   EvaluarQuizRequest,
   EvaluarQuizResponse,
@@ -645,6 +646,17 @@ export const api = {
     return handleResponse<SesionTutoriaResponse>(res)
   },
 
+  async crearAsignaturaEjemplo(): Promise<
+    MateriasResponse & { creada: boolean; materia: { slug: string; nombre: string } }
+  > {
+    const res = await fetch(`${BASE_URL}/api/materias/ejemplo`, {
+      method: 'POST',
+    })
+    return handleResponse<
+      MateriasResponse & { creada: boolean; materia: { slug: string; nombre: string } }
+    >(res)
+  },
+
   async resolverDuda(sesion_id: string, data: ResolverDudaRequest): Promise<ResolverDudaResponse> {
     const res = await fetch(`${BASE_URL}/api/tutoria/${encodeURIComponent(sesion_id)}/duda`, {
       method: 'POST',
@@ -671,6 +683,19 @@ export const api = {
     const sufijo = consulta ? `?${consulta}` : ''
     const res = await fetch(`${BASE_URL}/api/quiz/generar${sufijo}`)
     return handleResponse<GenerarQuizResponse>(res)
+  },
+
+  async comprobarPreguntaQuiz(
+    quiz_id: string,
+    indice: number,
+    respuesta: string
+  ): Promise<ComprobacionPreguntaResponse> {
+    const res = await fetch(`${BASE_URL}/api/quiz/comprobar`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ quiz_id, indice, respuesta }),
+    })
+    return handleResponse<ComprobacionPreguntaResponse>(res)
   },
 
   async evaluarQuiz(data: EvaluarQuizRequest): Promise<EvaluarQuizResponse> {

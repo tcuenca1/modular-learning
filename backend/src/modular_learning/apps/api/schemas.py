@@ -33,6 +33,7 @@ class IniciarTutoria(BaseModel):
     nivel_profundidad: str = "INTERMEDIO"
     enfoque: str | None = None
     clase_id: str | None = None
+    modo_expres: bool = False
 
 
 class Duda(BaseModel):
@@ -59,6 +60,12 @@ class RevisionGuia(BaseModel):
 class RespuestaQuiz(BaseModel):
     quiz_id: str
     respuestas: list[str]
+
+
+class ComprobarPreguntaQuiz(BaseModel):
+    quiz_id: str
+    indice: int = Field(ge=0)
+    respuesta: str
 
 
 class GenerarCronograma(BaseModel):

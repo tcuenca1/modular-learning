@@ -31,28 +31,14 @@ antes de arreglarlo**; si no se reproduce, anótalo y no cambies nada.
     web para sincronizar asignaturas, cronogramas, progreso, repaso y notas entre ordenador y
     navegador/móvil.
 
-## 2. Impacto alto — Adopción masiva y difusión
+## 2. Impacto alto — Difusión y lanzamiento
 
-- **Reducir fricción inicial para todo tipo de estudiante (organizado y no organizado):**
-  diseñar flujos de entrada rápida para quien llega sin sílabo o con poco tiempo (p. ej.
-  «estudiar ya» subiendo un solo PDF/apunte o un tema suelto, micro-sesiones de 10 minutos o modo
-  «examen mañana», y ejemplo interactivo en un clic para evitar pantallas vacías).
 - **Plan base de difusión y lanzamiento:** definir una estrategia reutilizable de lanzamiento
   (beta cerrada → publicación abierta, canales, mensaje orientado a problemas reales de estudio y
   material de presentación corto).
 
-## 3. Impacto medio — Confianza, ayuda integrada y accesibilidad
+## 3. Impacto medio — Confianza y distribución
 
-- **Panel / botón de Ayuda y Manual de usuario integrado:** el manual ya existe en el repositorio
-  (`docs/manual/MANUAL_FUNCIONAL.md` y `.pdf`), pero falta exponer un botón/panel de Ayuda
-  dentro de la app (guía rápida de uso, enlace o visor del manual actualizado y solución de
-  problemas frecuentes) para que cualquier usuario pueda orientarse sin salir de la plataforma.
-- **Atajos de teclado:** incorporar atajos claros y descubribles (p. ej. `?` para abrir ayuda y
-  chuleta de atajos, `Esc` para cerrar diálogos, navegación rápida entre vistas y acciones clave
-  en tutoría/repaso), desactivados automáticamente al escribir en campos de texto.
-- **Mejora integral de accesibilidad (a11y):** pulir navegación completa con teclado, gestión de
-  foco en modales/paneles, etiquetas ARIA para lectores de pantalla, contraste en tema claro y
-  oscuro, y tamaños táctiles (verificado en la auditoría de subagentes).
 - **Firma de código open-source** para el instalador Windows (evaluar solicitud en SignPath
   Foundation para eliminar el aviso de Windows SmartScreen).
 

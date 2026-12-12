@@ -153,3 +153,33 @@ def test_tutoria_iniciar_sesion_resuelve_materia_catalogo():
     )
     sesion = service.iniciar_sesion("s1", "ingenieria de software ii", "Patrones", "intermedio")
     assert sesion.materia == "Ingeniería de Software II"
+
+
+def test_tutoria_modo_expres_limita_pasos_y_serializa():
+    from modular_learning.core.application.tutoria import SesionTutoria
+
+    llm = FakeLLM(
+        json_default={
+            "pasos": [
+                {"titulo": "Idea clave", "descripcion": "Resumen"},
+                {"titulo": "Ejemplo", "descripcion": "Caso práctico"},
+                {"titulo": "Trampa", "descripcion": "Error común"},
+                {"titulo": "Extra sobrante", "descripcion": "No debería entrar"},
+            ]
+        }
+    )
+    service = TutoriaService(
+        llm=llm,
+        cronograma_repo=InMemoryCronogramaRepo(),
+        boveda_port=InMemoryBovedaPort(),
+        lector_docs=InMemoryLectorDocumentosPort(),
+        ajustes_port=InMemoryAjustesPort(),
+    )
+    sesion = service.iniciar_sesion("s-exp", "Estudio libre", "TCP/IP", "basico", modo_expres=True)
+    assert sesion.modo_expres is True
+    assert len(sesion.pasos) == 3
+    prompt_paso = service.construir_prompt_explicacion(sesion, 0)
+    assert "MODO EXPRÉS" in prompt_paso
+
+    reconstruida = SesionTutoria.desde_dict(sesion.a_dict())
+    assert reconstruida.modo_expres is True

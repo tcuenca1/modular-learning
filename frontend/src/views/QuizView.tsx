@@ -14,7 +14,12 @@ import {
 import { toast } from 'sonner'
 import { api } from '@/api/client'
 import { AvisoIA } from '@/components/AvisoIA'
-import type { DetalleEvaluacion, PreguntaQuiz, ResumenRepaso } from '@/api/types'
+import type {
+  ComprobacionPreguntaResponse,
+  DetalleEvaluacion,
+  PreguntaQuiz,
+  ResumenRepaso,
+} from '@/api/types'
 import { Markdown, TextoConFormulas } from '@/components/Markdown'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -44,9 +49,13 @@ export function QuizView() {
 
   const [generandoLocal, setGenerandoLocal] = useState<Modo | null>(null)
   const [evaluando, setEvaluando] = useState(false)
+  const [comprobando, setComprobando] = useState(false)
   const [quizIdLocal, setQuizIdLocal] = useState<string | null>(null)
   const [preguntasLocal, setPreguntasLocal] = useState<PreguntaQuiz[]>([])
   const [respuestasLocal, setRespuestasLocal] = useState<Record<number, string>>({})
+  const [comprobadasLocal, setComprobadasLocal] = useState<
+    Record<number, ComprobacionPreguntaResponse>
+  >({})
   const [preguntaActualLocal, setPreguntaActualLocal] = useState(0)
   const [errorMensajeLocal, setErrorMensajeLocal] = useState<string | null>(null)
 
@@ -62,6 +71,7 @@ export function QuizView() {
   const quizId = tareas ? tareas.quizActivo.quizId : quizIdLocal
   const preguntas = tareas ? tareas.quizActivo.preguntas : preguntasLocal
   const respuestasUsuario = tareas ? tareas.quizActivo.respuestasUsuario : respuestasLocal
+  const comprobadas = tareas ? tareas.quizActivo.comprobadas : comprobadasLocal
   const preguntaActual = tareas ? tareas.quizActivo.preguntaActual : preguntaActualLocal
   const errorMensaje = tareas ? tareas.quizActivo.errorMensaje : errorMensajeLocal
   const resultado = tareas ? tareas.quizActivo.resultado : resultadoLocal
@@ -141,6 +151,7 @@ export function QuizView() {
       setErrorMensajeLocal(null)
       setResultadoLocal(null)
       setRespuestasLocal({})
+      setComprobadasLocal({})
       setPreguntaActualLocal(0)
 
       const res =
@@ -165,6 +176,7 @@ export function QuizView() {
   }
 
   const handleSeleccionarOpcion = (opcion: string) => {
+    if (comprobadas[preguntaActual]) return
     if (tareas) {
       tareas.actualizarQuizActivo((prev) => ({
         ...prev,
@@ -175,6 +187,29 @@ export function QuizView() {
         ...prev,
         [preguntaActual]: opcion,
       }))
+    }
+  }
+
+  const handleComprobarActual = async () => {
+    const elegida = respuestasUsuario[preguntaActual]
+    if (!quizId || !elegida || comprobadas[preguntaActual] || comprobando) return
+    try {
+      setComprobando(true)
+      const res = await api.comprobarPreguntaQuiz(quizId, preguntaActual, elegida)
+      if (tareas) {
+        tareas.actualizarQuizActivo((prev) => ({
+          ...prev,
+          comprobadas: { ...prev.comprobadas, [preguntaActual]: res },
+        }))
+      } else {
+        setComprobadasLocal((prev) => ({ ...prev, [preguntaActual]: res }))
+      }
+    } catch (err) {
+      toast.error('No pude comprobar la respuesta', {
+        description: err instanceof Error ? err.message : String(err),
+      })
+    } finally {
+      setComprobando(false)
     }
   }
 
@@ -498,31 +533,95 @@ export function QuizView() {
             <div className="grid gap-2.5">
               {preguntaActualObj.opciones.map((opcion, idx) => {
                 const isSelected = seleccionActual === opcion
+                const comp = comprobadas[preguntaActual]
+                const esCorrecta =
+                  comp &&
+                  opcion.trim().toLowerCase() === comp.respuesta_correcta.trim().toLowerCase()
+                const esIncorrectaElegida = comp && isSelected && !comp.correcto
                 return (
                   <button
                     key={idx}
                     type="button"
+                    disabled={Boolean(comp)}
                     onClick={() => handleSeleccionarOpcion(opcion)}
-                    className={`w-full text-left p-4 rounded-xl border text-xs font-medium transition-all cursor-pointer flex items-center justify-between gap-3 ${
-                      isSelected
-                        ? 'border-indigo-600 bg-indigo-50/80 text-indigo-950 dark:border-indigo-500 dark:bg-indigo-950/40 dark:text-indigo-200 shadow-sm ring-1 ring-indigo-500'
-                        : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70 text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800/60 dark:text-slate-300'
+                    className={`w-full text-left p-4 rounded-xl border text-xs font-medium transition-all flex items-center justify-between gap-3 ${
+                      comp ? 'cursor-default' : 'cursor-pointer'
+                    } ${
+                      esCorrecta
+                        ? 'border-emerald-600 bg-emerald-50/90 text-emerald-950 dark:border-emerald-500 dark:bg-emerald-950/40 dark:text-emerald-100 ring-1 ring-emerald-500'
+                        : esIncorrectaElegida
+                          ? 'border-rose-500 bg-rose-50/90 text-rose-950 dark:border-rose-500 dark:bg-rose-950/40 dark:text-rose-100 ring-1 ring-rose-500'
+                          : isSelected
+                            ? 'border-indigo-600 bg-indigo-50/80 text-indigo-950 dark:border-indigo-500 dark:bg-indigo-950/40 dark:text-indigo-200 shadow-sm ring-1 ring-indigo-500'
+                            : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70 text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800/60 dark:text-slate-300'
                     }`}
                   >
                     <span className="min-w-0 leading-relaxed"><TextoConFormulas>{opcion}</TextoConFormulas></span>
-                    <div
-                      className={`h-4 w-4 shrink-0 rounded-full border flex items-center justify-center ${
-                        isSelected
-                          ? 'border-indigo-600 bg-indigo-600 text-white'
-                          : 'border-slate-300 dark:border-slate-700'
-                      }`}
-                    >
-                      {isSelected && <div className="h-1.5 w-1.5 rounded-full bg-white" />}
-                    </div>
+                    {esCorrecta ? (
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />
+                    ) : esIncorrectaElegida ? (
+                      <XCircle className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" aria-hidden />
+                    ) : (
+                      <div
+                        className={`h-4 w-4 shrink-0 rounded-full border flex items-center justify-center ${
+                          isSelected
+                            ? 'border-indigo-600 bg-indigo-600 text-white'
+                            : 'border-slate-300 dark:border-slate-700'
+                        }`}
+                      >
+                        {isSelected && <div className="h-1.5 w-1.5 rounded-full bg-white" />}
+                      </div>
+                    )}
                   </button>
                 )
               })}
             </div>
+
+            {/* Comprobación inmediata de la pregunta actual */}
+            {!comprobadas[preguntaActual] ? (
+              <div className="pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={!seleccionActual || comprobando}
+                  onClick={() => void handleComprobarActual()}
+                  className="gap-1.5 text-xs"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  {comprobando ? 'Comprobando…' : 'Comprobar respuesta'}
+                </Button>
+              </div>
+            ) : (
+              <div
+                role="status"
+                aria-live="polite"
+                className={`mt-3 rounded-xl border p-4 text-xs leading-relaxed ${
+                  comprobadas[preguntaActual].correcto
+                    ? 'border-emerald-200 bg-emerald-50/70 text-emerald-950 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100'
+                    : 'border-rose-200 bg-rose-50/70 text-rose-950 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-100'
+                }`}
+              >
+                <p className="font-semibold flex items-center gap-1.5">
+                  {comprobadas[preguntaActual].correcto ? (
+                    <>
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                      ¡Respuesta correcta!
+                    </>
+                  ) : (
+                    <>
+                      <XCircle className="h-4 w-4 text-rose-600 dark:text-rose-400" />
+                      Respuesta incorrecta
+                    </>
+                  )}
+                </p>
+                {comprobadas[preguntaActual].explicacion && (
+                  <div className="mt-2 text-slate-700 dark:text-slate-300">
+                    <Markdown>{comprobadas[preguntaActual].explicacion}</Markdown>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Controles de Navegación entre Preguntas */}
             <div className="mt-8 flex items-center justify-between border-t border-slate-100 pt-5 dark:border-slate-800">

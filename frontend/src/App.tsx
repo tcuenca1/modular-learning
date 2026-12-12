@@ -7,6 +7,7 @@ import {
   Route,
   Routes,
   useLocation,
+  useNavigate,
   useSearchParams,
 } from 'react-router-dom'
 import { Toaster } from 'sonner'
@@ -24,6 +25,7 @@ import {
 import { Sidebar } from '@/components/layout/Sidebar'
 import { SesionContext } from '@/hooks/useSesion'
 import { destinoTrasEntrar, rutaDeAcceso } from '@/lib/acceso'
+import { resolverAtajoGlobal } from '@/lib/atajos'
 import { ErrorAPI } from '@/lib/errores'
 import { borrarTutoria } from '@/lib/tutoriaGuardada'
 import type { ContextoSesion } from '@/hooks/useSesion'
@@ -32,6 +34,9 @@ const BienvenidaView = lazy(() =>
   import('@/views/BienvenidaView').then((m) => ({ default: m.BienvenidaView }))
 )
 const LegalView = lazy(() => import('@/views/LegalView').then((m) => ({ default: m.LegalView })))
+const PanelAyuda = lazy(() =>
+  import('@/components/PanelAyuda').then((m) => ({ default: m.PanelAyuda }))
+)
 const LoginView = lazy(() => import('@/views/LoginView').then((m) => ({ default: m.LoginView })))
 
 // Cada vista se descarga al visitarla: el JS inicial solo lleva el marco y lo compartido
@@ -87,9 +92,27 @@ function PaginaNoEncontrada() {
   return <PantallaError error={new ErrorAPI(404, `La página «${pathname}» no existe.`)} />
 }
 
-/** Marco de la aplicación: barra lateral y columna de contenido. */
+/** Marco de la aplicación: barra lateral, atajos globales, panel de ayuda y columna de contenido. */
 function Marco() {
   const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const [ayudaAbierta, setAyudaAbierta] = useState(false)
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const accion = resolverAtajoGlobal(e)
+      if (!accion) return
+      e.preventDefault()
+      if (accion.tipo === 'ayuda') {
+        setAyudaAbierta((v) => !v)
+      } else {
+        navigate(accion.ruta)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [navigate])
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100">
       <a
@@ -98,7 +121,12 @@ function Marco() {
       >
         Saltar al contenido
       </a>
-      <Sidebar />
+      <Sidebar onAbrirAyuda={() => setAyudaAbierta(true)} />
+      {ayudaAbierta && (
+        <Suspense fallback={null}>
+          <PanelAyuda abierto alCerrar={() => setAyudaAbierta(false)} />
+        </Suspense>
+      )}
       <main id="contenido" tabIndex={-1} className="min-w-0 outline-none md:pl-60">
         <div className="mx-auto max-w-5xl px-4 py-8 sm:px-8 md:py-12">
           {/* key={pathname}: cada vista entra con un fundido; las pestañas (?tab=) no la reinician */}

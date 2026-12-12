@@ -19,26 +19,71 @@ from markdown_it import MarkdownIt
 RAIZ = Path(__file__).resolve().parent.parent
 RUTA_MD = RAIZ / "docs" / "manual" / "MANUAL_FUNCIONAL.md"
 RUTA_PDF = RAIZ / "docs" / "manual" / "MANUAL_FUNCIONAL.pdf"
+DIR_FUENTES = (
+    RAIZ / "backend" / "src" / "modular_learning" / "infrastructure" / "pdf" / "fuentes"
+)
+DIR_PORTADA = RAIZ / "frontend" / "public" / "portada"
 
 # Tamaño A4 en puntos tipográficos (1 pt = 1/72 in): 595 x 842 pt
 _ANCHO_A4 = 595
 _ALTO_A4 = 842
 _MARGEN = 28
 
+_CSS_FUENTES = """
+@font-face {
+    font-family: IBMPlexSans;
+    src: url(ibm-plex-sans-regular.ttf);
+    font-weight: 400;
+    font-style: normal;
+}
+@font-face {
+    font-family: IBMPlexSans;
+    src: url(ibm-plex-sans-semibold.ttf);
+    font-weight: 700;
+    font-style: normal;
+}
+@font-face {
+    font-family: IBMPlexSans;
+    src: url(ibm-plex-sans-italic.ttf);
+    font-weight: 400;
+    font-style: italic;
+}
+@font-face {
+    font-family: IBMPlexMono;
+    src: url(ibm-plex-mono-regular.ttf);
+    font-weight: 400;
+    font-style: normal;
+}
+@font-face {
+    font-family: EditorialSerif;
+    src: url(lora-semibold.ttf);
+    font-weight: 700;
+    font-style: normal;
+}
+@font-face {
+    font-family: EditorialSerif;
+    src: url(lora-italic.ttf);
+    font-weight: 400;
+    font-style: italic;
+}
+"""
+
 _CSS = """
 body {
-    font-family: sans-serif;
+    font-family: IBMPlexSans, sans-serif;
     font-size: 8.5pt;
     line-height: 1.38;
     color: #18181b;
 }
 h1 {
+    font-family: EditorialSerif, serif;
     font-size: 16pt;
     margin-top: 0;
     margin-bottom: 8pt;
     color: #09090b;
 }
 h2 {
+    font-family: EditorialSerif, serif;
     font-size: 12.5pt;
     margin-top: 14pt;
     margin-bottom: 6pt;
@@ -47,12 +92,14 @@ h2 {
     color: #18181b;
 }
 h3 {
+    font-family: EditorialSerif, serif;
     font-size: 10.5pt;
     margin-top: 10pt;
     margin-bottom: 4pt;
     color: #27272a;
 }
 h4 {
+    font-family: IBMPlexSans, sans-serif;
     font-size: 9.5pt;
     margin-top: 8pt;
     margin-bottom: 3pt;
@@ -61,6 +108,14 @@ h4 {
 p {
     margin-top: 0;
     margin-bottom: 5pt;
+}
+img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin-top: 6pt;
+    margin-bottom: 8pt;
+    border: 0.75pt solid #d4d4d8;
 }
 ul, ol {
     margin-top: 2pt;
@@ -71,13 +126,13 @@ li {
     margin-bottom: 2.5pt;
 }
 code {
-    font-family: monospace;
+    font-family: IBMPlexMono, monospace;
     font-size: 7.5pt;
     background-color: #f4f4f5;
     padding: 1pt 2pt;
 }
 pre {
-    font-family: monospace;
+    font-family: IBMPlexMono, monospace;
     font-size: 7.5pt;
     background-color: #f4f4f5;
     padding: 6pt;
@@ -126,15 +181,30 @@ def _permitir_cortes_en_tablas(html: str) -> str:
 
 
 def construir_html(markdown_texto: str) -> str:
-    """Convierte el documento Markdown a un documento HTML completo con tablas."""
+    """Convierte el documento Markdown a un documento HTML completo con tablas e imágenes."""
     md = MarkdownIt("commonmark").enable("table")
     cuerpo = _permitir_cortes_en_tablas(md.render(markdown_texto))
+    # Resuelve `/portada/<archivo>` al nombre de archivo dentro de `fitz.Archive`
+    cuerpo = cuerpo.replace('src="/portada/', 'src="')
     return f"<!DOCTYPE html><html><head><meta charset='utf-8'></head><body>{cuerpo}</body></html>"
+
+
+def _construir_archivo_recursos() -> fitz.Archive | None:
+    archivo: fitz.Archive | None = None
+    for carpeta in (DIR_FUENTES, DIR_PORTADA):
+        if carpeta.is_dir():
+            if archivo is None:
+                archivo = fitz.Archive(str(carpeta))
+            else:
+                archivo.add(str(carpeta))
+    return archivo
 
 
 def renderizar_pdf(html: str) -> bytes:
     """Maqueta el HTML en páginas A4 usando fitz.Story y fitz.DocumentWriter."""
-    historia = fitz.Story(html=html, user_css=_CSS)
+    archivo = _construir_archivo_recursos()
+    css = (_CSS_FUENTES if DIR_FUENTES.is_dir() else "") + _CSS
+    historia = fitz.Story(html=html, user_css=css, archive=archivo)
     mediabox = fitz.Rect(0, 0, _ANCHO_A4, _ALTO_A4)
     area_util = fitz.Rect(
         _MARGEN,
@@ -152,7 +222,10 @@ def renderizar_pdf(html: str) -> bytes:
         historia.draw(dispositivo)
         escritor.end_page()
     escritor.close()
-    return buffer.getvalue()
+    # Comprime flujos y deduplica fuentes/objetos embebidos sin perder calidad
+    with fitz.open(stream=buffer.getvalue(), filetype="pdf") as doc:
+        doc.subset_fonts()
+        return doc.tobytes(garbage=3, deflate=True)
 
 
 def main() -> int:
@@ -165,6 +238,12 @@ def main() -> int:
 
     RUTA_PDF.parent.mkdir(parents=True, exist_ok=True)
     RUTA_PDF.write_bytes(pdf_bytes)
+
+    # Sincroniza copia pública para el panel de Ayuda integrado en Web/Desktop
+    dir_publico = RAIZ / "frontend" / "public" / "manual"
+    dir_publico.mkdir(parents=True, exist_ok=True)
+    (dir_publico / "MANUAL_FUNCIONAL.md").write_text(texto_md, encoding="utf-8")
+    (dir_publico / "MANUAL_FUNCIONAL.pdf").write_bytes(pdf_bytes)
 
     with fitz.open(RUTA_PDF) as doc:
         num_paginas = len(doc)

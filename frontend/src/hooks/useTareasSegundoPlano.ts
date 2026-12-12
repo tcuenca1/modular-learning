@@ -1,11 +1,14 @@
 import { createContext, useContext } from 'react'
 import type {
   ClaseCronograma,
+  ComprobacionPreguntaResponse,
   DetalleEvaluacion,
   Guia,
   PreguntaQuiz,
 } from '@/api/types'
 import type { ArchivoEnCola } from '@/lib/material'
+
+export type TipoAlertaTarea = 'guia' | 'repaso' | 'silabo' | 'material'
 
 export type EstadoClaseGuia = 'espera' | 'generando' | 'lista' | 'error'
 
@@ -48,6 +51,7 @@ export interface EstadoQuizActivo {
   quizId: string | null
   preguntas: PreguntaQuiz[]
   respuestasUsuario: Record<number, string>
+  comprobadas: Record<number, ComprobacionPreguntaResponse>
   preguntaActual: number
   resultado: ResultadoQuiz | null
   errorMensaje: string | null
@@ -100,6 +104,9 @@ export interface ContextoTareasSegundoPlano {
     updater: (prev: EstadoQuizActivo) => EstadoQuizActivo
   ) => void
   limpiarQuizActivo: () => void
+
+  // Alertas de tareas terminadas aún no vistas por el usuario
+  alertasListas: ReadonlySet<TipoAlertaTarea>
 }
 
 export const TareasSegundoPlanoContext = createContext<ContextoTareasSegundoPlano | null>(null)

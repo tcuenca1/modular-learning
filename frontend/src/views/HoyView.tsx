@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowRight, Check } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { ArrowRight, Check, Sparkles, Zap } from 'lucide-react'
+import { toast } from 'sonner'
 import { api } from '@/api/client'
 import { AvisoIA } from '@/components/AvisoIA'
 import type {
@@ -80,8 +81,11 @@ function Regleta({ stat }: { stat: MateriaStat }) {
 }
 
 export function HoyView() {
+  const navigate = useNavigate()
   const [hoy] = useState(() => inicioDelDia(new Date()))
   const [asignaturas, setAsignaturas] = useState<Asignatura[] | null>(null)
+  const [temaRapido, setTemaRapido] = useState('')
+  const [creandoEjemplo, setCreandoEjemplo] = useState(false)
   const [escaneos, setEscaneos] = useState<EscaneoMaterial[] | null>(null)
   const [errorEscaneo, setErrorEscaneo] = useState(false)
   const [resumen, setResumen] = useState<ResumenRepaso | null>(null)
@@ -90,28 +94,29 @@ export function HoyView() {
   const [modoLocal, setModoLocal] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  const cargarAsignaturas = useCallback(async () => {
+    const [st, { materias }] = await Promise.all([api.getStats(), api.getMaterias()])
+    const statsPorClave = new Map(Object.entries(st.materias).map(([n, s]) => [clave(n), s]))
+    return Promise.all(
+      materias.map(async (nombre): Promise<Asignatura> => {
+        const stat = statsPorClave.get(clave(nombre))
+        if (!stat) return { nombre }
+        const { clases } = await api.getProximasClases(nombre).catch(() => ({ clases: [] }))
+        const siguiente = clases[0]
+        return { nombre, stat, siguiente, fechaSiguiente: parsearFecha(siguiente?.fecha) }
+      })
+    )
+  }, [])
+
   useEffect(() => {
     let activo = true
-    const cargar = async () => {
-      try {
-        const [st, { materias }] = await Promise.all([api.getStats(), api.getMaterias()])
-        const statsPorClave = new Map(Object.entries(st.materias).map(([n, s]) => [clave(n), s]))
-        const lista = await Promise.all(
-          materias.map(async (nombre): Promise<Asignatura> => {
-            const stat = statsPorClave.get(clave(nombre))
-            if (!stat) return { nombre }
-            const { clases } = await api.getProximasClases(nombre).catch(() => ({ clases: [] }))
-            const siguiente = clases[0]
-            return { nombre, stat, siguiente, fechaSiguiente: parsearFecha(siguiente?.fecha) }
-          })
-        )
-        if (!activo) return
-        setAsignaturas(lista)
-      } catch (e) {
+    cargarAsignaturas()
+      .then((lista) => {
+        if (activo) setAsignaturas(lista)
+      })
+      .catch((e) => {
         if (activo) setError(e instanceof Error ? e.message : String(e))
-      }
-    }
-    cargar()
+      })
     // Secundarios: si fallan, la pantalla sigue siendo útil
     api
       .getResumenRepaso()
@@ -145,7 +150,7 @@ export function HoyView() {
     return () => {
       activo = false
     }
-  }, [hoy])
+  }, [hoy, cargarAsignaturas])
 
   // Lo que toca: la clase pendiente más antigua (o la más próxima si no hay atrasos)
   const ordenadas = useMemo(() => {
@@ -164,6 +169,35 @@ export function HoyView() {
   const pasos = asignaturas ? pasosDeArranque(asignaturas) : []
   const pendientesMaterial = escaneos?.reduce((n, e) => n + e.pendientes.length, 0) ?? 0
   const conMaterial = escaneos?.filter((e) => e.pendientes.length > 0) ?? []
+
+    const lanzarEstudioRapido = (e: React.FormEvent) => {
+    e.preventDefault()
+    const limpio = temaRapido.trim()
+    const query = new URLSearchParams({ materia: 'Estudio libre', expres: '1' })
+    if (limpio) query.set('tema', limpio)
+    navigate(`/estudiar?${query.toString()}`)
+  }
+
+  const cargarEjemplo = async () => {
+    if (creandoEjemplo) return
+    setCreandoEjemplo(true)
+    try {
+      const res = await api.crearAsignaturaEjemplo()
+      const lista = await cargarAsignaturas()
+      setAsignaturas(lista)
+      toast.success(
+        res.creada
+          ? 'Asignatura de ejemplo cargada (sin usar cuota de IA)'
+          : 'La asignatura de ejemplo ya estaba en tu catálogo'
+      )
+    } catch (e) {
+      toast.error('No se pudo cargar el ejemplo', {
+        description: e instanceof Error ? e.message : String(e),
+      })
+    } finally {
+      setCreandoEjemplo(false)
+    }
+  }
 
   if (error) {
     return (
@@ -303,9 +337,71 @@ export function HoyView() {
                   )
                 })}
               </ol>
+              {asignaturas.length === 0 && (
+                <div className="mt-5 border-t border-slate-200 pt-4 dark:border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => void cargarEjemplo()}
+                    disabled={creandoEjemplo}
+                    className="toque inline-flex cursor-pointer items-center gap-2 rounded-md border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-medium text-slate-800 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-100 dark:hover:bg-slate-800"
+                  >
+                    <Sparkles className="h-3.5 w-3.5 text-amber-500" aria-hidden />
+                    {creandoEjemplo
+                      ? 'Cargando ejemplo…'
+                      : 'Probar con una asignatura de ejemplo (sin gastar IA)'}
+                  </button>
+                </div>
+              )}
             </section>
           </>
         )}
+      </section>
+
+      {/* Estudiar ya sin sílabo: entrada de cero fricción */}
+      <section
+        aria-labelledby="estudiar-ya-titulo"
+        className="rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-5 dark:border-emerald-900/60 dark:bg-emerald-950/20"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Zap className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-hidden />
+            <h2
+              id="estudiar-ya-titulo"
+              className="font-display text-base font-semibold text-slate-900 dark:text-slate-100"
+            >
+              Estudiar ya sin sílabo
+            </h2>
+          </div>
+          <span className="text-xs text-slate-600 dark:text-slate-400">
+            Se guarda en «Estudio libre» sin configurar nada
+          </span>
+        </div>
+        <form onSubmit={lanzarEstudioRapido} className="mt-3 flex flex-col gap-2.5 sm:flex-row">
+          <label htmlFor="tema-rapido-hoy" className="sr-only">
+            Escribe cualquier tema que quieras estudiar ahora
+          </label>
+          <input
+            id="tema-rapido-hoy"
+            type="text"
+            value={temaRapido}
+            onChange={(e) => setTemaRapido(e.target.value)}
+            placeholder="Ej. Normalización 3FN, Derivadas por partes, Subredes IPv4…"
+            className="h-11 flex-1 rounded-md border border-slate-300 bg-white px-3.5 text-sm text-slate-900 shadow-xs placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+          />
+          <button
+            type="submit"
+            className="toque inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-md bg-emerald-800 px-4 text-sm font-medium text-white transition-colors hover:bg-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+          >
+            Tutoría exprés (10 min)
+            <ArrowRight className="h-4 w-4" aria-hidden />
+          </button>
+          <Link
+            to="/estudiar?tab=repaso"
+            className="toque inline-flex h-11 shrink-0 items-center justify-center rounded-md border border-slate-300 bg-white px-3.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+          >
+            Quiz rápido
+          </Link>
+        </form>
       </section>
 
       <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_17rem]">

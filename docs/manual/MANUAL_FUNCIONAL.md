@@ -38,6 +38,8 @@ El núcleo de aplicación (`backend/src/modular_learning/core/`) se expone a tra
 2. **Interfaz de Línea de Comandos (`ml`):**
    - **CLI con Typer y Rich:** definida en `backend/src/modular_learning/apps/cli/main.py:10-77` (`backend/pyproject.toml:33`). Ofrece los subcomandos `ml init`, `ml es`, `ml im`, `ml quiz`, `ml stats` y `ml up`, además de los scripts operativos `scripts/migrar_datos.py` y `deploy/subir_datos.py`.
 
+![Vista principal Hoy de Modular Learning](/portada/hoy-claro.png)
+
 ### 1.4. Modos de operación: Local, Nube e Híbrido
 El comportamiento de persistencia, seguridad y acceso al sistema de archivos depende de las variables de entorno leídas en `infrastructure/persistence/almacen.py:172-182`, `apps/api/routers/config.py:21` y `apps/api/acceso.py:23-73` (además de la opción de contenedor local con PostgreSQL en `docker-compose.yml`, y la caché en memoria de `AlmacenPostgres`):
 
@@ -199,6 +201,8 @@ A continuación se especifican los **20 casos de uso (`CU-01` a `CU-20`)** que c
 
 ### CU-01: Gestionar asignaturas del catálogo (listar, crear, renombrar y eliminar)
 
+![Vista de Asignaturas y cronograma](/portada/asignaturas-claro.png)
+
 - **Actor:** Estudiante.
 - **Precondiciones:** Servidor `ml-web` en ejecución.
 - **Flujo principal:**
@@ -257,6 +261,8 @@ A continuación se especifican los **20 casos de uso (`CU-01` a `CU-20`)** que c
 ---
 
 ### CU-03: Editar el cronograma de clases, estados, cortes de parcial y consultar el Calendario
+
+![Vista de Calendario académico](/portada/calendario-claro.png)
 
 - **Actor:** Estudiante.
 - **Precondiciones:** Existir al menos una asignatura en el catálogo.
@@ -445,6 +451,8 @@ A continuación se especifican los **20 casos de uso (`CU-01` a `CU-20`)** que c
 ---
 
 ### CU-10: Realizar una sesión de tutoría interactiva (Web y CLI `ml init`)
+
+![Vista de Estudiar y Tutoría con IA](/portada/estudiar-claro.png)
 
 - **Actor:** Estudiante.
 - **Precondiciones:** Tener una asignatura (y opcionalmente clases en su cronograma) y clave de Gemini activa.
