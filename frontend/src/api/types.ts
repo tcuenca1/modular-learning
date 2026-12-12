@@ -638,3 +638,28 @@ export interface ActualizarUsuarioRequest {
   activo?: boolean
   contrasena?: string
 }
+
+export type ModoSincronizacion = 'fusionar' | 'subir' | 'descargar'
+
+export interface ResumenSync {
+  modo: ModoSincronizacion
+  subidos: number
+  descargados: number
+  sin_cambios: number
+  respaldo_local: string | null
+}
+
+export interface EstadoSync {
+  disponible: boolean
+  conectado: boolean
+  url_servidor: string
+  correo: string
+  ultima_sync: string | null
+  ultimo_resumen: ResumenSync | null
+  ultimo_error: string | null
+}
+
+export interface ResultadoSync extends ResumenSync {
+  ok: boolean
+  estado: EstadoSync
+}

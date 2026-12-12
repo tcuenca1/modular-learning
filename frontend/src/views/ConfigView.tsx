@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/api/client'
+import { TarjetaSyncDesktop } from '@/components/TarjetaSyncDesktop'
 import type { ActualizacionDesktopResponse, Configuracion } from '@/api/types'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { Button } from '@/components/ui/button'
@@ -681,6 +682,8 @@ export function ConfigView() {
               </form>
             </CardContent>
           </Card>
+
+          <TarjetaSyncDesktop />
         </>
       )}
 

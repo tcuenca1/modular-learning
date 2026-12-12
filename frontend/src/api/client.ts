@@ -22,6 +22,7 @@ import type {
   CronogramasResponse,
   ComprobacionPreguntaResponse,
   EscaneoResponse,
+  EstadoSync,
   EvaluarQuizRequest,
   EvaluarQuizResponse,
   ExtraerSilaboResponse,
@@ -38,6 +39,7 @@ import type {
   ListaGuiasResponse,
   MaterialRegistrado,
   MateriasResponse,
+  ModoSincronizacion,
   NotaMarkdownDetalle,
   NotaMarkdownResumen,
   ParcialItem,
@@ -52,6 +54,7 @@ import type {
   ResolverDudaRequest,
   ResolverDudaResponse,
   ResumenRepaso,
+  ResultadoSync,
   RevisionGuiaRequest,
   RevisionGuiaResponse,
   SesionTutoriaResponse,
@@ -811,6 +814,39 @@ export const api = {
       body: JSON.stringify(data),
     })
     return handleResponse<RevisionGuiaResponse>(res)
+  },
+
+  // Sincronización opcional Web <-> Desktop
+  async getEstadoSync(): Promise<EstadoSync> {
+    const res = await fetch(`${BASE_URL}/api/sync/estado`)
+    return handleResponse<EstadoSync>(res)
+  },
+
+  async conectarSync(data: {
+    url_servidor: string
+    correo: string
+    contrasena: string
+  }): Promise<EstadoSync> {
+    const res = await fetch(`${BASE_URL}/api/sync/conectar`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    })
+    return handleResponse<EstadoSync>(res)
+  },
+
+  async desconectarSync(): Promise<EstadoSync> {
+    const res = await fetch(`${BASE_URL}/api/sync/desconectar`, { method: 'POST' })
+    return handleResponse<EstadoSync>(res)
+  },
+
+  async ejecutarSync(modo: ModoSincronizacion = 'fusionar'): Promise<ResultadoSync> {
+    const res = await fetch(`${BASE_URL}/api/sync/ejecutar`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ modo }),
+    })
+    return handleResponse<ResultadoSync>(res)
   },
 
   async deshacerRevisionGuia(id: string): Promise<unknown> {

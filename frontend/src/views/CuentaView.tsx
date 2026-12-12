@@ -366,6 +366,23 @@ function Usuarios() {
 
 export function CuentaView() {
   const { usuario } = useSesion()
+  const urlInstancia = typeof window !== 'undefined' ? window.location.origin : ''
+  const [copiado, setCopiado] = useState(false)
+
+  const copiarUrl = async () => {
+    if (!urlInstancia) return
+    try {
+      await navigator.clipboard.writeText(urlInstancia)
+      setCopiado(true)
+      toast.success('Enlace copiado', {
+        description: 'Pégalo en Ajustes → Cuenta web y sincronización en tu App Desktop.',
+      })
+      window.setTimeout(() => setCopiado(false), 2500)
+    } catch {
+      toast.error('No pude copiar el enlace automáticamente')
+    }
+  }
+
   return (
     <div className="space-y-6">
       <header>
@@ -376,6 +393,28 @@ export function CuentaView() {
           </p>
         )}
       </header>
+      {urlInstancia && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Conectar con la App Desktop</CardTitle>
+            <CardDescription>
+              Si usas Modular Learning en tu ordenador, pega esta dirección en{' '}
+              <strong>Ajustes → Cuenta web y sincronización</strong> para sincronizar tus
+              asignaturas, cronogramas, repaso, guías y notas al abrir y cerrar la app.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-wrap items-center gap-2">
+              <code className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200">
+                {urlInstancia}
+              </code>
+              <Button type="button" size="sm" variant="outline" onClick={() => void copiarUrl()}>
+                {copiado ? 'Copiado' : 'Copiar enlace'}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
       <CambiarContrasena />
       <SesionesAbiertas />
       {usuario?.es_admin && (

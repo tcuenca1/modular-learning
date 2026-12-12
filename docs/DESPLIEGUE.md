@@ -197,3 +197,14 @@ igual. Diferencias:
   respuesta se interpreta igual si trae el JSON en un bloque de código.
 
 Este adaptador está probado contra un servidor simulado, no contra cada proveedor real.
+
+## Acceso público y sincronización con la App Desktop
+
+Cuando decidas abrir tu instancia web (por ejemplo en Render + Neon) a otros usuarios:
+
+1. **Activa el acceso por cuentas:** define `ML_REQUIERE_ACCESO=1`, `ML_USUARIO` y `ML_CONTRASENA` (cuenta administradora inicial), junto con `DATABASE_URL` y `ML_HOSTS_PERMITIDOS`.
+2. **Controla el registro por etapas:**
+   - *Beta cerrada:* define `ML_CODIGO_REGISTRO=<tu-codigo>` (el formulario `/entrar?crear=1` pedirá el código de invitación).
+   - *Registro abierto:* elimina `ML_CODIGO_REGISTRO` y define `ML_REGISTRO_ABIERTO=1` (ajusta `ML_MAX_CUENTAS` y `ML_CUOTA_IA_DIARIA` según tu presupuesto de IA).
+3. **Páginas legales y tarjeta social:** `/privacidad`, `/terminos` y `/portada/og-social.png` se sirven automáticamente sin exigir sesión.
+4. **Enlace opcional Web ↔ Desktop:** cualquier usuario con cuenta puede copiar la URL de la instancia desde **Ajustes → Cuenta → Conectar con la App Desktop** y pegarla en **Ajustes → Cuenta web y sincronización** dentro de la App Desktop. Desktop sigue siendo local-first sin conexión y sincroniza automáticamente al abrir y al cerrar (además de manualmente cuando el usuario quiera), excluyendo siempre claves de API y rutas locales.

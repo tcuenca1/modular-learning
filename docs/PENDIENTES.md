@@ -24,12 +24,6 @@ antes de arreglarlo**; si no se reproduce, anótalo y no cambies nada.
   - *Web:* usuario novato, móvil (375 px), tema claro/oscuro, accesibilidad y seguridad HTTP.
   - *Desktop:* instalador Windows, auto-actualizador, arranque limpio y modo local-first.
   - *CLI:* comandos `ml`, flujos interactivos y coherencia con el núcleo.
-- **Acceso público, login y enlace opcional de cuenta Web ↔ Desktop:**
-  - Habilitar login obligatorio (`ML_REQUIERE_ACCESO=1`) y flujo de registro controlado al abrir
-    la instancia web al público.
-  - Permitir usar la App Desktop sin cuenta (local-first) o iniciar sesión contra la instancia
-    web para sincronizar asignaturas, cronogramas, progreso, repaso y notas entre ordenador y
-    navegador/móvil.
 
 ## 2. Impacto alto — Difusión y lanzamiento
 
