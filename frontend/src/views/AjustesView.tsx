@@ -1,4 +1,4 @@
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Settings, UserRound } from 'lucide-react'
 import { useSesion } from '@/hooks/useSesion'
 import { cn } from '@/lib/utils'
@@ -62,6 +62,24 @@ export function AjustesView() {
       {/* Contenido según pestaña */}
       {activa === 'config' && <ConfigView />}
       {activa === 'cuenta' && <CuentaView />}
+
+      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-5 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+        <span>Modular Learning · Software libre (AGPL-3.0)</span>
+        <nav aria-label="Información legal" className="flex items-center gap-4">
+          <Link
+            to="/privacidad"
+            className="underline underline-offset-2 hover:text-slate-900 dark:hover:text-slate-200"
+          >
+            Privacidad
+          </Link>
+          <Link
+            to="/terminos"
+            className="underline underline-offset-2 hover:text-slate-900 dark:hover:text-slate-200"
+          >
+            Términos de uso
+          </Link>
+        </nav>
+      </footer>
     </div>
   )
 }

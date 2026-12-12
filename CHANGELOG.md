@@ -5,6 +5,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Sin publicar]
 
+### Añadido
+- Páginas públicas de **Política de privacidad** (`/privacidad`) y **Términos de uso** (`/terminos`) accesibles con y sin sesión iniciada, enlazadas desde la portada, el acceso `/entrar` y Ajustes.
+- Tarjeta social Open Graph dedicada (`frontend/public/portada/og-social.png`, `1200×630`) y script reproducible `scripts/generar_og.py`.
+
+### Cambiado
+- Título de pestaña simplificado a `Modular Learning` en `frontend/index.html`, manteniendo los títulos y descripciones extendidos únicamente en las etiquetas Open Graph y Twitter.
+- Generación del icono `.ico` de escritorio (`scripts/build_desktop.py`) con escalado dinámico exacto a `256×256` independiente del `viewBox` del SVG.
+
 ## [2.2.1] - 2026-12-10
 
 ### Corregido

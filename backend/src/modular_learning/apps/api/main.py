@@ -255,7 +255,7 @@ def create_app(
         base = html.escape(_url_base_publica(request), quote=True)
         contenido = index_html.read_text(encoding="utf-8")
         contenido = contenido.replace(
-            'content="/portada/hoy.png"', f'content="{base}/portada/hoy.png"'
+            'content="/portada/og-social.png"', f'content="{base}/portada/og-social.png"'
         )
         etiquetas_extra = (
             f'    <meta property="og:url" content="{base}/" />\n'

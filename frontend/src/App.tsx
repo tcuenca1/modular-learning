@@ -31,6 +31,7 @@ import type { ContextoSesion } from '@/hooks/useSesion'
 const BienvenidaView = lazy(() =>
   import('@/views/BienvenidaView').then((m) => ({ default: m.BienvenidaView }))
 )
+const LegalView = lazy(() => import('@/views/LegalView').then((m) => ({ default: m.LegalView })))
 const LoginView = lazy(() => import('@/views/LoginView').then((m) => ({ default: m.LoginView })))
 
 // Cada vista se descarga al visitarla: el JS inicial solo lleva el marco y lo compartido
@@ -225,11 +226,21 @@ function PuertaAcceso({ children }: { children: ReactNode }) {
   }
 
   if (estado.autenticacion && !estado.usuario) {
-    // Sin sesión: la portada en `/`, el acceso en `/entrar` y el resto redirige al acceso
+    // Sin sesión: portada en `/`, páginas legales públicas, acceso en `/entrar` y el resto redirige
     if (pathname === '/') {
       return (
         <Suspense fallback={<PantallaCompleta />}>
           <BienvenidaView registro={Boolean(estado.registro)} />
+        </Suspense>
+      )
+    }
+    if (pathname === '/privacidad' || pathname === '/terminos') {
+      return (
+        <Suspense fallback={<PantallaCompleta />}>
+          <LegalView
+            pagina={pathname === '/privacidad' ? 'privacidad' : 'terminos'}
+            independiente
+          />
         </Suspense>
       )
     }
@@ -278,6 +289,8 @@ export default function App() {
             <Route path="/asignaturas" element={<AsignaturasView />} />
             <Route path="/ajustes" element={<AjustesView />} />
             <Route path="/usuarios" element={<UsuariosView />} />
+            <Route path="/privacidad" element={<LegalView pagina="privacidad" />} />
+            <Route path="/terminos" element={<LegalView pagina="terminos" />} />
             <Route path="/guia/:id/revision" element={<RevisionGuiaView />} />
   
             {/* Rutas anteriores con redirección y conservación de query */}
