@@ -165,7 +165,8 @@ class MateriasService:
         su cronograma y desvincula sus materiales registrados. Además elimina los proyectos
         asociados a esa asignatura.
         """
-        slug = slug_materia(slug_o_nombre)
+        existente = self.obtener_materia(slug_o_nombre)
+        slug = existente.slug if existente else slug_materia(slug_o_nombre)
         eliminada = self.materia_repo.eliminar(slug)
         if borrar_cronograma and self.cronograma_repo:
             self.cronograma_repo.eliminar_cronograma(slug)
@@ -304,8 +305,7 @@ class MateriasService:
         con `creada=False` sin sobrescribir su cronograma.
         """
         nombre = "Fundamentos de Redes (Ejemplo)"
-        slug = slug_materia(nombre)
-        existente = next((m for m in self.materia_repo.listar() if m.slug == slug), None)
+        existente = self.obtener_materia(nombre)
         if existente:
             return existente, False
 

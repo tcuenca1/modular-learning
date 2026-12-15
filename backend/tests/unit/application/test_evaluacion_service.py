@@ -257,3 +257,19 @@ def test_comprobar_pregunta_evalua_al_instante_sin_tocar_repaso():
     mal = servicio.comprobar_pregunta(pregunta, "B) Dos")
     assert mal["correcto"] is False
     assert mal["respuesta_correcta"] == "A) Uno"
+
+    vacia = servicio.comprobar_pregunta({"respuesta_correcta": "", "explicacion": ""}, "")
+    assert vacia["correcto"] is False
+
+
+def test_mezclar_opciones_rechaza_mas_de_cuatro_opciones():
+    from modular_learning.core.application.evaluacion import mezclar_opciones
+
+    with pytest.raises(ValueError, match="entre 1 y 4 opciones"):
+        mezclar_opciones(
+            {
+                "enunciado": "P",
+                "opciones": ["A) 1", "B) 2", "C) 3", "D) 4", "E) 5"],
+                "respuesta_correcta": "A) 1",
+            }
+        )

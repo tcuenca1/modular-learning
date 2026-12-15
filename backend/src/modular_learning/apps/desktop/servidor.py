@@ -10,8 +10,6 @@ import urllib.request
 
 import uvicorn
 
-from modular_learning.apps.api.main import create_app
-
 
 def encontrar_puerto_libre(host: str = "127.0.0.1") -> int:
     """Reserva temporalmente un puerto TCP libre en localhost y devuelve su número."""
@@ -35,6 +33,8 @@ class ServidorEscritorio:
 
     def iniciar(self, timeout_segundos: float = 15.0) -> str:
         """Arranca uvicorn en segundo plano y espera a que `/api/salud` responda 200."""
+        from modular_learning.apps.api.main import create_app
+
         app = create_app()
         config = uvicorn.Config(
             app,

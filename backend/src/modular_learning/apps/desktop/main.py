@@ -58,9 +58,9 @@ def run() -> None:
         puente.asociar_ventana(ventana)
         webview.start()
     finally:
-        # Al cerrar Desktop: intento rápido de sincronización (máx. 5 s) antes de apagar
-        _sincronizar_en_segundo_plano(timeout=5.0)
+        # Primero detenemos FastAPI para evitar escrituras concurrentes y luego sincronizamos
         servidor.detener()
+        _sincronizar_en_segundo_plano(timeout=4.0)
 
 
 if __name__ == "__main__":

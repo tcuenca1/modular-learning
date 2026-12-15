@@ -40,8 +40,9 @@ def preparar_entorno_escritorio() -> Path:
 
     archivo_env = carpeta / ".env"
     if archivo_env.is_file():
-        load_dotenv(archivo_env, override=False)
+        load_dotenv(archivo_env, override=True)
 
+    os.environ.pop("DATABASE_URL", None)
     os.environ["ML_DATA_DIR"] = str(carpeta)
     os.environ["ML_MODO_LOCAL"] = "1"
     os.environ["ML_EN_NUBE"] = "0"

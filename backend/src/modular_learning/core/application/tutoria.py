@@ -65,10 +65,11 @@ class SesionTutoria:
         """Inversa de `a_dict`; ignora campos desconocidos de versiones futuras."""
         conocidos = {f.name for f in fields(cls)}
         valores = {k: v for k, v in datos.items() if k in conocidos}
-        valores["pasos_completados"] = {int(i) for i in valores.get("pasos_completados", [])}
+        valores["pasos_completados"] = {int(i) for i in (valores.get("pasos_completados") or [])}
         valores["explicaciones"] = {
             int(k): str(v) for k, v in (valores.get("explicaciones") or {}).items()
         }
+        valores["modo_expres"] = bool(valores.get("modo_expres", False))
         return cls(**valores)
 
 

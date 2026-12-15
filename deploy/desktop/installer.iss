@@ -2,7 +2,7 @@
 ; Uso: ISCC.exe /DAppVersion=2.0.0 deploy\desktop\installer.iss
 
 #ifndef AppVersion
-  #define AppVersion "2.2.1"
+  #define AppVersion "2.3.0"
 #endif
 
 #define AppName "Modular Learning"
@@ -30,6 +30,8 @@ SolidCompression=yes
 WizardStyle=modern
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
+CloseApplications=force
+CloseApplicationsFilter=*.exe,*.dll
 
 [Languages]
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"

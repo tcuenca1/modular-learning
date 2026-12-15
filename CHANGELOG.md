@@ -5,6 +5,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Sin publicar]
 
+## [2.3.0] - 2026-12-14
+
 ### Añadido
 - **Sincronización opcional Web ↔ Desktop:** nuevos endpoints `/api/sync/exportar` y `/api/sync/importar` aislados por cuenta (lista blanca estricta de datos académicos; excluye claves de IA y rutas locales), cliente local `ClienteSyncNube` con respaldo automático previo, sincronización silenciosa al abrir y cerrar la App Desktop, tarjeta **«Cuenta web y sincronización»** en Ajustes (Desktop/local) y tarjeta **«Conectar con la App Desktop»** (copiar URL en 1 clic) en *Ajustes → Cuenta*.
 - Entrada rápida **«Estudiar ya sin sílabo»** en Hoy y soporte de **«Estudio libre»** automático en Tutoría para estudiar cualquier tema al instante sin configurar asignaturas ni cronogramas previos.
@@ -20,6 +22,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 ### Cambiado
 - Título de pestaña simplificado a `Modular Learning` en `frontend/index.html`, manteniendo los títulos y descripciones extendidos únicamente en las etiquetas Open Graph y Twitter.
 - Generación del icono `.ico` de escritorio (`scripts/build_desktop.py`) con escalado dinámico exacto a `256×256` independiente del `viewBox` del SVG.
+
+### Corregido
+- **Endurecimiento pre-release (Ronda 4):** fusión a 3 bandas con hashes SHA-256 en sincronización Web ↔ Desktop (preserva avances locales al cerrar Desktop), exclusión mutua (`_LOCK_SYNC`) y cierre ordenado de FastAPI antes de sincronizar; bloqueo de redirecciones HTTP, HTTPS obligatorio en servidores remotos, tope de 500 documentos en `/api/sync/importar` y tope de lectura HTTP (4 MB); importación diferida y aislamiento de `DATABASE_URL`/`.env` en Desktop; lista blanca de extensiones en `PuenteEscritorio.abrir_archivo()`, descarga nativa del Manual PDF en `PanelAyuda`, `CloseApplications=force` en Inno Setup; y casos borde en `evaluacion.py`, `tutoria.py` y `materias.py`.
 
 ## [2.2.1] - 2026-12-10
 
