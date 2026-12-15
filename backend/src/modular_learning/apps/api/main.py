@@ -64,7 +64,7 @@ load_dotenv()
 logger = logging.getLogger("modular_learning.api")
 
 RUTA_ESTATICOS = Path(__file__).parent / "static"
-VERSION = "2.2.1"
+VERSION = "2.3.0"
 
 
 def _url_base_publica(request: Request) -> str:

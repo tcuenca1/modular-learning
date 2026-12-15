@@ -5,6 +5,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Sin publicar]
 
+## [2.3.0] - 2026-12-14
+
 ### Añadido
 - **Sincronización opcional Web ↔ Desktop:** nuevos endpoints `/api/sync/exportar` y `/api/sync/importar` aislados por cuenta (lista blanca estricta de datos académicos; excluye claves de IA y rutas locales), cliente local `ClienteSyncNube` con respaldo automático previo, sincronización silenciosa al abrir y cerrar la App Desktop, tarjeta **«Cuenta web y sincronización»** en Ajustes (Desktop/local) y tarjeta **«Conectar con la App Desktop»** (copiar URL en 1 clic) en *Ajustes → Cuenta*.
 - Entrada rápida **«Estudiar ya sin sílabo»** en Hoy y soporte de **«Estudio libre»** automático en Tutoría para estudiar cualquier tema al instante sin configurar asignaturas ni cronogramas previos.
